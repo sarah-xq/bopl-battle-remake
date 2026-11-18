@@ -68,30 +68,25 @@ This contract doesn't include **Entity state machine**, so only the game states 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Title
-    Title --> PaddleSelect: Enter on Start
-    Title --> HighScores: Enter on High Scores
-    Title --> Instructions: Enter on Instructions
-    Instructions --> Title: Escape
-    HighScores --> Title: Escape
-    PaddleSelect --> Title: Escape
-    PaddleSelect --> Serve: Enter
-    Serve --> Play: Enter
-    Play --> Serve: ball falls, hearts left
-    Play --> GameOver: ball falls, no hearts left
-    Play --> Victory: every brick broken
-    Victory --> Serve: Enter for the next level
-    GameOver --> EnterHighScore: score is in the top 10
-    GameOver --> Title: Enter, score isn't in the top 10
-    EnterHighScore --> HighScores: Enter
+    [*] --> MainMenu
+    MainMenu--> Instructions: Enter on Instructions
+    Instructions --> MainMenu: Escape
+    MainMenu --> LoadGame: Enter on MainMenu
+    LoadGame --> Play: Wait on LoadGame
+    Play --> MainMenu: Escape on Play
+
 ```
 
 ## 🗺️ Types Table
 
 | Thing with types | Base class | Subclasses                                                                                                      | What the base class shares                        |
 | ---------------- | ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Power-up         | `PowerUp`  | `MultiBallPowerUp`, `KeyPowerUp`, `ShootingPowerUp`, `SpeedUpPowerUp`, `SpeedDownPowerUp`, `ThroughBallPowerUp` | Position, sprite, falling, collision, `collect()` |
-| Brick            | —          | — (tier, colour, and being locked are just data)                                                                | —                                                 |
+| Power-up         | `PowerUp`  | `GrenadePowerUp`, `BowPowerUp`, `BoulderPowerUp`, `ShrinkRayPowerUp`, `GrowthRayPowerUP`, `BigManPowerUp` | Position, falling, collision, `collect()` |
+| PlayerState            |      `PlayerState`    | `PlayerWalkState`,`PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PLayerThrowState`, `PlayerLaserState`                                                       | Statemachine
+|
+| Projectile      | `Projectile`  | `Grenade`, `Arrow`, `Beam`, `Laser` | Position, falling, collision, `OnCollide()` |
+| Platform     |      `Platform`    | `CirclePlatform`,`SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`,                                                       | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one), |       
+|   |      ,                                                       | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one), |                                            
 
 ## 🧵 Wireframes
 
@@ -135,15 +130,15 @@ Victory screen shows the winning player(s), updates global score and displays th
 
 ### 🖼️ Images
 
-- The sprite sheet, hearts, and arrows come from [CS50's Breakout](https://github.com/games50/breakout) by Colton Ogden.
+- The sprites and assets used belong to the original Bopl Battle, created by Johan Grönvall. We take no credit for them.
 
 ### ✏️ Fonts
 
-- [Joystix](https://www.dafont.com/joystix.font) by Typodermic Fonts for all the text.
+- We are currently research for free alternatives that resemble the Bopl Battle font, so exact credits are to be determined.
 
 ### 🔊 Sounds
 
-- The sound effects and music come from [CS50's Breakout](https://github.com/games50/breakout) by Colton Ogden.
+- The music in the original Bopl Battle, which we will be reusing, is credited as belonging to "Jupiter V". All credit for the music used in this project belongs to them.
 
 ## 📦 Code Packages
 
