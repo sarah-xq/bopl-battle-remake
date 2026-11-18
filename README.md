@@ -30,10 +30,7 @@ Using Matter.js? Uncomment its `<script>` tag in `index.html` and the build will
 > This is the proposal for the Breakout you built this semester, written as if it didn't exist yet. It's a solo contract. A duo or trio contract looks the same, just with more features and techniques.
 
 ## ✒️ Pitch
-
-_Breakout_ is an arcade game. The player moves a paddle along the bottom of the screen with `a` and `d` and bounces a ball into a wall of bricks, pressing `Enter` to serve. Breaking bricks earns points and sometimes drops a power-up to catch. The player wins a level by breaking every brick and loses a heart each time the ball falls past the paddle. The best scores are saved.
-
-## 📜 Contract
+_Bopl Battle_ is a couch multiplayer game created by Johan Grönvall. Up to 4 players battle in an arena of floating platforms over a surface of water. The players use abilities to fight one another. The abilities nearly all have creative and unique uses and interactions with one another. The last player standing wins the round, and a leaderboard of each player's win is kept up to date each round.
 
 ## 📜 Contract
 
