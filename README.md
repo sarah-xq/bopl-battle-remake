@@ -107,15 +107,15 @@ The level and score sit in the top corners, with the hearts next to the score, s
 
 ### 🖼️ Images
 
-- The sprite sheet, hearts, and arrows come from [CS50's Breakout](https://github.com/games50/breakout) by Colton Ogden.
+- The sprites and assets used belong to the original Bopl Battle, created by Johan Grönvall. We take no credit for them.
 
 ### ✏️ Fonts
 
-- [Joystix](https://www.dafont.com/joystix.font) by Typodermic Fonts for all the text.
+- We are currently research for free alternatives that resemble the Bopl Battle font, so exact credits are to be determined.
 
 ### 🔊 Sounds
 
-- The sound effects and music come from [CS50's Breakout](https://github.com/games50/breakout) by Colton Ogden.
+- The music in the original Bopl Battle, which we will be reusing, is credited as belonging to "Jupiter V". All credit for the music used in this project belongs to them.
 
 ## 📦 Code Packages
 
