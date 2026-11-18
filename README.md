@@ -83,13 +83,15 @@ stateDiagram-v2
 
 ## 🗺️ Types Table
 
-| Thing with types | Base class    | Subclasses                                                                                                         | What the base class shares                                                                                |
-| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Power-up         | `PowerUp`     | `GrenadePowerUp`, `BowPowerUp`, `BoulderPowerUp`, `ShrinkRayPowerUp`, `GrowthRayPowerUP`, `BigManPowerUp`          | Position, falling, collision, `collect()`                                                                 |
-| PlayerState      | `PlayerState` | `PlayerWalkState`,`PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PLayerThrowState`, `PlayerLaserState` | Statemachine                                                                                              |
-| Projectile       | `Projectile`  | `Grenade`, `Arrow`, `Beam`, `Laser`                                                                                | Position, falling, collision, `OnCollide()`                                                               |
-| Platform         | `Platform`    | `CirclePlatform`,`SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`,                                   | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one), |
-|                  | ,             | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one),          |
+| Thing with types | Base class    | Subclasses                                                                                                                             | What the base class shares                                                    |
+| ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Game object      | `GameObject`  | `Player`, `PowerUp`, `Projectile`, `Platform`                                                                                          | Position, velocity, falling, collision, `Update()`, `Render()`                  |
+| Ability          | `Ability`     | `GrenadeAbility`, `BowAbility`, `BoulderAbility`, `ShrinkRayAbility`, `GrowthRayAbility`, `BigManAbility`                              | Cooldown, icon, owner, `Activate()`, `CanUse()`                               |
+| PlayerState      | `PlayerState` | `PlayerIdleState`, `PlayerWalkState`, `PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PlayerThrowState`, `PlayerLaserState`, `PlayerBoulderState` | State machine (`Enter()`, `Update()`, `Exit()`)                               |
+| Projectile       | `Projectile`  | `Grenade`, `Arrow`, `Beam`, `Laser`                                                                                                    | `OnCollide()`                                                                 |
+| Platform         | `Platform`    | `CirclePlatform`, `SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`                                                       | Mass, center of gravity, sprite, theme (used to pick the right sprite)        |
+
+
 
 ## 🧵 Wireframes
 
