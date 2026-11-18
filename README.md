@@ -64,11 +64,20 @@ This contract doesn't include **Entity state machine**, so only the game states 
 ```mermaid
 stateDiagram-v2
     [*] --> MainMenu
-    MainMenu--> Instructions: Enter on Instructions
-    Instructions --> MainMenu: Escape
-    MainMenu --> LoadGame: Enter on MainMenu
-    LoadGame --> Play: Wait on LoadGame
-    Play --> MainMenu: Escape on Play
+
+    MainMenu --> Instructions: Select Instructions
+    Instructions --> MainMenu: Back / Escape
+
+    MainMenu --> AbilitySelect : Start / Play
+    AbilitySelect --> MainMenu: Back / Escape
+
+    AbilitySelect --> RoundSetup: All Ready / Launch Match
+        RoundSetup --> Play: Countdown / Go
+        Play --> RoundEnd: 1 or 0 Player Left / Time Out
+        RoundEnd --> RoundSetup: Next Round (Match Incomplete)
+
+
+    RoundEnd --> MainMenu: Rematch / Return to Lobby
 
 ```
 
@@ -79,7 +88,6 @@ stateDiagram-v2
 | Power-up         | `PowerUp`     | `GrenadePowerUp`, `BowPowerUp`, `BoulderPowerUp`, `ShrinkRayPowerUp`, `GrowthRayPowerUP`, `BigManPowerUp`          | Position, falling, collision, `collect()` |
 | PlayerState      | `PlayerState` | `PlayerWalkState`,`PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PLayerThrowState`, `PlayerLaserState` | Statemachine                              |
 
-|
 | Projectile | `Projectile` | `Grenade`, `Arrow`, `Beam`, `Laser` | Position, falling, collision, `OnCollide()` |
 | Platform | `Platform` | `CirclePlatform`,`SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`, | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one), |  
 | | , | Position, Mass, CenterOfGravity, Sprite, Theme(kind of goes with sprite but its to select the right one), |
