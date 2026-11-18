@@ -73,7 +73,7 @@ stateDiagram-v2
 
     AbilitySelect --> RoundSetup: All Ready / Launch Match
         RoundSetup --> Play: Countdown / Go
-        Play --> RoundEnd: 1 or 0 Player Left / Time Out
+        Play --> RoundEnd: 1 or 0 Player Left 
         RoundEnd --> RoundSetup: Next Round (Match Incomplete)
 
 
