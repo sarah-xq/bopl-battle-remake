@@ -81,23 +81,23 @@ stateDiagram-v2
 
 ```
 
-#### Entity States:
+## Player Entity State Diagram
 
 ```mermaid
 stateDiagram-v2
     [*] --> Alive: Spawn (RoundSetup)
 
     state Alive {
-        
+        [*] --> Locomotion
 
         state Locomotion {
             state grounded_check <<choice>>
-     
+            [*] --> grounded_check
             grounded_check --> PlayerIdleState: Grounded
             grounded_check --> PlayerFallState: Airborne
 
-            PlayerIdleState --> PlayerWalkState: Move 
-            PlayerWalkState --> PlayerIdleState: No more move
+            PlayerIdleState --> PlayerWalkState: Move input
+            PlayerWalkState --> PlayerIdleState: No move input
 
             PlayerIdleState --> PlayerJumpState: Jump pressed
             PlayerWalkState --> PlayerJumpState: Jump pressed
@@ -109,17 +109,31 @@ stateDiagram-v2
             PlayerFallState --> PlayerWalkState: Landed + move input
         }
 
-        Locomotion --> PlayerThrowState: Ability pressed (Throw equipped)
+        Locomotion --> PlayerThrowState: Ability pressed (Throw power equipped)
         Locomotion --> PlayerLaserState: Ability pressed (Laser equipped)
         Locomotion --> PlayerBoulderState: Ability pressed (Boulder equipped)
+        Locomotion --> PlayerRockThrowState: Ability pressed (Rock Throw equipped)
 
-        PlayerThrowState --> Locomotion: Throw anim finished
+        state PlayerThrowState {
+            state power_check <<choice>>
+            [*] --> power_check
+            power_check --> GrenadeState: Power = Grenade
+            power_check --> RayState: Power = Ray
+            power_check --> BowState: Power = Bow
+
+            GrenadeState --> [*]: Grenade thrown
+            RayState --> [*]: Ray fired
+            BowState --> [*]: Arrow released
+        }
+
+        PlayerThrowState --> Locomotion: Throw finished
         PlayerLaserState --> Locomotion: Laser duration ended
         PlayerBoulderState --> Locomotion: Boulder spawned / anim finished
+        PlayerRockThrowState --> Locomotion: Rock thrown
     }
 
     Alive --> PlayerDeathState: Hit / Out of bounds
-  
+    PlayerDeathState --> [*]: Eliminated (feeds RoundEnd check)
 ```
 
 ## 🗺️ Types Table
@@ -128,7 +142,8 @@ stateDiagram-v2
 | ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Game object      | `GameObject`  | `Player`, `PowerUp`, `Projectile`, `Platform`                                                                                          | Position, velocity, falling, collision, `Update()`, `Render()`                  |
 | Ability          | `Ability`     | `GrenadeAbility`, `BowAbility`, `BoulderAbility`, `ShrinkRayAbility`, `GrowthRayAbility`, `BigManAbility`                              | Cooldown, icon, owner, `Activate()`, `CanUse()`                               |
-| PlayerState      | `PlayerState` | `PlayerIdleState`, `PlayerWalkState`, `PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PlayerThrowState`, `PlayerLaserState`, `PlayerBoulderState` | State machine (`Enter()`, `Update()`, `Exit()`)                               |
+| PlayerState      | `PlayerState` | `PlayerIdleState`, `PlayerWalkState`, `PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PlayerThrowState`, `PlayerLaserState`, `PlayerBoulderState`, `PlayerRockThrowState` | State machine (`Enter()`, `Update()`, `Exit()`)                               |
+| ThrowState     | `ThrowState` | `PlayerGrenadeState`, `PlayerRayState`, `PlayerBowState`| Abstract base for throw powers, run inside `PlayerThrowState`. Shares `Enter()`, `Update()`, `Exit()`, owner/aim refs, projectile spawn, cooldown, and a finished signal |
 | Projectile       | `Projectile`  | `Grenade`, `Arrow`, `Beam`, `Laser`                                                                                                    | `OnCollide()`                                                                 |
 | Platform         | `Platform`    | `CirclePlatform`, `SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`                                                       | Mass, center of gravity, sprite, theme (used to pick the right sprite)        |
 
