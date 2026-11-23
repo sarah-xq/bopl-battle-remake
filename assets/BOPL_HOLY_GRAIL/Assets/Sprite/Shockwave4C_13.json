@@ -1,0 +1,609 @@
+{
+	"m_AtlasName": "",
+	"m_AtlasRD": {
+		"m_AlphaTexture": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+		"m_AtlasRectOffset": {
+			"m_X": 0,
+			"m_Y": 0
+		},
+		"m_Bindpose": [],
+		"m_DownscaleMultiplier": 0,
+		"m_IndexBuffer": "",
+		"m_SecondaryTextures": [],
+		"m_SettingsRaw": 0,
+		"m_SubMeshes": [],
+		"m_Texture": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+		"m_TextureRect": {
+			"m_Height": 0,
+			"m_Width": 0,
+			"m_X": 0,
+			"m_Y": 0
+		},
+		"m_TextureRectOffset": {
+			"m_X": 0,
+			"m_Y": 0
+		},
+		"m_UvTransform": {
+			"m_W": 0,
+			"m_X": 0,
+			"m_Y": 0,
+			"m_Z": 0
+		},
+		"m_VertexData": {
+			"m_Channels": [],
+			"m_Data": "",
+			"m_VertexCount": 0
+		}
+	},
+	"m_AtlasTags": [],
+	"m_Bones": [],
+	"m_Border": {
+		"m_W": 0,
+		"m_X": 0,
+		"m_Y": 0,
+		"m_Z": 0
+	},
+	"m_CorrespondingSourceObject": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+	"m_Extrude": 0,
+	"m_HideFlags": 0,
+	"m_IsPolygon": false,
+	"m_Name": "Shockwave4C_13",
+	"m_Offset": {
+		"m_X": -13.9753275,
+		"m_Y": 1.7880486
+	},
+	"m_PackingTag": "",
+	"m_PhysicsShape": [
+		[
+			{
+				"m_X": 0.71999997,
+				"m_Y": -5.66
+			},
+			{
+				"m_X": 0.44,
+				"m_Y": -5.94
+			},
+			{
+				"m_X": 0.44,
+				"m_Y": -6.14
+			},
+			{
+				"m_X": 0.48,
+				"m_Y": -6.18
+			},
+			{
+				"m_X": 0.64,
+				"m_Y": -6.18
+			},
+			{
+				"m_X": 0.84,
+				"m_Y": -5.98
+			},
+			{
+				"m_X": 0.88,
+				"m_Y": -5.74
+			},
+			{
+				"m_X": 0.84,
+				"m_Y": -5.66
+			}
+		],
+		[
+			{
+				"m_X": 0,
+				"m_Y": -5.46
+			},
+			{
+				"m_X": 0.04,
+				"m_Y": -5.58
+			},
+			{
+				"m_X": 0.16,
+				"m_Y": -5.58
+			},
+			{
+				"m_X": 0.24,
+				"m_Y": -5.5
+			},
+			{
+				"m_X": 0.19999999,
+				"m_Y": -5.38
+			},
+			{
+				"m_X": 0.08,
+				"m_Y": -5.38
+			}
+		],
+		[
+			{
+				"m_X": 3.76,
+				"m_Y": -4.7799997
+			},
+			{
+				"m_X": 3.6399999,
+				"m_Y": -4.7799997
+			},
+			{
+				"m_X": 3.52,
+				"m_Y": -4.8199997
+			},
+			{
+				"m_X": 3.48,
+				"m_Y": -5.3399997
+			},
+			{
+				"m_X": 3.56,
+				"m_Y": -5.42
+			},
+			{
+				"m_X": 3.6399999,
+				"m_Y": -5.42
+			},
+			{
+				"m_X": 3.8,
+				"m_Y": -5.18
+			},
+			{
+				"m_X": 3.8,
+				"m_Y": -4.8599997
+			}
+		],
+		[
+			{
+				"m_X": -0.28,
+				"m_Y": -4.3399997
+			},
+			{
+				"m_X": -0.32,
+				"m_Y": -4.46
+			},
+			{
+				"m_X": -0.32,
+				"m_Y": -4.54
+			},
+			{
+				"m_X": -0.24,
+				"m_Y": -4.58
+			},
+			{
+				"m_X": 0.64,
+				"m_Y": -4.58
+			},
+			{
+				"m_X": 0.71999997,
+				"m_Y": -4.5
+			},
+			{
+				"m_X": 0.68,
+				"m_Y": -4.3399997
+			}
+		],
+		[
+			{
+				"m_X": 1.28,
+				"m_Y": -4.3399997
+			},
+			{
+				"m_X": 1.36,
+				"m_Y": -4.46
+			},
+			{
+				"m_X": 1.52,
+				"m_Y": -4.42
+			},
+			{
+				"m_X": 1.5999999,
+				"m_Y": -4.3399997
+			},
+			{
+				"m_X": 1.56,
+				"m_Y": -4.22
+			},
+			{
+				"m_X": 1.4399999,
+				"m_Y": -4.22
+			}
+		],
+		[
+			{
+				"m_X": -1.24,
+				"m_Y": -3.4199998
+			},
+			{
+				"m_X": -1.24,
+				"m_Y": -3.46
+			},
+			{
+				"m_X": -1.1999999,
+				"m_Y": -3.54
+			},
+			{
+				"m_X": -0.84,
+				"m_Y": -3.54
+			},
+			{
+				"m_X": -0.79999995,
+				"m_Y": -3.4199998
+			},
+			{
+				"m_X": -0.84,
+				"m_Y": -3.3
+			},
+			{
+				"m_X": -1.12,
+				"m_Y": -3.3
+			}
+		],
+		[
+			{
+				"m_X": 4.7999997,
+				"m_Y": -1.26
+			},
+			{
+				"m_X": 4.36,
+				"m_Y": -1.54
+			},
+			{
+				"m_X": 4.4,
+				"m_Y": -1.66
+			},
+			{
+				"m_X": 4.6,
+				"m_Y": -1.66
+			},
+			{
+				"m_X": 4.96,
+				"m_Y": -1.42
+			},
+			{
+				"m_X": 4.96,
+				"m_Y": -1.3399999
+			},
+			{
+				"m_X": 4.92,
+				"m_Y": -1.26
+			}
+		],
+		[
+			{
+				"m_X": -4.72,
+				"m_Y": -1.02
+			},
+			{
+				"m_X": -5.08,
+				"m_Y": -1.42
+			},
+			{
+				"m_X": -5.08,
+				"m_Y": -1.54
+			},
+			{
+				"m_X": -5,
+				"m_Y": -1.62
+			},
+			{
+				"m_X": -4.8399997,
+				"m_Y": -1.62
+			},
+			{
+				"m_X": -4.56,
+				"m_Y": -1.18
+			},
+			{
+				"m_X": -4.56,
+				"m_Y": -1.02
+			}
+		],
+		[
+			{
+				"m_X": 5.52,
+				"m_Y": -0.7
+			},
+			{
+				"m_X": 5.52,
+				"m_Y": -0.78
+			},
+			{
+				"m_X": 5.6,
+				"m_Y": -0.82
+			},
+			{
+				"m_X": 5.68,
+				"m_Y": -0.82
+			},
+			{
+				"m_X": 5.7599998,
+				"m_Y": -0.7
+			},
+			{
+				"m_X": 5.7599998,
+				"m_Y": -0.62
+			},
+			{
+				"m_X": 5.64,
+				"m_Y": -0.58
+			}
+		],
+		[
+			{
+				"m_X": 3.72,
+				"m_Y": 2.02
+			},
+			{
+				"m_X": 3.8,
+				"m_Y": 1.9399999
+			},
+			{
+				"m_X": 4,
+				"m_Y": 2.06
+			},
+			{
+				"m_X": 3.9599998,
+				"m_Y": 2.18
+			},
+			{
+				"m_X": 3.84,
+				"m_Y": 2.18
+			},
+			{
+				"m_X": 3.72,
+				"m_Y": 2.06
+			}
+		],
+		[
+			{
+				"m_X": 5.2799997,
+				"m_Y": 3.3
+			},
+			{
+				"m_X": 5.16,
+				"m_Y": 3.26
+			},
+			{
+				"m_X": 4.7999997,
+				"m_Y": 2.6599998
+			},
+			{
+				"m_X": 4.7999997,
+				"m_Y": 2.54
+			},
+			{
+				"m_X": 5,
+				"m_Y": 2.54
+			},
+			{
+				"m_X": 5.3199997,
+				"m_Y": 2.8999999
+			},
+			{
+				"m_X": 5.3599997,
+				"m_Y": 3.1399999
+			},
+			{
+				"m_X": 5.3599997,
+				"m_Y": 3.26
+			}
+		],
+		[
+			{
+				"m_X": 2.24,
+				"m_Y": 4.8599997
+			},
+			{
+				"m_X": 2.24,
+				"m_Y": 4.8199997
+			},
+			{
+				"m_X": 2.32,
+				"m_Y": 4.74
+			},
+			{
+				"m_X": 2.36,
+				"m_Y": 4.74
+			},
+			{
+				"m_X": 2.48,
+				"m_Y": 4.8599997
+			},
+			{
+				"m_X": 2.48,
+				"m_Y": 4.94
+			},
+			{
+				"m_X": 2.36,
+				"m_Y": 4.98
+			}
+		],
+		[
+			{
+				"m_X": -3.08,
+				"m_Y": 4.94
+			},
+			{
+				"m_X": -3.04,
+				"m_Y": 4.8199997
+			},
+			{
+				"m_X": -2.9199998,
+				"m_Y": 4.8199997
+			},
+			{
+				"m_X": -2.84,
+				"m_Y": 4.9
+			},
+			{
+				"m_X": -2.8799999,
+				"m_Y": 5.02
+			},
+			{
+				"m_X": -3,
+				"m_Y": 5.02
+			}
+		]
+	],
+	"m_Pivot": {
+		"m_X": 0.45212242,
+		"m_Y": 0.50555426
+	},
+	"m_PixelsToUnits": 25,
+	"m_PrefabAsset": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+	"m_PrefabInstance": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+	"m_RD": {
+		"m_AlphaTexture": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+		"m_AtlasRectOffset": {
+			"m_X": -1,
+			"m_Y": -1
+		},
+		"m_Bindpose": [],
+		"m_DownscaleMultiplier": 1,
+		"m_IndexBuffer": "7ADrAOoA6QDqAOsA5gDqAOkA6ADmAOkA5QDmAOgA5wDmAOUA5ADjAOEA4gDhAOMA3gDhAOIA3wDhAN4A4ADfAN4A3QDcANkA2wDZANwA2gDZANsA1gDZANoA1wDZANYA2ADXANYAxgDNANIA1QDUAMcA0wDHANQAzADHANMAzQDMANMA0QDNANMA0gDNANEAzwDSANEAzgDPANEA0ADPAM4AxwDMAMQAxgDEAMwAzQDGAMwAywDKAMkAyADJAMoAxQDJAMgAxwDFAMgAxADFAMcAxgDFAMQAwwDCAMAAwQDAAMIAvgDAAMEAvwDAAL4AvAC/AL4AuwC8AL4AvQC8ALsAugC5ALcAuAC3ALkAtAC3ALgAtQC3ALQAtgC1ALQAswCyALEAsACxALIArwCxALAArACvALAArQCvAKwArgCtAKwAqwCqAKkAqACpAKoApQCpAKgApwClAKgApAClAKcApgClAKQAowCiAKAAoQCgAKIAnQCgAKEAngCgAJ0AnwCeAJ0AnACbAJkAmgCZAJsAlgCZAJoAlwCZAJYAmACXAJYAlQCUAJMAkgCTAJQAjwCTAJIAkQCPAJIAjgCPAJEAkACPAI4AjQCMAIsAigCLAIwAiACLAIoAhwCIAIoAiQCIAIcAhgCFAIQAgwCEAIUAggCEAIMAfwCCAIMAgACCAH8AgQCAAH8AfgB9AHwAeQB8AH0AewB8AHkAegB7AHkAdwB6AHkAdgB3AHkAeAB3AHYAdQB0AHIAcwByAHQAcQByAHMAbwByAHEAbgBvAHEAcABvAG4AbQBsAGsAaABrAGwAaQBrAGgAagBpAGgAZwBmAGQAZQBkAGYAYQBkAGUAYgBkAGEAYwBiAGEAYABfAF4AXQBeAF8AXABeAF0AWQBcAF0AWgBcAFkAWwBaAFkAWABXAFYAVQBWAFcAVABWAFUAUgBUAFUAUwBUAFIAUABTAFIATwBQAFIAUQBQAE8ATgBNAEkATABJAE0ASwBJAEwASABJAEsASgBJAEgARwBGAEQARQBEAEYAQQBEAEUAQgBEAEEAQwBCAEEAQAA/AD0APgA9AD8APAA9AD4AOgA9ADwAOQA6ADwAOwA6ADkAOAA3ADUANgA1ADcANAA1ADYAMwA1ADQAMAAzADQAMQAzADAAMgAxADAALwAuAC0ALAAtAC4AKgAtACwAKQAqACwAKwAqACkAKAAnACIAJgAiACcAJQAiACYAJAAiACUAIQAiACQAIwAiACEAIAAfABsAHgAbAB8AHQAbAB4AGgAbAB0AHAAbABoAGQAYABYAFwAWABgAEwAWABcAFAAWABMAFQAUABMAEgARAA4AEAAOABEADQAOABAADwAOAA0ADAALAAkACgAJAAsABgAJAAoABwAJAAYACAAHAAYABQAEAAMAAAADAAQAAQADAAAAAgABAAAA",
+		"m_SecondaryTextures": [],
+		"m_SettingsRaw": 64,
+		"m_SubMeshes": [
+			{
+				"m_BaseVertex": 0,
+				"m_FirstByte": 0,
+				"m_FirstVertex": 0,
+				"m_IndexCount": 540,
+				"m_LocalAABB": {
+					"m_Center": {
+						"m_X": 0,
+						"m_Y": 0,
+						"m_Z": 0
+					},
+					"m_Extent": {
+						"m_X": 0,
+						"m_Y": 0,
+						"m_Z": 0
+					}
+				},
+				"m_Topology": 0,
+				"m_VertexCount": 237
+			}
+		],
+		"m_Texture": { "m_Collection": "sharedassets0.assets", "m_PathID": 142 },
+		"m_TextureRect": {
+			"m_Height": 321.9239,
+			"m_Width": 291.89713,
+			"m_X": 354.02676,
+			"m_Y": 47.5
+		},
+		"m_TextureRectOffset": {
+			"m_X": 0,
+			"m_Y": 0
+		},
+		"m_UvTransform": {
+			"m_W": 210,
+			"m_X": 25,
+			"m_Y": 486,
+			"m_Z": 25
+		},
+		"m_VertexData": {
+			"m_Channels": [
+				{
+					"m_Dimension": 3,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 2,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 1
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				},
+				{
+					"m_Dimension": 0,
+					"m_Format": 0,
+					"m_Offset": 0,
+					"m_Stream": 0
+				}
+			],
+			"m_Data": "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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+			"m_VertexCount": 237
+		}
+	},
+	"m_Rect": {
+		"m_Height": 321.9239,
+		"m_Width": 291.89713,
+		"m_X": 354.02676,
+		"m_Y": 47.5
+	},
+	"m_RenderDataKey": {
+		"Key": {
+			"m_Data_0_": 2874753797,
+			"m_Data_1_": 1148293997,
+			"m_Data_2_": 2335518637,
+			"m_Data_3_": 172142205
+		},
+		"Value": -8508630972099656647
+	},
+	"m_SpriteAtlas": { "m_Collection": "sharedassets0.assets", "m_PathID": 0 },
+	"m_SpriteID": ""
+}
