@@ -59,7 +59,7 @@ _Bopl Battle_ is a couch multiplayer game created by Johan Grönvall. Up to 4 pl
 
 ## 🤖 State Diagram
 
-This contract doesn't include **Entity state machine**, so only the game states need a diagram.
+#### Game states:
 
 ```mermaid
 stateDiagram-v2
@@ -79,6 +79,47 @@ stateDiagram-v2
 
     RoundEnd --> MainMenu: Rematch / Return to Lobby
 
+```
+
+#### Entity States:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Alive: Spawn (RoundSetup)
+
+    state Alive {
+        
+
+        state Locomotion {
+            state grounded_check <<choice>>
+     
+            grounded_check --> PlayerIdleState: Grounded
+            grounded_check --> PlayerFallState: Airborne
+
+            PlayerIdleState --> PlayerWalkState: Move 
+            PlayerWalkState --> PlayerIdleState: No more move
+
+            PlayerIdleState --> PlayerJumpState: Jump pressed
+            PlayerWalkState --> PlayerJumpState: Jump pressed
+            PlayerJumpState --> PlayerFallState: Apex reached (velocity.y <= 0)
+
+            PlayerIdleState --> PlayerFallState: Ground lost
+            PlayerWalkState --> PlayerFallState: Walked off ledge
+            PlayerFallState --> PlayerIdleState: Landed, no input
+            PlayerFallState --> PlayerWalkState: Landed + move input
+        }
+
+        Locomotion --> PlayerThrowState: Ability pressed (Throw equipped)
+        Locomotion --> PlayerLaserState: Ability pressed (Laser equipped)
+        Locomotion --> PlayerBoulderState: Ability pressed (Boulder equipped)
+
+        PlayerThrowState --> Locomotion: Throw anim finished
+        PlayerLaserState --> Locomotion: Laser duration ended
+        PlayerBoulderState --> Locomotion: Boulder spawned / anim finished
+    }
+
+    Alive --> PlayerDeathState: Hit / Out of bounds
+  
 ```
 
 ## 🗺️ Types Table
@@ -132,6 +173,8 @@ While using an ability, all other abilities become locked, and the nodes become 
 Victory screen shows the winning player(s), updates global score and displays the leaderboard. This transitions into the next map/round.
 
 ## 🎨 Assets
+
+#### All the assets are taken directly from the bopl installation file. There is no link as they all come packaged with the game when installed. 
 
 ### 🖼️ Images
 
