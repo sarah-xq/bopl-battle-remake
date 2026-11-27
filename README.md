@@ -226,7 +226,7 @@ Victory screen shows the winning player(s), updates global score and displays th
 
 ## 🎨 Assets
 
-#### All the assets are taken directly from the bopl installation file. There is no link as they all come packaged with the game when installed. 
+#### All the assets are taken directly from the bopl installation file. There is no link as they all come packaged with the game when installed. Here is the link to the steam page: https://store.steampowered.com/app/1686940/Bopl_Battle/
 
 ### 🖼️ Images
 
