@@ -1,11 +1,20 @@
 /**
- * Game Name
+ * Bopl Battle
  *
- * Authors
+ * Sarah Soucy, Caio Nunes, Jimmy Rashed
  *
- * Brief description
+ * A couch multiplayer game for up to 4 players, who battle with abilities in
+ * an arena of floating platforms over water. The last player standing wins
+ * the round. Everything that moves is simulated by the Matter.js physics engine.
  *
- * Asset sources
+ * Based on Bopl Battle by Johan Grönvall.
+ * @see https://store.steampowered.com/app/1686940/Bopl_Battle/
+ *
+ * Credit for graphics and sounds: the original Bopl Battle, by Johan Grönvall.
+ * Credit for music: Jupiter V.
+ *
+ * Physics:
+ * @see https://brm.io/matter-js
  */
 
 import Canvas from "@lib/Canvas.js";
@@ -15,11 +24,18 @@ import {
 	imageDefinitions,
 	soundDefinitions,
 } from "./assets.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, PIXEL_ART } from "./config.js";
+import {
+	CANVAS_HEIGHT,
+	CANVAS_WIDTH,
+	DebugSettings,
+	PIXEL_ART,
+} from "./config/game.js";
 import { StateName } from "./enums.js";
-import GameOverState from "./states/GameOverState.js";
-import InstructionsState from "./states/InstructionsState.js";
+import AbilitySelectState from "./states/AbilitySelectState.js";
+import InstructionsTitleState from "./states/InstructionsTitleState.js";
 import PlayState from "./states/PlayState.js";
+import RoundEndState from "./states/RoundEndState.js";
+import RoundSetupState from "./states/RoundSetupState.js";
 import TitleScreenState from "./states/TitleScreenState.js";
 
 const game = new Game(
@@ -30,9 +46,13 @@ const game = new Game(
 );
 
 game.addState(StateName.TitleScreen, TitleScreenState);
-game.addState(StateName.Instructions, InstructionsState);
+game.addState(StateName.Instructions, InstructionsTitleState);
+game.addState(StateName.AbilitySelect, AbilitySelectState);
+game.addState(StateName.RoundSetup, RoundSetupState);
 game.addState(StateName.Play, PlayState);
-game.addState(StateName.GameOver, GameOverState);
+game.addState(StateName.RoundEnd, RoundEndState);
 
 game.services.stateMachine.change(StateName.TitleScreen);
+
+game.services.debug.setVisible(DebugSettings.isEnabled);
 game.start();

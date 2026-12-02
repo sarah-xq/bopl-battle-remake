@@ -1,0 +1,64 @@
+/**
+ * One of the abilities a player picked. It owns its cooldown, and activating
+ * it switches its owner into the ability's state.
+ *
+ * @see README Types Table: Ability shares cooldown, icon, owner, Activate(), and CanUse().
+ * @see src/config/abilities.js
+ */
+export default class Ability {
+	/** Seconds until this ability can be used again. */
+	cooldownRemaining = 0;
+
+	/**
+	 * Shown in the ability nodes above the player's head.
+	 *
+	 * @type {GameSprite | undefined}
+	 */
+	icon;
+
+	/**
+	 * @param {Player} owner Player who has this ability.
+	 * @param {AbilityTypeName} type Which ability this is.
+	 * @param {AbilityDefinition} definition What activating it does.
+	 */
+	constructor(owner, type, definition) {
+		this.owner = owner;
+		this.type = type;
+		this.definition = definition;
+	}
+
+	/**
+	 * Cooldowns keep ticking while other abilities are in use.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		this.cooldownRemaining = Math.max(0, this.cooldownRemaining - dt);
+	}
+
+	/**
+	 * @returns {boolean} Whether the ability is off cooldown and its owner can act.
+	 */
+	canUse() {
+		return this.cooldownRemaining === 0 && !this.owner.isDead;
+	}
+
+	/**
+	 * Starts the cooldown and switches the owner into the ability's state.
+	 *
+	 * @returns {boolean} Whether the ability was used.
+	 */
+	activate() {
+		if (!this.canUse()) {
+			return false;
+		}
+
+		this.cooldownRemaining = this.definition.cooldown;
+		this.owner.changeState(this.definition.stateName, {
+			throwStateName: this.definition.throwStateName,
+		});
+
+		return true;
+	}
+}

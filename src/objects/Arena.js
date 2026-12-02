@@ -1,0 +1,148 @@
+import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
+import Player from "@src/entities/Player.js";
+import { EventName } from "@src/enums.js";
+import { createPlatform } from "@src/services/PlatformFactory.js";
+import { engine, matter, world } from "@src/services/physics.js";
+
+const { Composite, Engine, Events } = matter;
+
+// Matter steps at this fixed size, in milliseconds, whatever the display's refresh rate.
+const PHYSICS_STEP = 1000 / 60;
+// The longest frame the physics catches up on, in seconds, so a stalled tab doesn't fast-forward.
+const PHYSICS_MAX_FRAME = 0.1;
+
+const SKY_COLOUR = "#9fd3e6";
+const WATER_COLOUR = "#2f6fa3";
+
+/**
+ * Everything in play for one round: the map's platforms, the players, and
+ * whatever their abilities launch. It owns the physics world for the round
+ * and tells objects when they collide.
+ */
+export default class Arena {
+	/** Milliseconds of game time the physics has yet to simulate. */
+	physicsBacklog = 0;
+
+	/** @type {Projectile[]} */
+	projectiles = [];
+
+	/**
+	 * @param {GameServices} game Browser and game services.
+	 * @param {MapDefinition} map The data to build this arena from.
+	 * @param {readonly PlayerSlot[]} slots Who is playing.
+	 */
+	constructor(game, map, slots) {
+		this.game = game;
+		this.map = map;
+		this.platforms = map.platforms.map((definition) =>
+			createPlatform(game, definition),
+		);
+		this.players = slots.map(
+			(slot, index) =>
+				new Player(game, slot, map.spawns[index % map.spawns.length]),
+		);
+
+		this.onCollisionStart = this.onCollisionStart.bind(this);
+		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);
+	}
+
+	/**
+	 * Steps the physics, then every object, then drops whatever is finished.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		this.stepPhysics(dt);
+
+		[...this.platforms, ...this.players, ...this.projectiles].forEach(
+			(object) => {
+				object.update(dt);
+			},
+		);
+
+		this.platforms = this.platforms.filter((object) => !object.shouldCleanUp);
+		this.projectiles = this.projectiles.filter(
+			(object) => !object.shouldCleanUp,
+		);
+	}
+
+	/**
+	 * Runs Matter in fixed steps, so the simulation plays the same at any frame rate.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 * @see https://brm.io/matter-js/docs/classes/Engine.html#method_update
+	 */
+	stepPhysics(dt) {
+		this.physicsBacklog += Math.min(dt, PHYSICS_MAX_FRAME) * 1000;
+
+		while (this.physicsBacklog >= PHYSICS_STEP) {
+			Engine.update(engine, PHYSICS_STEP);
+			this.physicsBacklog -= PHYSICS_STEP;
+		}
+	}
+
+	/**
+	 * Tells both objects in every new collision about each other. A compound
+	 * body's parts point back at it through `parent`.
+	 *
+	 * @param {MatterCollisionEvent} event The collisions that just started.
+	 * @returns {void}
+	 * @see https://brm.io/matter-js/docs/classes/Engine.html#events
+	 */
+	onCollisionStart({ pairs }) {
+		pairs.forEach((pair) => {
+			const a = pair.bodyA.parent.entity;
+			const b = pair.bodyB.parent.entity;
+
+			if (a && b) {
+				a.onCollide(b, pair);
+				b.onCollide(a, pair);
+			}
+		});
+	}
+
+	/**
+	 * @param {Projectile} projectile Something an ability just launched.
+	 * @returns {void}
+	 */
+	addProjectile(projectile) {
+		this.projectiles.push(projectile);
+	}
+
+	/**
+	 * @returns {Player[]} The players still in the round.
+	 */
+	getAlivePlayers() {
+		return this.players.filter((player) => !player.isDead);
+	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	render(context) {
+		context.fillStyle = SKY_COLOUR;
+		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+		[...this.platforms, ...this.players, ...this.projectiles].forEach(
+			(object) => {
+				object.render(context);
+			},
+		);
+
+		context.fillStyle = WATER_COLOUR;
+		context.fillRect(0, WATER_LEVEL, CANVAS_WIDTH, CANVAS_HEIGHT - WATER_LEVEL);
+	}
+
+	/**
+	 * Empties the physics world for the next round.
+	 *
+	 * @returns {void}
+	 */
+	destroy() {
+		Events.off(engine, EventName.CollisionStart, this.onCollisionStart);
+		Composite.clear(world, false);
+	}
+}

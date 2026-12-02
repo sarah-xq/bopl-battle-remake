@@ -1,27 +1,181 @@
 // Every typedef used by more than one file goes in here, so the whole game
 // shares one definition. A typedef only one file uses can stay in that file.
-//
-// For example:
-//
-// /** Where an enemy spawns, read from a level's JSON. */
-// type SpawnPoint = {
-// 	x: number;
-// 	y: number;
-// 	type: EnemyType;
-// };
+
+import type GraphicValue from "@lib/Graphic.js";
+import type Sprite from "@lib/Sprite.js";
+import type GameObjectBase from "./entities/GameObject.js";
+import type PlayerEntity from "./entities/Player.js";
+import type PlatformEntity from "./entities/platforms/Platform.js";
+import type ProjectileEntity from "./entities/projectiles/Projectile.js";
+import type AbilityObject from "./objects/Ability.js";
+import type ArenaObject from "./objects/Arena.js";
 
 declare global {
-	/** One frame's rectangle on a sprite sheet, used by Sprite.loadByConfig(). */
-	type SpriteFrameDefinition = {
+	// Loaded by the <script> tag in index.html rather than imported.
+	// biome-ignore lint/suspicious/noExplicitAny: this copy of Matter ships without types.
+	const Matter: any;
+
+	// Runtime class aliases used by JSDoc across the application.
+	type Ability = AbilityObject;
+	type Arena = ArenaObject;
+	type GameObject = GameObjectBase;
+	type GameSprite = Sprite;
+	type Graphic = GraphicValue;
+	type Platform = PlatformEntity;
+	type Player = PlayerEntity;
+	type Projectile = ProjectileEntity;
+
+	/** A position in pixels. */
+	type Point = {
 		x: number;
 		y: number;
-		width: number;
-		height: number;
 	};
 
-	// Uncomment if you load lib/Matter.js in index.html.
-	// // biome-ignore lint/suspicious/noExplicitAny: this copy of Matter ships without types.
-	// const Matter: any;
-}
+	/** A Matter.js body plus the game object wrapped around it. */
+	type MatterBody = {
+		id: number;
+		position: Point;
+		velocity: Point;
+		vertices: Point[];
+		parts: MatterBody[];
+		parent: MatterBody;
+		angle: number;
+		speed: number;
+		angularSpeed: number;
+		mass: number;
+		isStatic: boolean;
+		isSensor: boolean;
+		bounds: { min: Point; max: Point };
+		entity?: GameObject;
+		collisionFilter: { category: number; mask: number; group: number };
+	};
 
-export {};
+	/** The pair of bodies in one Matter collision. */
+	type MatterPair = {
+		bodyA: MatterBody;
+		bodyB: MatterBody;
+		isActive: boolean;
+		collision: { normal: Point; depth: number };
+	};
+
+	/** What Matter sends when bodies start, keep, or stop colliding. */
+	type MatterCollisionEvent = {
+		pairs: readonly MatterPair[];
+	};
+
+	/** One frame's rectangle on a sprite sheet, used by Sprite.loadByConfig(). */
+	type SpriteFrameDefinition = {
+		readonly x: number;
+		readonly y: number;
+		readonly width: number;
+		readonly height: number;
+	};
+
+	/** A sprite frame that knows where it's drawn from, around a body's centre. */
+	type AnchoredFrame = SpriteFrameDefinition & { readonly offset: Point };
+
+	/** One animation's frames and the image they're cut from, from config/sprites.js. */
+	type SpriteSheet = {
+		/** An ImageName. */
+		readonly image: string;
+		readonly frames: readonly AnchoredFrame[];
+	};
+
+	type PlatformShapes = {
+		readonly Circle: "circle";
+		readonly Square: "square";
+		readonly Rectangle: "rectangle";
+		readonly RoundedSquare: "rounded-square";
+	};
+
+	type AbilityTypes = {
+		readonly Grenade: "grenade";
+		readonly Ray: "ray";
+		readonly Bow: "bow";
+		readonly DeathLaser: "death-laser";
+		readonly Rock: "rock";
+		readonly RockThrow: "rock-throw";
+	};
+
+	type PlatformShapeName = PlatformShapes[keyof PlatformShapes];
+	type AbilityTypeName = AbilityTypes[keyof AbilityTypes];
+
+	/**
+	 * One platform in a map. Circles use `radius`, squares use `width`, and
+	 * rectangles use `width` and `height`.
+	 */
+	type MapPlatform = {
+		readonly shape: PlatformShapeName;
+		readonly x: number;
+		readonly y: number;
+		readonly width?: number;
+		readonly height?: number;
+		readonly radius?: number;
+		readonly angle?: number;
+	};
+
+	/** One map: its platforms, and where each player starts. */
+	type MapDefinition = {
+		readonly name: string;
+		readonly platforms: readonly MapPlatform[];
+		readonly spawns: readonly Point[];
+	};
+
+	/** What activating an ability does, from config/abilities.js. */
+	type AbilityDefinition = {
+		readonly stateName: string;
+		/** For throw abilities, which power runs inside PlayerThrowState. */
+		readonly throwStateName?: string;
+		readonly cooldown: number;
+	};
+
+	/** One player who joined in AbilitySelectState, and what they picked. */
+	type PlayerSlot = {
+		readonly index: number;
+		readonly colour: string;
+		/** An InputDevice. */
+		readonly inputDevice: string;
+		readonly gamepadIndex?: number;
+		readonly abilities: readonly AbilityTypeName[];
+	};
+
+	/** What carries over from round to round in a match. */
+	type MatchProps = {
+		readonly players: readonly PlayerSlot[];
+		/** Round wins, by player index. */
+		readonly scores: readonly number[];
+		readonly mapIndex: number;
+	};
+
+	/** The round in play, built by RoundSetupState. */
+	type PlayProps = MatchProps & {
+		readonly arena: Arena;
+	};
+
+	type RoundEndProps = PlayProps & {
+		/** Indexes of the players still standing; empty for a draw. */
+		readonly winners: readonly number[];
+	};
+
+	/** Which throw power PlayerThrowState runs. */
+	type ThrowProps = {
+		/** A ThrowStateName. */
+		readonly throwStateName: string;
+	};
+
+	/** Where a clickable button sits on screen. */
+	type ButtonArea = {
+		readonly x: number;
+		readonly y: number;
+		readonly width: number;
+		readonly height: number;
+	};
+
+	/** How renderOutlinedText() draws its text. It's centred unless this says otherwise. */
+	type OutlinedTextStyle = {
+		readonly size: number;
+		readonly lineWidth: number;
+		readonly align?: CanvasTextAlign;
+		readonly baseline?: CanvasTextBaseline;
+	};
+}

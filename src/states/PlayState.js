@@ -1,28 +1,68 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, DEBUG_TOGGLE_KEY } from "@src/config.js";
+import { DEBUG_TOGGLE_KEY, DebugSettings } from "@src/config/game.js";
 import { StateName } from "@src/enums.js";
+import { matter, world } from "@src/services/physics.js";
+
+const { Composite } = matter;
+
+const DEBUG_GROUP = "Round";
 
 /**
- * Runs the game itself.
+ * Runs the round until one player or none is left standing.
  *
- * @extends {State<unknown>}
+ * @extends {State<PlayProps>}
  */
 export default class PlayState extends State {
 	/**
-	 * @param {number} _dt Elapsed seconds.
+	 * @param {PlayProps} props The match so far and the arena to play in.
 	 * @returns {void}
 	 */
-	update(_dt) {
+	enter(props) {
+		super.enter(props);
+		this.game.debug.watch(DEBUG_GROUP, {
+			alive: () => props.arena.getAlivePlayers().length,
+			projectiles: () => props.arena.projectiles.length,
+			bodies: () => Composite.allBodies(world).length,
+		});
+	}
+
+	/**
+	 * @returns {void}
+	 */
+	exit() {
+		this.game.debug.unwatch(DEBUG_GROUP);
+		super.exit();
+	}
+
+	/**
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
 		const { debug, input, stateMachine } = this.game;
+		const props = this.activeProps;
 
 		if (input.isKeyPressed(DEBUG_TOGGLE_KEY)) {
 			debug.setVisible(!debug.isVisible);
 		}
 
-		// Placeholder until the game has a real way to end.
-		if (input.isKeyPressed(Input.KEYS.ENTER)) {
-			stateMachine.change(StateName.GameOver);
+		// Placeholder until there's a pause menu.
+		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+			props.arena.destroy();
+			stateMachine.change(StateName.TitleScreen);
+			return;
+		}
+
+		props.arena.update(dt);
+
+		const alive = props.arena.getAlivePlayers();
+
+		if (alive.length <= 1) {
+			stateMachine.change(StateName.RoundEnd, {
+				...props,
+				winners: alive.map((player) => player.slot.index),
+			});
 		}
 	}
 
@@ -31,13 +71,8 @@ export default class PlayState extends State {
 	 * @returns {void}
 	 */
 	render(context) {
-		context.fillStyle = "white";
-		context.textAlign = "center";
-		context.font = "16px sans-serif";
-		context.fillText(
-			"Your game goes here. Press Enter to end.",
-			CANVAS_WIDTH / 2,
-			CANVAS_HEIGHT / 2,
-		);
+		// Read here, not in update(), so the outlines follow the debug panel.
+		DebugSettings.isEnabled = this.game.debug.isVisible;
+		this.props?.arena.render(context);
 	}
 }
