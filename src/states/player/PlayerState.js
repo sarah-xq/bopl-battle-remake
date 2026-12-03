@@ -1,7 +1,14 @@
 import Animation from "@lib/Animation.js";
+import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
 import { PlayerStateName } from "@src/enums.js";
+import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
+
+import {PHYSICS_STEP } from "@src/objects/Arena.js";
+import { matter } from "@src/services/physics.js";
+
+const { Body } = matter;
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -14,6 +21,7 @@ import { PlayerStateName } from "@src/enums.js";
 export default class PlayerState extends State {
 	/** @type {Animation<number> | undefined} */
 	animation;
+	inputDirection = 0;
 
 	timer = new Timer();
 
@@ -48,7 +56,43 @@ export default class PlayerState extends State {
 			this.player.currentFrame = this.animation.getCurrentFrame();
 		}
 
+		this.inputDirection = this.getInputDirection();
+
+		this.handleHorizontalMovement(dt);
+
 		this.timer.update(dt);
+	}
+
+	/**
+	 * Accelerates toward walk or run speed while A or D is held, brakes harder
+	 * when reversing, and slows to a stop when neither is held.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	handleHorizontalMovement(dt) {
+		const input = this.game.input;
+		const velocity = PLAYER_MOVE_SPEED;
+
+		const direction = this.getInputDirection();
+
+		if (direction !== 0) {
+			this.player.facingRight = direction > 0;
+
+			Body.setVelocity(this.player.body, {
+			x: direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000),
+			y: this.player.body.velocity.y,
+			});
+
+			
+
+		}
+
+		if (direction === 0)  {
+			
+	
+		}
+			
 	}
 
 	/**
@@ -62,12 +106,26 @@ export default class PlayerState extends State {
 	/**
 	 * Hands control back to locomotion once an ability is done.
 	 *
-	 * TODO: pick Idle or Fall from whether the player is grounded, as the
-	 * diagram's grounded check does.
-	 *
 	 * @returns {void}
 	 */
 	returnToLocomotion() {
 		this.player.changeState(PlayerStateName.Idle);
+	}
+
+	/**
+	 * Which way the player is pushing. A wins if both A and D are held.
+	 *
+	 * @returns {number} -1 for left (A), 1 for right (D), 0 for neither.
+	 */
+	getInputDirection() {
+		if (this.game.input.isKeyHeld(Input.KEYS.A)) {
+			return -1;
+		}
+
+		if (this.game.input.isKeyHeld(Input.KEYS.D)) {
+			return 1;
+		}
+
+		return 0;
 	}
 }

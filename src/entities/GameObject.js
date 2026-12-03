@@ -19,7 +19,16 @@ export default class GameObject {
 
 	currentFrame = 0;
 
-	renderScale = 1;
+	facingRight = true;
+
+	/**
+	 * How wide the body is in the art, in Unity units. Subclasses with art set
+	 * it; 0 draws the art at its own pixel size.
+	 */
+	artBodyUnits = 0;
+
+	/** Art pixels per Unity unit in the loaded sheet. */
+	pixelsPerUnit = 0;
 
 	/** What renderPlaceholder() fills the body with until the object has art. */
 	placeholderColour = "#8a8a8a";
@@ -42,13 +51,31 @@ export default class GameObject {
 	}
 
 	/**
-	 * @param {string} imageName Image the frames are cut from.
-	 * @param {readonly AnchoredFrame[]} frames Frames this object can show.
+	 * Makes a sheet's frames the ones this object shows.
+	 *
+	 * @param {SpriteSheet} sheet A sheet from config/sprites.js.
 	 * @returns {void}
 	 */
-	loadFrames(imageName, frames) {
-		this.frames = frames;
-		this.sprites = loadSprites(this.game.images.get(imageName), frames);
+	loadSheet(sheet) {
+		this.frames = sheet.frames;
+		this.sprites = loadSprites(this.game.images.get(sheet.image), sheet.frames);
+		this.pixelsPerUnit = sheet.pixelsPerUnit;
+	}
+
+	/**
+	 * How much to scale the art so its body matches the Matter body. The art
+	 * body is artBodyUnits * pixelsPerUnit pixels wide, so sheets drawn at
+	 * different resolutions come out the same size, and the art follows the
+	 * body when Body.scale() resizes it.
+	 *
+	 * @returns {number} Scale factor for the loaded sheet.
+	 */
+	get renderScale() {
+		if (!this.artBodyUnits || !this.pixelsPerUnit) {
+			return 1;
+		}
+
+		return this.getBodySize().width / (this.artBodyUnits * this.pixelsPerUnit);
 	}
 
 	/**
@@ -79,7 +106,8 @@ export default class GameObject {
 			context.save();
 			context.translate(this.body.position.x, this.body.position.y);
 			context.rotate(this.body.angle);
-			context.scale(this.renderScale, this.renderScale);
+			const flip = this.facingRight ? 1 : -1;
+			context.scale(this.renderScale * flip, this.renderScale);
 			this.sprites[this.currentFrame].render(
 				context,
 				frame.offset.x,
@@ -176,5 +204,40 @@ export default class GameObject {
 		const { min, max } = this.body.bounds;
 
 		return min.y > WATER_LEVEL || max.x < 0 || min.x > CANVAS_WIDTH;
+	}
+
+	/**
+	 * The body's width and height as if it weren't rotated. Bounds would grow
+	 * as the body turns, so this measures the vertices with the angle undone.
+	 *
+	 * @returns {{ width: number, height: number }} Size in pixels.
+	 */
+	getBodySize() {
+		const { body } = this;
+
+		if (body.circleRadius) {
+			const diameter = body.circleRadius * 2;
+			return { width: diameter, height: diameter };
+		}
+
+		const cos = Math.cos(-body.angle);
+		const sin = Math.sin(-body.angle);
+		let minX = Infinity;
+		let maxX = -Infinity;
+		let minY = Infinity;
+		let maxY = -Infinity;
+
+		body.vertices.forEach(({ x, y }) => {
+			const dx = x - body.position.x;
+			const dy = y - body.position.y;
+			const localX = dx * cos - dy * sin;
+			const localY = dx * sin + dy * cos;
+			minX = Math.min(minX, localX);
+			maxX = Math.max(maxX, localX);
+			minY = Math.min(minY, localY);
+			maxY = Math.max(maxY, localY);
+		});
+
+		return { width: maxX - minX, height: maxY - minY };
 	}
 }

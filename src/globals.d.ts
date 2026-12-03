@@ -46,6 +46,8 @@ declare global {
 		isStatic: boolean;
 		isSensor: boolean;
 		bounds: { min: Point; max: Point };
+		/** Set on circles; 0 or null on every other shape. */
+		circleRadius?: number | null;
 		entity?: GameObject;
 		collisionFilter: { category: number; mask: number; group: number };
 	};
@@ -78,6 +80,8 @@ declare global {
 	type SpriteSheet = {
 		/** An ImageName. */
 		readonly image: string;
+		/** Art pixels per Unity unit, from the sprite metadata. */
+		readonly pixelsPerUnit: number;
 		readonly frames: readonly AnchoredFrame[];
 	};
 

@@ -12,11 +12,13 @@ import PlayerRockState from "@src/states/player/PlayerRockState.js";
 import PlayerRockThrowState from "@src/states/player/PlayerRockThrowState.js";
 import PlayerThrowState from "@src/states/player/PlayerThrowState.js";
 import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
+import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import GameObject from "./GameObject.js";
 
 const { Bodies } = matter;
 
 const PLAYER_RADIUS = 20;
+export const PLAYER_MOVE_SPEED = 200;
 
 /**
  * One blob in the arena. Its state machine decides what it's doing, and it
@@ -25,6 +27,12 @@ const PLAYER_RADIUS = 20;
 export default class Player extends GameObject {
 	/** Size tier for the Shrink + Grow Ray: 0 is normal, below shrunk, above grown. */
 	sizeTier = 0;
+
+	
+	
+
+	artBodyUnits = PLAYER_BODY_UNITS;
+	
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -40,6 +48,8 @@ export default class Player extends GameObject {
 				// Blobs slide and squish rather than roll.
 				inertia: Number.POSITIVE_INFINITY,
 			}),
+			
+			
 		);
 
 		this.slot = slot;
@@ -102,6 +112,8 @@ export default class Player extends GameObject {
 		if (!this.isDead && this.didFallOutOfBounds()) {
 			this.changeState(PlayerStateName.Death);
 		}
+
+		 
 	}
 
 	/**
@@ -110,5 +122,6 @@ export default class Player extends GameObject {
 	 */
 	render(context) {
 		this.stateMachine.render(context);
+		this.renderDebug(context);
 	}
 }

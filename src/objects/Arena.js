@@ -7,7 +7,7 @@ import { engine, matter, world } from "@src/services/physics.js";
 const { Composite, Engine, Events } = matter;
 
 // Matter steps at this fixed size, in milliseconds, whatever the display's refresh rate.
-const PHYSICS_STEP = 1000 / 60;
+export const PHYSICS_STEP = 1000 / 60;
 // The longest frame the physics catches up on, in seconds, so a stalled tab doesn't fast-forward.
 const PHYSICS_MAX_FRAME = 0.1;
 

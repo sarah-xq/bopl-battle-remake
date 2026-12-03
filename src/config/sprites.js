@@ -3,8 +3,21 @@
 // assets/BOPL_HOLY_GRAIL/Assets/Sprite/*.json, converted to canvas coordinates.
 //
 // The player art is pure green (#00ff00): tint it to each player's colour.
-// Frames are around 180px wide, so players draw at about renderScale 0.25.
+//
+// The sheets aren't drawn at one scale. Each keeps the pixels per unit Unity
+// drew it at (m_PixelsToUnits in the metadata), and art is pixels /
+// pixelsPerUnit Unity units across. Scale by that, not by pixel size, or the
+// player grows and shrinks between animations: walk is 55 and idle is 60.
 import { ImageName } from "@src/enums.js";
+
+/**
+ * The player's collision circle's diameter, in Unity units. In every sheet
+ * the blob's feet sit about 1.03 units below its pivot, and the prefab puts the
+ * pivot on the body's centre, so the circle has a radius of about 1.03. The
+ * art is wider than that (2.8 units idle, up to 3.6 running) and hangs over
+ * the circle's sides, as in the original: measure by the feet, not the width.
+ */
+export const PLAYER_BODY_UNITS = 2.06;
 
 /**
  * A frame that knows where it's drawn from. The offset puts the frame's pivot
@@ -41,6 +54,7 @@ export const playerSheets = {
 	/** PlayerIdleState. 12 frames from idle_final.png. */
 	idle: {
 		image: ImageName.PlayerIdle,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(0, 1, 186, 129, -95, -64),
 			frame(200, 0, 176, 130, -85, -65),
@@ -59,6 +73,7 @@ export const playerSheets = {
 	/** PlayerWalkState. 7 frames from run_CLEAN.png. */
 	walk: {
 		image: ImageName.PlayerWalk,
+		pixelsPerUnit: 55,
 		frames: [
 			frame(67, 12, 200, 114, -79, -55),
 			frame(356, 13, 211, 113, -82, -54),
@@ -72,6 +87,7 @@ export const playerSheets = {
 	/** Turning around while walking. 5 frames from RunTurnAround.png. */
 	turn: {
 		image: ImageName.PlayerTurn,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(0, 0, 292, 128, -146, -64),
 			frame(292, 0, 292, 128, -146, -64),
@@ -83,6 +99,7 @@ export const playerSheets = {
 	/** PlayerJumpState: rising, up to the apex. 8 frames from fallLeft.png. */
 	jump: {
 		image: ImageName.PlayerJumpFall,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(15, 94, 153, 197, -89, -82),
 			frame(236, 100, 172, 205, -98, -76),
@@ -97,6 +114,7 @@ export const playerSheets = {
 	/** PlayerFallState: turning over after the apex, before fallLoop. 9 frames from fallLeft.png. */
 	fallStart: {
 		image: ImageName.PlayerJumpFall,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(13, 423, 176, 128, -91, -73),
 			frame(235, 423, 188, 126, -99, -73),
@@ -112,6 +130,7 @@ export const playerSheets = {
 	/** PlayerFallState: falling, looped. 11 frames from FallLeftLoop.png. */
 	fallLoop: {
 		image: ImageName.PlayerFallLoop,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(21, 0, 159, 236, -83, -176),
 			frame(249, 0, 161, 236, -85, -176),
@@ -129,6 +148,7 @@ export const playerSheets = {
 	/** Squash on landing, before Idle or Walk. 6 frames from land_final.png. */
 	land: {
 		image: ImageName.PlayerLand,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(15, 25, 334, 103, -174, -41),
 			frame(377, 32, 365, 98, -189, -34),
@@ -141,6 +161,7 @@ export const playerSheets = {
 	/** PlayerDeathState: the splat. 19 frames from death2.png. */
 	death: {
 		image: ImageName.PlayerDeath,
+		pixelsPerUnit: 50,
 		frames: [
 			frame(610, 142, 144, 96, -65, -45),
 			frame(935, 23, 385, 322, -190, -164),
@@ -172,6 +193,7 @@ export const abilitySheets = {
 	/** Grenade: throwing in the air. 10 frames from throwGrenadeAir.png. */
 	grenadeThrowAir: {
 		image: ImageName.GrenadeThrowAir,
+		pixelsPerUnit: 64,
 		frames: [
 			frame(42, 24, 183, 159, -85, -86),
 			frame(296, 36, 187, 145, -87, -74),
@@ -188,6 +210,7 @@ export const abilitySheets = {
 	/** Grenade: throwing on the ground. 6 frames from throwGrenadeUp2Ground.png. */
 	grenadeThrowGround: {
 		image: ImageName.GrenadeThrowGround,
+		pixelsPerUnit: 64,
 		frames: [
 			frame(297, 39, 193, 144, -85, -71),
 			frame(557, 42, 196, 139, -80, -68),
@@ -200,6 +223,7 @@ export const abilitySheets = {
 	/** Grenade: throwing upward. 2 frames from throwGrenadeUp2.png. */
 	grenadeThrowUp: {
 		image: ImageName.GrenadeThrowUp,
+		pixelsPerUnit: 64,
 		frames: [
 			frame(306, 38, 185, 143, -77, -72),
 			frame(56, 240, 159, 156, -72, -90),
@@ -208,6 +232,7 @@ export const abilitySheets = {
 	/** Shrink + Grow Ray: the player turns into the ray gun and back. 12 frames from QuantumTransform.png. */
 	ray: {
 		image: ImageName.Ray,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(186, 115, 117, 248, -55, -135),
 			frame(688, 45, 83, 376, -36, -205),
@@ -226,6 +251,7 @@ export const abilitySheets = {
 	/** Shrink + Grow Ray: eating a player two size tiers smaller. 12 frames from bite.png. */
 	eat: {
 		image: ImageName.Eat,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(186, 657, 169, 125, -84, -61),
 			frame(1, 270, 217, 158, -77, -94),
@@ -244,6 +270,7 @@ export const abilitySheets = {
 	/** Bow and Arrow: turning into the bow, drawing, and back. The arrow is in projectileSheets. 17 frames from BowTransform.png. */
 	bow: {
 		image: ImageName.Bow,
+		pixelsPerUnit: 70,
 		frames: [
 			frame(94, 291, 292, 120, -141, -39),
 			frame(470, 308, 470, 113, -235, -22),
@@ -267,6 +294,7 @@ export const abilitySheets = {
 	/** Death Laser: firing in the air. 17 frames from beamAir.png. */
 	deathLaserAir: {
 		image: ImageName.LaserAir,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(10, 4, 291, 231, -77, -77),
 			frame(295, 324, 196, 132, -81, -73),
@@ -290,6 +318,7 @@ export const abilitySheets = {
 	/** Death Laser: firing on the ground. 12 frames from Beam_ground.png. */
 	deathLaserGround: {
 		image: ImageName.LaserGround,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(531, 470, 175, 122, -84, -54),
 			frame(810, 536, 192, 125, -108, -56),
@@ -308,6 +337,7 @@ export const abilitySheets = {
 	/** Death Laser: the hand holding the staff, on the ground. 4 frames from Beam_ground.png. */
 	deathLaserGroundHand: {
 		image: ImageName.LaserGround,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(348, 7, 309, 75, -109, -47),
 			frame(4, 99, 312, 74, -115, -46),
@@ -318,6 +348,7 @@ export const abilitySheets = {
 	/** Death Laser: firing upward on the ground. 5 frames from Beam_ground.png. */
 	deathLaserUp: {
 		image: ImageName.LaserGround,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(524, 596, 177, 122, -106, -53),
 			frame(230, 487, 174, 120, -104, -52),
@@ -329,6 +360,7 @@ export const abilitySheets = {
 	/** Death Laser: the hand, firing upward on the ground. 5 frames from Beam_ground.png. */
 	deathLaserUpHand: {
 		image: ImageName.LaserGround,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(12, 313, 249, 91, -132, -57),
 			frame(729, 471, 72, 72, 28, -64),
@@ -340,6 +372,7 @@ export const abilitySheets = {
 	/** Death Laser: the staff, firing upward on the ground. 2 frames from Beam_ground.png. */
 	deathLaserUpStaff: {
 		image: ImageName.LaserGround,
+		pixelsPerUnit: 60,
 		frames: [
 			frame(271, 359, 249, 126, -132, -57),
 			frame(8, 412, 204, 132, -104, -64),
@@ -348,11 +381,13 @@ export const abilitySheets = {
 	/** Invulnerable Rock. 1 frames from PhysicsBall.png. */
 	rock: {
 		image: ImageName.Rock,
+		pixelsPerUnit: 65,
 		frames: [frame(115, 115, 282, 282, -141, -141)],
 	},
 	/** Rock Throw (Bopl's Macho Throw): carving out the rock, holding it, and throwing. 43 frames from MachoThrow3.png. */
 	rockThrow: {
 		image: ImageName.RockThrow,
+		pixelsPerUnit: 25,
 		frames: [
 			frame(340, 1270, 156, 70, -41, -36),
 			frame(741, 628, 184, 89, -73, -57),
@@ -408,11 +443,13 @@ export const projectileSheets = {
 	/** Grenade. 1 frames from grenade3.png. */
 	grenade: {
 		image: ImageName.Grenade,
+		pixelsPerUnit: 45,
 		frames: [frame(76, 72, 101, 112, -49, -62)],
 	},
 	/** Arrow. 1 frames from BowTransform.png. */
 	arrow: {
 		image: ImageName.Bow,
+		pixelsPerUnit: 70,
 		frames: [frame(663, 1035, 82, 341, -42, -54)],
 	},
 };
@@ -425,22 +462,27 @@ export const projectileSheets = {
 export const boulderSheets = [
 	{
 		image: ImageName.Boulder0,
+		pixelsPerUnit: 34.86328,
 		frames: [frame(34, 35, 187, 186, -94, -93)],
 	},
 	{
 		image: ImageName.Boulder1,
+		pixelsPerUnit: 34.86328,
 		frames: [frame(29, 33, 201, 190, -98, -95)],
 	},
 	{
 		image: ImageName.Boulder2,
+		pixelsPerUnit: 34.86328,
 		frames: [frame(34, 35, 187, 186, -94, -93)],
 	},
 	{
 		image: ImageName.Boulder3,
+		pixelsPerUnit: 34.86328,
 		frames: [frame(34, 35, 187, 186, -94, -93)],
 	},
 	{
 		image: ImageName.Boulder4,
+		pixelsPerUnit: 34.86328,
 		frames: [frame(34, 32, 189, 189, -93, -96)],
 	},
 ];
