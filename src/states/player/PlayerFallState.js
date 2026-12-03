@@ -40,7 +40,6 @@ export default class PlayerFallState extends PlayerState {
                      */
                     enter(props) {
                         super.enter(props);
-                        this.player.isOnGround = false;
                         this.player.loadSheet(TURNSHEET);
                         // Start every fall on the turn animation; last fall may have left the loop one here.
                         this.animation = this.turnAnimation;
@@ -58,8 +57,8 @@ export default class PlayerFallState extends PlayerState {
                             this.player.currentFrame = 0;
                         }
                                             
-                        if (this.player.body.velocity.y <= 0) {
-                            this.player.isOnGround = true;
+                        // Player.onCollide sets isOnGround when the player touches a platform.
+                        if (this.player.isOnGround) {
                             this.player.stateMachine.change(PlayerStateName.Idle);
                         }
                     }

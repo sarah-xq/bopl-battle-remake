@@ -1,14 +1,14 @@
 import Animation from "@lib/Animation.js";
 import { playerSheets } from "@src/config/sprites.js";
-import PlayerState from "./PlayerState.js";
+import PlayerGroundedState from "./PlayerGroundedState.js";
 import { PlayerStateName } from "@src/enums.js";
 
 const SHEET = playerSheets.idle;
 
 /**
- * Standing on a platform with no move input. Moves to Walk on move input, Jump on jump, and Fall when the ground is lost; activates an ability when its button is pressed.
+ * Standing on a platform with no move input, clinging to it wherever it is. Moves to Walk on move input, Jump on jump, and Fall when the ground is lost; activates an ability when its button is pressed.
  */
-export default class PlayerIdleState extends PlayerState {
+export default class PlayerIdleState extends PlayerGroundedState {
 	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {Player} player Player that owns this state.
@@ -30,7 +30,6 @@ export default class PlayerIdleState extends PlayerState {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.player.isOnGround = true;
 		this.player.loadSheet(SHEET);
 		this.animation.refresh();
 		this.player.currentFrame = 0;
@@ -38,6 +37,11 @@ export default class PlayerIdleState extends PlayerState {
 
     update(dt) {
         super.update(dt);
+
+        // A jump or fall may have already taken over this frame.
+        if (this.player.stateMachine.currentState !== this) {
+            return;
+        }
 
         if (this.inputDirection !== 0) {
             this.player.stateMachine.change(PlayerStateName.Walk);

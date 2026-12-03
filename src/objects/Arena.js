@@ -48,6 +48,9 @@ export default class Arena {
 
 		this.onCollisionStart = this.onCollisionStart.bind(this);
 		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);
+
+		this.onBeforeUpdate = this.onBeforeUpdate.bind(this);
+		Events.on(engine, EventName.BeforeUpdate, this.onBeforeUpdate);
 	}
 
 	/**
@@ -85,6 +88,18 @@ export default class Arena {
 			Engine.update(engine, PHYSICS_STEP);
 			this.physicsBacklog -= PHYSICS_STEP;
 		}
+	}
+
+	/**
+	 * Runs before every physics step, so players clinging to a platform are
+	 * pulled toward it instead of down.
+	 *
+	 * @returns {void}
+	 */
+	onBeforeUpdate() {
+		this.players.forEach((player) => {
+			player.applyGravity();
+		});
 	}
 
 	/**
@@ -149,6 +164,7 @@ export default class Arena {
 	 */
 	destroy() {
 		Events.off(engine, EventName.CollisionStart, this.onCollisionStart);
+		Events.off(engine, EventName.BeforeUpdate, this.onBeforeUpdate);
 		Composite.clear(world, false);
 	}
 }

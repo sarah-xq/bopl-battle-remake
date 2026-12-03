@@ -35,12 +35,21 @@ export default class RoundedRectanglePlatform extends Platform {
 			definition,
 		);
 
-		/** @type {Rectangle} */
-		this.innerRectangle = new Rectangle(
-			x - width * 0.5 + width * CORNER_RATIO,
-			y - height * 0.5 + height * CORNER_RATIO,
-			width * (CORNER_RATIO * 2),
-			height * (CORNER_RATIO * 2),
+		/** Radius of each rounded corner, in pixels. */
+		this.cornerRadius = cornerRadius;
+
+		/**
+		 * The platform shrunk by the corner radius on every side. Its corners are
+		 * the centres of the rounded corners, so every point on the platform's
+		 * edge is exactly cornerRadius away from it.
+		 *
+		 * @type {Rectangle}
+		 */
+		this.innerRectangle = Rectangle.fromCenter(
+			x,
+			y,
+			width - cornerRadius * 2,
+			height - cornerRadius * 2,
 		);
 	}
 

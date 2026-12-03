@@ -2,7 +2,7 @@ import StateMachine from "@lib/StateMachine.js";
 import { abilityDefinitions } from "@src/config/abilities.js";
 import { PlayerStateName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
-import { matter } from "@src/services/physics.js";
+import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
 import PlayerFallState from "@src/states/player/PlayerFallState.js";
@@ -19,7 +19,11 @@ import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies } = matter;
 
-export const PLAYER_RADIUS = 20;
+// The physics body. Smaller than the art, so the art sinks a little into
+// whatever the player stands on instead of floating on top of it.
+export const PLAYER_RADIUS = 14;
+// How big the art is drawn, as the radius of the body it was sized for.
+const PLAYER_ART_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
 
 /**
@@ -37,10 +41,34 @@ export default class Player extends GameObject {
 	 /** @type {Platform | null} */
 	boundPlatform = null;
 
+	/**
+	 * Which way gravity pulls this player, as a unit vector, while it clings to
+	 * a platform. Null leaves it to the world's gravity.
+	 *
+	 * @type {Point | null}
+	 */
+	gravityDirection = null;
+
+	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
+	surfaceNormal = null;
+
+	/** @type {Point | null} The point the surface normal is measured from. */
+	surfaceAnchor = null;
+
 	
 	
 
 	artBodyUnits = PLAYER_BODY_UNITS;
+
+	/**
+	 * Draws the art at PLAYER_ART_RADIUS while the body is PLAYER_RADIUS. It's
+	 * still based on the body's size, so the art follows the Shrink + Grow Ray.
+	 *
+	 * @returns {number} Scale factor for the loaded sheet.
+	 */
+	get renderScale() {
+		return super.renderScale * (PLAYER_ART_RADIUS / PLAYER_RADIUS);
+	}
 	
 
 	/**
@@ -133,15 +161,36 @@ export default class Player extends GameObject {
 		this.stateMachine.render(context);
 	}
 
+	/**
+	 * Swaps the world's gravity for a pull toward the platform the player
+	 * clings to. Arena calls this before every physics step, before Matter
+	 * adds the world's gravity, so the world's share is taken off here.
+	 *
+	 * @returns {void}
+	 */
+	applyGravity() {
+		if (!this.gravityDirection) {
+			return;
+		}
+
+		const { gravity } = engine;
+		const strength = Math.hypot(gravity.x, gravity.y);
+		const scale = this.body.mass * gravity.scale;
+
+		this.body.force.x += scale * (this.gravityDirection.x * strength - gravity.x);
+		this.body.force.y += scale * (this.gravityDirection.y * strength - gravity.y);
+	}
+
 	renderDebug(context) {
 		super.renderDebug(context);
 
-			if (this.boundPlatform && this.stateMachine.currentState instanceof PlayerWalkState || this.stateMachine.currentState instanceof PlayerIdleState) {
+			const isGrounded = this.stateMachine.currentState instanceof PlayerWalkState || this.stateMachine.currentState instanceof PlayerIdleState;
+
+			// The surface normal: from the anchor inside the platform out through the player.
+			if (this.surfaceAnchor && isGrounded) {
 				
-				const p1 = this.boundPlatform.body.position;
+				const p1 = this.surfaceAnchor;
 				const p2 = this.body.position;
-				const x = Math.min(p1.x, p2.x) - PLAYER_RADIUS;
-				const y = Math.min(p1.y, p2.y) - PLAYER_RADIUS;
 
 				context.strokeStyle = "red";
 				context.lineWidth = 2;

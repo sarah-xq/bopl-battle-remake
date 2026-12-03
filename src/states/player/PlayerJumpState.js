@@ -8,9 +8,12 @@ import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
 const SHEET = playerSheets.jump;
+// How fast a jump leaves the surface, in pixels per physics step.
+const JUMP_SPEED = 10;
 
 /**
- * Rising after a jump. Moves to Fall once the apex is reached.
+ * Rising after a jump, straight out from whatever surface the player was on.
+ * Moves to Fall once the apex is reached, or Idle on landing on a platform.
  */
 export default class PlayerJumpState extends PlayerState {
 
@@ -42,15 +45,25 @@ export default class PlayerJumpState extends PlayerState {
                         this.player.currentFrame = 0;
 
 
-                       Body.setVelocity(this.player.body, {
-                                x: this.player.body.velocity.x,
-                                y: this.player.body.velocity.y -= 10,
-                                });
+                        // Jump away from the surface, which is up the wall when clinging to one.
+                        const normal = this.player.surfaceNormal ?? { x: 0, y: -1 };
+                        const { velocity } = this.player.body;
+
+                        Body.setVelocity(this.player.body, {
+                            x: velocity.x + normal.x * JUMP_SPEED,
+                            y: velocity.y + normal.y * JUMP_SPEED,
+                        });
                     }
         
                     update(dt) {
                         super.update(dt);
-        
+
+                        // Hit a platform on the way up.
+                        if (this.player.isOnGround) {
+                            this.player.stateMachine.change(PlayerStateName.Idle);
+                            return;
+                        }
+
                         if (this.player.body.velocity.y >= 0) {
                             this.player.stateMachine.change(PlayerStateName.Fall);
                         }
