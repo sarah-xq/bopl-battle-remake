@@ -59,9 +59,24 @@ export default class PlayerState extends State {
 		this.inputDirection = this.getInputDirection();
 
 		this.handleHorizontalMovement(dt);
+		this.handleInput();
 
 		this.timer.update(dt);
 	}
+
+	/**
+             * @returns {void}
+             */
+            handleInput() {
+                const input = this.game.input;
+
+                if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
+                    this.player.stateMachine.change(PlayerStateName.Jump);
+                    return;
+                }
+
+            
+            }
 
 	/**
 	 * Accelerates toward walk or run speed while A or D is held, brakes harder

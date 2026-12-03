@@ -37,10 +37,14 @@ export default class Arena {
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
 		);
-		this.players = slots.map(
-			(slot, index) =>
-				new Player(game, slot, map.spawns[index % map.spawns.length]),
-		);
+
+		console.log("slots", slots);
+		this.players = [];
+		this.players.push(new Player(game, slots[0], map.spawns[0]));
+		// this.players = slots.map(
+		// 	(slot, index) =>
+		// 		new Player(game, slot, map.spawns[index % map.spawns.length]),
+		// );
 
 		this.onCollisionStart = this.onCollisionStart.bind(this);
 		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);

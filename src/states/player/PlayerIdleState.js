@@ -30,6 +30,7 @@ export default class PlayerIdleState extends PlayerState {
 	 */
 	enter(props) {
 		super.enter(props);
+		this.player.isOnGround = true;
 		this.player.loadSheet(SHEET);
 		this.animation.refresh();
 		this.player.currentFrame = 0;

@@ -28,6 +28,8 @@ export default class Player extends GameObject {
 	/** Size tier for the Shrink + Grow Ray: 0 is normal, below shrunk, above grown. */
 	sizeTier = 0;
 
+	isOnGround = false;
+
 	
 	
 

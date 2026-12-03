@@ -2,6 +2,7 @@ import { playerSheets } from "@src/config/sprites.js";
 import PlayerState from "./PlayerState.js";
 import Animation from "@lib/Animation.js";
 import { PlayerStateName } from "@src/enums.js";
+import Input from "@lib/Input.js";
 
 const SHEET = playerSheets.walk;
 
@@ -31,6 +32,7 @@ export default class PlayerWalkState extends PlayerState {
             enter(props) {
                 super.enter(props);
                 this.player.loadSheet(SHEET);
+                this.player.isOnGround = true;
                 this.animation.refresh();
                 this.player.currentFrame = 0;
             }
@@ -42,5 +44,8 @@ export default class PlayerWalkState extends PlayerState {
                     this.player.stateMachine.change(PlayerStateName.Idle);
                 }
             }
+
+
+            
         
 }
