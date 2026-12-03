@@ -136,6 +136,8 @@ export default class Arena {
 			},
 		);
 
+		
+
 		context.fillStyle = WATER_COLOUR;
 		context.fillRect(0, WATER_LEVEL, CANVAS_WIDTH, CANVAS_HEIGHT - WATER_LEVEL);
 	}

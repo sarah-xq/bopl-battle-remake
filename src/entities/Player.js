@@ -14,6 +14,7 @@ import PlayerThrowState from "@src/states/player/PlayerThrowState.js";
 import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
 import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import GameObject from "./GameObject.js";
+import Platform from "./platforms/Platform.js";
 
 const { Bodies } = matter;
 
@@ -29,6 +30,9 @@ export default class Player extends GameObject {
 	sizeTier = 0;
 
 	isOnGround = false;
+
+	
+	boundCenter = null;
 
 	
 	
@@ -124,6 +128,14 @@ export default class Player extends GameObject {
 	 */
 	render(context) {
 		this.stateMachine.render(context);
-		this.renderDebug(context);
+		// this.renderDebug(context);
 	}
+
+	onCollide(other, pair) {
+		if (other instanceof Platform) {
+			this.isOnGround = true;
+			// this.boundCenter = other.body.position;
+		}
+	}
+	
 }

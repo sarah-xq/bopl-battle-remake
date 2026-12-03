@@ -15,7 +15,7 @@ export const DEBUG_TOGGLE_KEY = "Q";
 export const MAX_PLAYERS = 4;
 
 // Seconds the round setup counts down before play begins.
-export const ROUND_COUNTDOWN = 3;
+export const ROUND_COUNTDOWN = 0;
 
 // Anything whose top edge sinks below this has fallen into the water and is eliminated.
 export const WATER_LEVEL = CANVAS_HEIGHT - 40;

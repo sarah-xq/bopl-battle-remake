@@ -23,6 +23,11 @@ export default class PlayerState extends State {
 	animation;
 	inputDirection = 0;
 
+	
+	
+
+	
+
 	timer = new Timer();
 
 	/**
@@ -143,4 +148,6 @@ export default class PlayerState extends State {
 
 		return 0;
 	}
+
+	
 }

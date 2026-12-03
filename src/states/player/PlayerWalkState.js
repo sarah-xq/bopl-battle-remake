@@ -40,10 +40,27 @@ export default class PlayerWalkState extends PlayerState {
             update(dt) {
                 super.update(dt);
 
+
+
                 if (this.inputDirection === 0) {
                     this.player.stateMachine.change(PlayerStateName.Idle);
                 }
             }
+
+            handleHorizontalMovement(dt) {
+                super.handleHorizontalMovement(dt);
+
+            }
+
+            calculateNormal() {
+                
+                
+            }
+
+            
+
+
+            
 
 
             

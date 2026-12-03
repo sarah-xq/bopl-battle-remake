@@ -146,6 +146,7 @@ export default class GameObject {
 		context.lineWidth = 2;
 		context.strokeStyle = "blue";
 		context.stroke();
+
 	}
 
 	/**
@@ -159,6 +160,7 @@ export default class GameObject {
 		this.body.vertices.forEach(({ x, y }) => {
 			context.lineTo(x, y);
 		});
+		
 		context.closePath();
 	}
 

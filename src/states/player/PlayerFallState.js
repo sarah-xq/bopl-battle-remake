@@ -20,10 +20,15 @@ export default class PlayerFallState extends PlayerState {
                      */
                     constructor(game, player) {
                         super(game, player);
-                        this.animation = new Animation(
+                        this.turnAnimation = new Animation(
                             TURNSHEET.frames.map((_, index) => index),
                             0.08,
                             1
+                        );
+                        this.loopAnimation = new Animation(
+                            FALLSHEET.frames.map((_, index) => index),
+                            0.08,
+                            0
                         );
                     }
                 
@@ -37,6 +42,8 @@ export default class PlayerFallState extends PlayerState {
                         super.enter(props);
                         this.player.isOnGround = false;
                         this.player.loadSheet(TURNSHEET);
+                        // Start every fall on the turn animation; last fall may have left the loop one here.
+                        this.animation = this.turnAnimation;
                         this.animation.refresh();
                         this.player.currentFrame = 0;
 
@@ -44,20 +51,13 @@ export default class PlayerFallState extends PlayerState {
         
                     update(dt) {
                         super.update(dt);
-
-                        console.log("velocity", this.player.body.velocity.y);
-
-                        if (this.animation.isDone()) {
+                        if (this.animation === this.turnAnimation && this.animation.isDone()) {
+                            this.player.loadSheet(FALLSHEET);
+                            this.animation = this.loopAnimation;
+                            this.animation.refresh();
                             this.player.currentFrame = 0;
-                            this.animation = new Animation(
-                            FALLSHEET.frames.map((_, index ) => index),
-                            0.08,
-                            1
-                            
-                            );
                         }
-
-                                              
+                                            
                         if (this.player.body.velocity.y <= 0) {
                             this.player.isOnGround = true;
                             this.player.stateMachine.change(PlayerStateName.Idle);

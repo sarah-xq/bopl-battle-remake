@@ -22,4 +22,6 @@ export default class Platform extends GameObject {
 		super(game, body);
 		this.definition = definition;
 	}
+
+	
 }

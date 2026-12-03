@@ -35,6 +35,7 @@ export default class PlayerJumpState extends PlayerState {
                      */
                     enter(props) {
                         super.enter(props);
+                        this.boundCenter = null;
                         this.player.isOnGround = false;
                         this.player.loadSheet(SHEET);
                         this.animation.refresh();
