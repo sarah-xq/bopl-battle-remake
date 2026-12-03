@@ -182,7 +182,7 @@ stateDiagram-v2
 | PlayerState      | `PlayerState` | `PlayerIdleState`, `PlayerWalkState`, `PlayerJumpState`, `PlayerFallState`, `PlayerDeathState`, `PlayerThrowState`, `PlayerDeathLaserState`, `PlayerRockState`, `PlayerRockThrowState`, `ThrowState` | State machine (`Enter()`, `Update()`, `Exit()`)                               |
 | ThrowState     | `ThrowState` | `PlayerGrenadeState`, `PlayerRayState`, `PlayerBowState`| Abstract base for throw powers, run inside `PlayerThrowState`. Shares `Enter()`, `Update()`, `Exit()`, owner/aim refs, projectile spawn, cooldown, and a finished signal |
 | Projectile       | `Projectile`  | `Grenade`, `Arrow`, `Beam`, `Laser`                                                                                                    | `OnCollide()`                                                                 |
-| Platform         | `Platform`    | `CirclePlatform`, `SquarePlatform`, `RectanglePlatform`, `RoundedSquarePlatform`, `PlatformRock` (extends `CirclePlatform`)               | Mass, center of gravity, sprite, theme (used to pick the right sprite)        |
+| Platform         | `Platform`    | `CirclePlatform`, `RoundedRectanglePlatform`, `PlatformRock` (extends `CirclePlatform`)                                                   | Mass, center of gravity, sprite, theme (used to pick the right sprite)        |
 
 
 

@@ -43,9 +43,7 @@ export const AbilityType = {
 /** @type {PlatformShapes} */
 export const PlatformShape = {
 	Circle: "circle",
-	Square: "square",
-	Rectangle: "rectangle",
-	RoundedSquare: "rounded-square",
+	RoundedRectangle: "rounded-rectangle",
 };
 
 /** How a player is controlled. */

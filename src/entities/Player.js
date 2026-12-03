@@ -15,10 +15,11 @@ import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
 import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
+import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies } = matter;
 
-const PLAYER_RADIUS = 20;
+export const PLAYER_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
 
 /**
@@ -32,7 +33,9 @@ export default class Player extends GameObject {
 	isOnGround = false;
 
 	
-	boundCenter = null;
+
+	 /** @type {Platform | null} */
+	boundPlatform = null;
 
 	
 	
@@ -128,13 +131,37 @@ export default class Player extends GameObject {
 	 */
 	render(context) {
 		this.stateMachine.render(context);
-		// this.renderDebug(context);
 	}
+
+	renderDebug(context) {
+		super.renderDebug(context);
+
+			if (this.boundPlatform && this.stateMachine.currentState instanceof PlayerWalkState || this.stateMachine.currentState instanceof PlayerIdleState) {
+				
+				const p1 = this.boundPlatform.body.position;
+				const p2 = this.body.position;
+				const x = Math.min(p1.x, p2.x) - PLAYER_RADIUS;
+				const y = Math.min(p1.y, p2.y) - PLAYER_RADIUS;
+
+				context.strokeStyle = "red";
+				context.lineWidth = 2;
+
+				 context.beginPath();      
+                 context.moveTo(p1.x, p1.y);  
+				context.lineTo(p2.x, p2.y); 
+				context.stroke();        
+
+				
+	
+			}
+		}
+		
+	
 
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
-			this.isOnGround = true;
-			// this.boundCenter = other.body.position;
+			this.isOnGround = true;			
+			this.boundPlatform = other;
 		}
 	}
 	

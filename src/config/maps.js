@@ -7,9 +7,9 @@ export const maps = [
 	{
 		name: "Islands",
 		platforms: [
-			{ shape: "rectangle", x: 640, y: 500, width: 520, height: 60 },
-			{ shape: "rounded-square", x: 300, y: 330, width: 140, height: 200},
-			{ shape: "rounded-square", x: 980, y: 330, width: 140 },
+			{ shape: "rounded-rectangle", x: 640, y: 500, width: 520, height: 60 },
+			{ shape: "rounded-rectangle", x: 300, y: 330, width: 140, height: 200 },
+			{ shape: "rounded-rectangle", x: 980, y: 330, width: 140 },
 			{ shape: "circle", x: 640, y: 230, radius: 50 },
 		],
 		spawns: [

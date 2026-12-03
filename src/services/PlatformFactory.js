@@ -1,7 +1,5 @@
 import CirclePlatform from "@src/entities/platforms/CirclePlatform.js";
-import RectanglePlatform from "@src/entities/platforms/RectanglePlatform.js";
-import RoundedSquarePlatform from "@src/entities/platforms/RoundedSquarePlatform.js";
-import SquarePlatform from "@src/entities/platforms/SquarePlatform.js";
+import RoundedRectanglePlatform from "@src/entities/platforms/RoundedRectanglePlatform.js";
 
 /**
  * The platform class for each shape a map can use.
@@ -10,9 +8,7 @@ import SquarePlatform from "@src/entities/platforms/SquarePlatform.js";
  */
 const platformClasses = {
 	circle: CirclePlatform,
-	square: SquarePlatform,
-	rectangle: RectanglePlatform,
-	"rounded-square": RoundedSquarePlatform,
+	"rounded-rectangle": RoundedRectanglePlatform,
 };
 
 /**

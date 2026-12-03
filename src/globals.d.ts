@@ -87,9 +87,7 @@ declare global {
 
 	type PlatformShapes = {
 		readonly Circle: "circle";
-		readonly Square: "square";
-		readonly Rectangle: "rectangle";
-		readonly RoundedSquare: "rounded-square";
+		readonly RoundedRectangle: "rounded-rectangle";
 	};
 
 	type AbilityTypes = {
@@ -105,8 +103,8 @@ declare global {
 	type AbilityTypeName = AbilityTypes[keyof AbilityTypes];
 
 	/**
-	 * One platform in a map. Circles use `radius`, squares use `width`, and
-	 * rectangles use `width` and `height`.
+	 * One platform in a map. Circles use `radius`; rounded rectangles use
+	 * `width` and `height` (leave out `height` for a square).
 	 */
 	type MapPlatform = {
 		readonly shape: PlatformShapeName;
