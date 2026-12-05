@@ -169,7 +169,7 @@ export default class RoundSetupState extends State {
 				pointA: { x: 0, y: 0 },
 				pointB: targetPosition,
 				length: 0,
-				stiffness: 0.01,
+				stiffness: 0.004,
 				damping: 0.2,
 			});
 
@@ -311,15 +311,5 @@ export default class RoundSetupState extends State {
 	 */
 	render(context) {
 		this.arena?.render(context);
-
-		if (this.phase === SetupState.PlayerLoadIn) {
-			renderOutlinedText(
-				context,
-				`${Math.ceil(this.countdown)}`,
-				CANVAS_WIDTH / 2,
-				CANVAS_HEIGHT / 2,
-				{ size: 120, lineWidth: 10 },
-			);
-		}
 	}
 }
