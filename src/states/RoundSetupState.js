@@ -1,5 +1,6 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
+
 import {
 	CANVAS_HEIGHT,
 	CANVAS_WIDTH,
@@ -8,6 +9,7 @@ import {
 import { maps } from "@src/config/maps.js";
 import { StateName } from "@src/enums.js";
 import Arena from "@src/objects/Arena.js";
+import { matter } from "@src/services/physics.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
 /**
@@ -31,11 +33,24 @@ export default class RoundSetupState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.arena = new Arena(
-			this.game,
-			maps[props.mapIndex % maps.length],
-			props.players,
-		);
+
+		//sweep out old arena if it was handed on from RoundEndState
+		if (props.outgoingArena) {
+			const { Vector } = matter;
+			props.outgoingArena.platforms.forEach((platform) =>
+				Vector.push(platform.body.position, { x: 0, y: -1000 }),
+			);
+			props.outgoingArena.players.forEach((player) =>
+				Vector.push(player.body.position, { x: 0, y: -1000 }),
+			);
+			props.outgoingArena.destroy();
+		}
+
+		//sweep in new arena for this round
+		this.arena = new Arena(this.game, maps[props.mapIndex % maps.length]);
+
+		//spawn players and start countdown to hand off arena to PlayState
+		this.arena.spawnPlayers(props.players);
 		this.countdown = ROUND_COUNTDOWN;
 	}
 

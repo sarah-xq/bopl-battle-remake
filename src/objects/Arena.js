@@ -26,26 +26,19 @@ export default class Arena {
 	/** @type {Projectile[]} */
 	projectiles = [];
 
+	/** @type {Player[]} */
+	players = [];
+
 	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {MapDefinition} map The data to build this arena from.
-	 * @param {readonly PlayerSlot[]} slots Who is playing.
 	 */
-	constructor(game, map, slots) {
+	constructor(game, map) {
 		this.game = game;
 		this.map = map;
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
 		);
-
-		console.log("slots", slots);
-		this.players = [];
-		this.players.push(new Player(game, slots[0], map.spawns[0]));
-		// this.players = slots.map(
-		// 	(slot, index) =>
-		// 		new Player(game, slot, map.spawns[index % map.spawns.length]),
-		// );
-
 		this.onCollisionStart = this.onCollisionStart.bind(this);
 		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);
 
@@ -72,6 +65,23 @@ export default class Arena {
 		this.projectiles = this.projectiles.filter(
 			(object) => !object.shouldCleanUp,
 		);
+	}
+
+	/** @param {readonly PlayerSlot[]} slots */
+	spawnPlayers(slots) {
+		// Preserve the current single-player setup until multiplayer input is wired up.
+		this.players = slots
+			.slice(0, 1)
+			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
+	}
+
+	clearPlayersAndProjectiles() {
+		for (const object of [...this.players, ...this.projectiles]) {
+			object.removeBody();
+		}
+
+		this.players = [];
+		this.projectiles = [];
 	}
 
 	/**
@@ -150,8 +160,6 @@ export default class Arena {
 				object.render(context);
 			},
 		);
-
-		
 
 		context.fillStyle = WATER_COLOUR;
 		context.fillRect(0, WATER_LEVEL, CANVAS_WIDTH, CANVAS_HEIGHT - WATER_LEVEL);

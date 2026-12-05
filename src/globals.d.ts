@@ -147,6 +147,7 @@ declare global {
 		/** Round wins, by player index. */
 		readonly scores: readonly number[];
 		readonly mapIndex: number;
+		readonly outgoingArena?: Arena;
 	};
 
 	/** The round in play, built by RoundSetupState. */

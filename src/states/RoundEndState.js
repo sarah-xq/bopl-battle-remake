@@ -11,6 +11,8 @@ import { renderOutlinedText } from "@src/services/text.js";
  * @extends {State<RoundEndProps>}
  */
 export default class RoundEndState extends State {
+	/** @type {Arena | undefined} */
+	arena;
 	/**
 	 * Round wins including this round.
 	 *
@@ -36,7 +38,8 @@ export default class RoundEndState extends State {
 	 * @returns {void}
 	 */
 	exit() {
-		this.props?.arena.destroy();
+		this.arena?.destroy();
+		this.arena = undefined;
 		super.exit();
 	}
 
@@ -51,6 +54,7 @@ export default class RoundEndState extends State {
 		if (input.isKeyPressed(Input.KEYS.ENTER)) {
 			const outgoingArena = this.arena;
 			this.arena = undefined;
+
 			stateMachine.change(StateName.RoundSetup, {
 				players,
 				scores: this.scores,
