@@ -19,4 +19,20 @@ export const maps = [
 			{ x: 980, y: 230 },
 		],
 	},
+	// Three floating islands.
+	{
+		name: "Islands 2",
+		platforms: [
+			{ shape: "rounded-rectangle", x: 640, y: 500, width: 520, height: 60 },
+			{ shape: "rounded-rectangle", x: 300, y: 330, width: 140, height: 200 },
+			{ shape: "rounded-rectangle", x: 980, y: 330, width: 140 },
+			{ shape: "circle", x: 640, y: 230, radius: 50 },
+		],
+		spawns: [
+			{ x: 460, y: 440 },
+			{ x: 820, y: 440 },
+			{ x: 300, y: 230 },
+			{ x: 980, y: 230 },
+		],
+	},
 ];
