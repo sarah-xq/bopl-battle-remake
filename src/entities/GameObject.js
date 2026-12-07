@@ -93,20 +93,22 @@ export default class GameObject {
 	}
 
 	/**
-	 * Draws the current frame at the body's position and angle, or the body's
+	 * Draws the current frame at the body's position, or the body's
 	 * outline until the object has art.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} [angle] Sprite rotation in radians.
+	 * @param {boolean} [facingRight] Whether to draw the sprite without mirroring.
 	 * @returns {void}
 	 */
-	renderFrame(context) {
+	renderFrame(context, angle = this.body.angle, facingRight = this.facingRight) {
 		const frame = this.frames[this.currentFrame];
 
 		if (frame) {
 			context.save();
 			context.translate(this.body.position.x, this.body.position.y);
-			context.rotate(this.body.angle);
-			const flip = this.facingRight ? 1 : -1;
+			context.rotate(angle);
+			const flip = facingRight ? 1 : -1;
 			context.scale(this.renderScale * flip, this.renderScale);
 			this.sprites[this.currentFrame].render(
 				context,
