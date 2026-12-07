@@ -2,13 +2,14 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
-import { PlayerStateName, ThrowStateName } from "@src/enums.js";
+import { AbilityType, PlayerStateName, ThrowStateName } from "@src/enums.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 
 import {PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
+const ABILITY_BUTTONS = [Input.MOUSE.LEFT, Input.MOUSE.RIGHT, Input.MOUSE.MIDDLE];
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -69,7 +70,11 @@ export default class PlayerState extends State {
 
 
 		
-		this.handleHorizontalMovement(dt);	
+		const activeState = this.player.stateMachine.currentState;
+		this.handleHorizontalMovement(dt);
+		if (this.player.stateMachine.currentState !== activeState) {
+			return;
+		}
 		this.handleInput();
 		this.timer.update(dt);
 
@@ -93,6 +98,23 @@ export default class PlayerState extends State {
 
 		
 
+
+		if (!this.movementLock) {
+			for (let slot = 0; slot < ABILITY_BUTTONS.length; slot += 1) {
+				const mouseButton = ABILITY_BUTTONS[slot];
+				if (
+					this.player.abilities[slot]?.type === AbilityType.Bow &&
+					input.isMouseButtonPressed(mouseButton) &&
+					input.isMouseButtonHeld(mouseButton)
+				) {
+					this.player.changeState(PlayerStateName.Throw, {
+						throwStateName: ThrowStateName.Bow,
+						mouseButton,
+					});
+					return;
+				}
+			}
+		}
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && this.player) {
 			

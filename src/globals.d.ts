@@ -165,6 +165,8 @@ declare global {
 	type ThrowProps = {
 		/** A ThrowStateName. */
 		readonly throwStateName: string;
+		/** Mouse button that activated the power. */
+		readonly mouseButton?: number;
 	};
 
 	/** Where a clickable button sits on screen. */

@@ -40,7 +40,7 @@ export default class PlayerThrowState extends PlayerState {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.throwStates.change(props.throwStateName);
+		this.throwStates.change(props.throwStateName, props);
 		
 	
 
