@@ -1,3 +1,4 @@
+import Input from "@lib/Input.js";
 import PlayerState from "./PlayerState.js";
 
 /**
@@ -12,6 +13,7 @@ export default class ThrowState extends PlayerState {
 	aim = { x: 1, y: 0 };
 
 	isFinished = false;
+	userReleased = false;
 
 	/**
 	 * @param {unknown} props Transition data.
@@ -20,6 +22,33 @@ export default class ThrowState extends PlayerState {
 	enter(props) {
 		super.enter(props);
 		this.isFinished = false;
+		this.movementLock = true;
+		
+	}
+
+	update(dt) {
+		super.update(dt);
+
+		const input = this.game.input;
+		
+		if (input.isMouseButtonReleased(Input.MOUSE.LEFT)) {
+			console.log("Finished");
+
+
+			this.animation?.resume();
+			this.userReleased = true;
+			this.movementLock = false;
+
+			
+		}
+
+		
+		if (this.animation?.isDone()) {
+
+			this.isFinished = true;
+			
+
+		}
 	}
 
 	/**
@@ -28,6 +57,13 @@ export default class ThrowState extends PlayerState {
 	 * @returns {void}
 	 */
 	finish() {
-		this.isFinished = true;
+
+		
+		
+		
+	}
+
+	launchProjectile() {
+		
 	}
 }

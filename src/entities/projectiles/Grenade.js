@@ -6,4 +6,8 @@ import Projectile from "./Projectile.js";
  * Owner: Caio Nunes (Grenade).
  * @see src/states/player/PlayerGrenadeState.js
  */
-export default class Grenade extends Projectile {}
+export default class Grenade extends Projectile {
+
+
+    
+}
