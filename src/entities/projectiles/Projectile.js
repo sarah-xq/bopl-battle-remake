@@ -13,4 +13,8 @@ export default class Projectile extends GameObject {
 		super(game, body);
 		this.owner = owner;
 	}
+
+	onCollide() {
+		
+	}
 }
