@@ -20,6 +20,24 @@ export const fontDefinitions = [];
  */
 export const imageDefinitions = [
 	{
+		name: ImageName.Sky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Sky3Clean.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.CloudySky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/CloudsWithBG.png",
+		width: 2500,
+		height: 1436,
+	},
+	{
+		name: ImageName.Water,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WavesTest4.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
 		name: ImageName.PlatformLong,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/snowblockLong.png",
 		width: 2048,

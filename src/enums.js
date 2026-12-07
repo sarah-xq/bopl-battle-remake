@@ -75,6 +75,9 @@ export const FontName = {};
 
 /** Sprite sheets, straight from assets/BOPL_HOLY_GRAIL/Assets/Texture2D/. */
 export const ImageName = {
+	Sky: "sky",
+	CloudySky: "cloudy-sky",
+	Water: "water",
 	PlayerIdle: "player-idle",
 	PlayerWalk: "player-walk",
 	PlayerTurn: "player-turn",

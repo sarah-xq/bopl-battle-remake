@@ -8,6 +8,7 @@ export const maps = [
 	// Three floating islands.
 	{
 		name: "Islands",
+		background: ImageName.Sky,
 		platforms: [
 			{
 				shape: "rounded-rectangle",
@@ -32,7 +33,13 @@ export const maps = [
 				y: 330,
 				width: 140,
 			},
-			{ shape: "circle", image: ImageName.PlatformCircle, x: 640, y: 230, radius: 50 },
+			{
+				shape: "circle",
+				image: ImageName.PlatformCircle,
+				x: 640,
+				y: 230,
+				radius: 50,
+			},
 		],
 		spawns: [
 			{ x: 460, y: 440 },
@@ -44,6 +51,7 @@ export const maps = [
 	// Three floating islands.
 	{
 		name: "Islands 2",
+		background: ImageName.Sky,
 		platforms: [
 			{
 				shape: "rounded-rectangle",
@@ -68,7 +76,13 @@ export const maps = [
 				y: 330,
 				width: 140,
 			},
-			{ shape: "circle", image: ImageName.PlatformCircle, x: 640, y: 230, radius: 50 },
+			{
+				shape: "circle",
+				image: ImageName.PlatformCircle,
+				x: 640,
+				y: 230,
+				radius: 50,
+			},
 		],
 		spawns: [
 			{ x: 460, y: 440 },
