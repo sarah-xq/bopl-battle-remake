@@ -1,3 +1,4 @@
+import { DebugSettings } from "@src/config/game.js";
 import GameObject from "../GameObject.js";
 
 /**
@@ -21,7 +22,28 @@ export default class Platform extends GameObject {
 	constructor(game, body, definition) {
 		super(game, body);
 		this.definition = definition;
+		this.sprite = definition.image
+			? game.images.get(definition.image)
+			: undefined;
 	}
 
-	
+	/** @param {CanvasRenderingContext2D} context */
+	render(context) {
+		const { body, sprite: sprite } = this;
+		if (!sprite?.image.naturalWidth) {
+			super.render(context);
+			return;
+		}
+
+		const { width, height } = this.getBodySize();
+		context.save();
+		context.translate(body.position.x, body.position.y);
+		context.rotate(body.angle);
+		sprite.render(context, -width / 2, -height / 2, width, height);
+		context.restore();
+
+		if (DebugSettings.isEnabled) {
+			this.renderDebug(context);
+		}
+	}
 }

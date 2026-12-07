@@ -20,6 +20,24 @@ export const fontDefinitions = [];
  */
 export const imageDefinitions = [
 	{
+		name: ImageName.PlatformLong,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/snowblockLong.png",
+		width: 2048,
+		height: 352,
+	},
+	{
+		name: ImageName.PlatformBlock,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockBig.png",
+		width: 814,
+		height: 812,
+	},
+	{
+		name: ImageName.PlatformCircle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockCircle.png",
+		width: 487,
+		height: 487,
+	},
+	{
 		name: ImageName.PlayerIdle,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/idle_final.png",
 		width: 1024,

@@ -98,6 +98,9 @@ export const ImageName = {
 	Boulder2: "boulder-2",
 	Boulder3: "boulder-3",
 	Boulder4: "boulder-4",
+	PlatformLong: "platform-long",
+	PlatformBlock: "platform-block",
+	PlatformCircle: "platform-circle",
 };
 
 export const SoundName = {};

@@ -108,6 +108,7 @@ declare global {
 	 */
 	type MapPlatform = {
 		readonly shape: PlatformShapeName;
+		readonly image?: string;
 		readonly x: number;
 		readonly y: number;
 		readonly width?: number;
