@@ -21,6 +21,7 @@ export default class PlayerBowState extends ThrowState {
 		super.enter(props);
 		this.mouseButton = props?.mouseButton;
 		this.userReleased = false;
+		this.updateAim();
 		this.animation = new Animation(
 			SHEET.frames.slice(0, FULL_DRAW_FRAME + 1).map((_, index) => index),
 			FRAME_INTERVAL,
@@ -35,6 +36,8 @@ export default class PlayerBowState extends ThrowState {
 	 * @returns {void}
 	 */
 	update(dt) {
+		this.updateAim();
+
 		if (
 			!this.userReleased &&
 			(this.mouseButton === undefined ||
@@ -57,5 +60,27 @@ export default class PlayerBowState extends ThrowState {
 			this.player.currentFrame = this.animation.getCurrentFrame();
 			this.isFinished = this.userReleased && this.animation.isDone();
 		}
+	}
+
+	/** Updates the aim direction from the player's centre to the cursor. */
+	updateAim() {
+		const cursor = this.game.input.getMousePosition();
+		const { x, y } = this.player.body.position;
+		const dx = cursor.x - x;
+		const dy = cursor.y - y;
+		const length = Math.hypot(dx, dy);
+		if (length > 0) {
+			this.aim = { x: dx / length, y: dy / length };
+		}
+	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	render(context) {
+		// The bow points up in the sprite sheet.
+		const angle = Math.atan2(this.aim.y, this.aim.x) + Math.PI / 2;
+		this.player.renderFrame(context, angle, true);
 	}
 }
