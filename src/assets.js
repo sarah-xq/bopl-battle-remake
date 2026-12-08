@@ -164,6 +164,18 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
+		name: ImageName.SlimeTrail,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/slimeTrail.png",
+		width: 150,
+		height: 150,
+	},
+	{
+		name: ImageName.DeathBackground,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bgEffect2.png",
+		width: 530,
+		height: 441,
+	},
+	{
 		name: ImageName.GrenadeThrowAir,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/throwGrenadeAir.png",
 		width: 1024,
@@ -264,6 +276,30 @@ export const imageDefinitions = [
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0004.png",
 		width: 255,
 		height: 256,
+	},
+	{
+		name: ImageName.WinnerTriangle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Winnertriangle.png",
+		width: 4096,
+		height: 1410,
+	},
+	{
+		name: ImageName.WinnerBopl,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WinningScreen1.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.DrawBopls,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/DrawWinners.png",
+		width: 2048,
+		height: 4096,
+	},
+	{
+		name: ImageName.ScoreBanner,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/RoundedBanner.png",
+		width: 2048,
+		height: 2048,
 	},
 ];
 

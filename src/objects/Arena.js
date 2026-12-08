@@ -1,7 +1,7 @@
 import Sprite from "@lib/Sprite.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
-import { EventName, ImageName } from "@src/enums.js";
+import { EventName, ImageName, InputDevice } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -13,6 +13,9 @@ export const PHYSICS_STEP = 1000 / 60;
 const PHYSICS_MAX_FRAME = 0.1;
 
 const SKY_COLOUR = "#9fd3e6";
+
+// The demo's stand-in opponent: grey, with no abilities.
+const DUMMY_COLOUR = "#8a8a8a";
 
 /**
  * Everything in play for one round: the map's platforms, the players, and
@@ -69,12 +72,30 @@ export default class Arena {
 		);
 	}
 
-	/** @param {readonly PlayerSlot[]} slots */
+	/**
+	 * Spawns the first joined player, plus a dummy at the next spawn point for
+	 * them to fight, until multiplayer input is wired up.
+	 *
+	 * @param {readonly PlayerSlot[]} slots The players who joined.
+	 * @returns {void}
+	 */
 	spawnPlayers(slots) {
-		// Preserve the current single-player setup until multiplayer input is wired up.
-		this.players = slots
+		const players = slots
 			.slice(0, 1)
 			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
+
+		/** @type {PlayerSlot} */
+		const dummySlot = {
+			index: players.length,
+			colour: DUMMY_COLOUR,
+			inputDevice: InputDevice.None,
+			abilities: [],
+		};
+		players.push(
+			new Player(this.game, dummySlot, this.map.spawns[players.length]),
+		);
+
+		this.players = players;
 
 		this.players.forEach((player) => {
 			player.arena = this;

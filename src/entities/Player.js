@@ -1,6 +1,6 @@
 import StateMachine from "@lib/StateMachine.js";
 import { abilityDefinitions } from "@src/config/abilities.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
@@ -17,7 +17,11 @@ import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
 import Rectangle from "@src/objects/Rectangle.js";
 
-const { Bodies } = matter;
+const { Bodies, Query } = matter;
+
+// How close, in pixels, the player's edge must be to a platform to count as
+// standing on it when no new collision says so.
+const CONTACT_TOLERANCE = 2;
 
 // The physics body. Smaller than the art, so the art sinks a little into
 // whatever the player stands on instead of floating on top of it.
@@ -60,6 +64,9 @@ export default class Player extends GameObject {
 
 	/** @type {Point | null} The point the surface normal is measured from. */
 	surfaceAnchor = null;
+
+	/** @type {Point | null} Where the walking trail last left a blob. Null starts a new trail. */
+	lastTrailPoint = null;
 
 	
 	
@@ -215,9 +222,50 @@ export default class Player extends GameObject {
 
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
-			this.isOnGround = true;			
-			this.boundPlatform = other;
+			this.land(other);
 		}
+	}
+
+	/**
+	 * Puts the player on a platform. Plays the landing sound only if the
+	 * player was in the air: touching another platform while grounded isn't
+	 * a landing.
+	 *
+	 * @param {Platform} platform The platform the player is now on.
+	 * @returns {void}
+	 */
+	land(platform) {
+		if (!this.isOnGround) {
+			this.game.sounds.play(SoundName.Land);
+		}
+		this.isOnGround = true;
+		this.boundPlatform = platform;
+	}
+
+	/**
+	 * Which platform the player is touching right now, if any. Matter only
+	 * reports a collision when it starts, so a player already resting on a
+	 * platform when it began falling would otherwise never land.
+	 *
+	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
+	 */
+	findTouchingPlatform() {
+		const { position, circleRadius = 0 } = this.body;
+		// A slightly bigger circle than the body, so resting exactly on the
+		// surface counts as touching it.
+		const probe = Bodies.circle(
+			position.x,
+			position.y,
+			circleRadius + CONTACT_TOLERANCE,
+		);
+
+		return (
+			this.arena?.platforms.find(
+				(platform) =>
+					!platform.shouldCleanUp &&
+					Query.collides(probe, [platform.body]).length > 0,
+			) ?? null
+		);
 	}
 	
 }

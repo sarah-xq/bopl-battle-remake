@@ -1,7 +1,7 @@
 import { playerSheets } from "@src/config/sprites.js";
 import PlayerState from "./PlayerState.js";
 import Animation from "@lib/Animation.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import Input from "@lib/Input.js";
 import {PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
@@ -43,6 +43,7 @@ export default class PlayerJumpState extends PlayerState {
                         this.player.loadSheet(SHEET);
                         this.animation.refresh();
                         this.player.currentFrame = 0;
+                        this.game.sounds.play(SoundName.Jump);
 
 
                         // Jump away from the surface, which is up the wall when clinging to one.

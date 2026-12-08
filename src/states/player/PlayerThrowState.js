@@ -40,11 +40,39 @@ export default class PlayerThrowState extends PlayerState {
 	 */
 	enter(props) {
 		super.enter(props);
+		this.stickToSurface(true);
 		this.throwStates.change(props.throwStateName, props);
-		
-	
+	}
 
+	/**
+	 * Keeps a player who started the throw on a platform pulled toward its
+	 * surface, so they stay on a wall or ceiling instead of falling off.
+	 * Leaving the grounded state cleared that pull, so it's put back here.
+	 * Once the player is no longer touching the platform, world gravity
+	 * takes over again.
+	 *
+	 * @param {boolean} [stopSliding] Also match the platform's speed, so the walk doesn't carry on.
+	 * @returns {void}
+	 */
+	stickToSurface(stopSliding = false) {
+		const { player } = this;
+		const { boundPlatform, surfaceNormal } = player;
 
+		if (
+			!player.isOnGround ||
+			!boundPlatform ||
+			!surfaceNormal ||
+			player.findTouchingPlatform() !== boundPlatform
+		) {
+			player.gravityDirection = null;
+			return;
+		}
+
+		player.gravityDirection = { x: -surfaceNormal.x, y: -surfaceNormal.y };
+
+		if (stopSliding) {
+			Body.setVelocity(player.body, boundPlatform.body.velocity);
+		}
 	}
 
 	/**
@@ -55,6 +83,8 @@ export default class PlayerThrowState extends PlayerState {
 	exit() {
 		this.throwStates.currentState?.exit();
 		this.throwStates.currentState = undefined;
+		// Locomotion sets its own pull again once it knows where the player is.
+		this.player.gravityDirection = null;
 		super.exit();
 	}
 
@@ -63,7 +93,7 @@ export default class PlayerThrowState extends PlayerState {
 	 * @returns {void}
 	 */
 	update(dt) {
-		
+		this.stickToSurface();
 		this.throwStates.update(dt);
 
 		const power = this.throwStates.currentState;
