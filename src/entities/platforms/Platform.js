@@ -1,4 +1,5 @@
 import { DebugSettings } from "@src/config/game.js";
+import { platformSprites } from "@src/config/platforms.js";
 import { ImageName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import GameObject from "../GameObject.js";
@@ -173,7 +174,24 @@ export default class Platform extends GameObject {
 		context.save();
 		context.translate(body.position.x, body.position.y);
 		context.rotate(body.angle);
-		sprite.render(context, -width / 2, -height / 2, width, height);
+
+		const art = platformSprites[this.definition.image ?? ""];
+		if (art) {
+			// Fit the art's outline, not the whole image, to the body, so the
+			// transparent margin hangs outside it and the edges line up.
+			const scaleX = width / art.outline.width;
+			const scaleY = height / art.outline.height;
+			sprite.render(
+				context,
+				-(art.outline.x + art.outline.width / 2) * scaleX,
+				-(art.outline.y + art.outline.height / 2) * scaleY,
+				art.imageWidth * scaleX,
+				art.imageHeight * scaleY,
+			);
+		} else {
+			sprite.render(context, -width / 2, -height / 2, width, height);
+		}
+
 		context.restore();
 
 		this.renderPaint(context);
