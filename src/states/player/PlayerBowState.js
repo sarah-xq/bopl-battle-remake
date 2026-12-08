@@ -1,6 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import Arrow from "@src/entities/projectiles/Arrow.js";
+import { SoundName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import ThrowState from "./ThrowState.js";
 
@@ -83,6 +84,7 @@ export default class PlayerBowState extends ThrowState {
 			return;
 		}
 
+		this.game.sounds.play(SoundName.BowShot);
 		arena.addProjectile(
 			Arrow.launch(this.game, this.player, body.position, this.aim, this.charge),
 		);

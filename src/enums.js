@@ -8,6 +8,7 @@ export const StateName = {
 	AbilitySelect: "ability-select",
 	RoundSetup: "round-setup",
 	Play: "play",
+	PostGame: "post-game",
 	RoundEnd: "round-end",
 };
 
@@ -51,6 +52,8 @@ export const PlatformShape = {
 export const InputDevice = {
 	Keyboard: "keyboard",
 	Gamepad: "gamepad",
+	/** No input at all: the demo's dummy player. */
+	None: "none",
 };
 
 /**
@@ -98,6 +101,8 @@ export const ImageName = {
 	PlayerFallLoop: "player-fall-loop",
 	PlayerLand: "player-land",
 	PlayerDeath: "player-death",
+	SlimeTrail: "slime-trail",
+	DeathBackground: "death-background",
 	GrenadeThrowAir: "grenade-throw-air",
 	GrenadeThrowGround: "grenade-throw-ground",
 	GrenadeThrowUp: "grenade-throw-up",
@@ -115,6 +120,10 @@ export const ImageName = {
 	Boulder2: "boulder-2",
 	Boulder3: "boulder-3",
 	Boulder4: "boulder-4",
+	WinnerTriangle: "winner-triangle",
+	WinnerBopl: "winner-bopl",
+	DrawBopls: "draw-bopls",
+	ScoreBanner: "score-banner",
 	PlatformLong: "platform-long",
 	PlatformBlock: "platform-block",
 	PlatformCircle: "platform-circle",
@@ -125,8 +134,14 @@ export const SoundName = {
 	AcceptReverse: "accept-reverse-1",
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
+	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
+	Death: "death-1",
 	FastLowWhoosh: "fast-low-whoosh-1",
+	GrenadeExplosion: "grenade-explosion-1",
+	GrenadeThrow: "grenade-throw-1",
+	Jump: "jump-1",
+	Land: "land-1",
 	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",

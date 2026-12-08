@@ -3,6 +3,7 @@ import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 import CirclePlatform from "@src/entities/platforms/CirclePlatform.js";
 import RoundedRectanglePlatform from "@src/entities/platforms/RoundedRectanglePlatform.js";
 import { PHYSICS_STEP } from "@src/objects/Arena.js";
+import { paintTrail } from "@src/services/paint.js";
 import { matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
 
@@ -26,6 +27,8 @@ export default class PlayerGroundedState extends PlayerState {
 	 */
 	exit() {
 		this.player.gravityDirection = null;
+		// Back on the ground, the trail starts afresh instead of joining up.
+		this.player.lastTrailPoint = null;
 		super.exit();
 	}
 
@@ -89,6 +92,15 @@ export default class PlayerGroundedState extends PlayerState {
 		player.gravityDirection = { x: -normal.x, y: -normal.y };
 		player.surfaceNormal = normal;
 		player.surfaceAnchor = anchor;
+
+		// Walking leaves slime along the surface, where the player touches it.
+		if (direction !== 0) {
+			const surface = this.getAnchorToSurface();
+			paintTrail(player, {
+				x: anchor.x + normal.x * surface,
+				y: anchor.y + normal.y * surface,
+			});
+		}
 	}
 
 	/**

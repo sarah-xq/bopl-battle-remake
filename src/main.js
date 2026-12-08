@@ -34,6 +34,7 @@ import { StateName } from "./enums.js";
 import AbilitySelectState from "./states/AbilitySelectState.js";
 import InstructionsTitleState from "./states/InstructionsTitleState.js";
 import PlayState from "./states/PlayState.js";
+import PostGameState from "./states/PostGameState.js";
 import RoundEndState from "./states/RoundEndState.js";
 import RoundSetupState from "./states/RoundSetupState.js";
 import SettingsState from "./states/SettingsState.js";
@@ -52,6 +53,7 @@ game.addState(StateName.Instructions, InstructionsTitleState);
 game.addState(StateName.AbilitySelect, AbilitySelectState);
 game.addState(StateName.RoundSetup, RoundSetupState);
 game.addState(StateName.Play, PlayState);
+game.addState(StateName.PostGame, PostGameState);
 game.addState(StateName.RoundEnd, RoundEndState);
 
 game.services.stateMachine.change(StateName.TitleScreen);

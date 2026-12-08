@@ -1,3 +1,4 @@
+import { getPlatformSize, platformSprites } from "@src/config/platforms.js";
 import { matter } from "@src/services/physics.js";
 import Platform from "./Platform.js";
 import Rectangle from "@src/objects/Rectangle.js";
@@ -5,13 +6,20 @@ import Rectangle from "@src/objects/Rectangle.js";
 const { Bodies } = matter;
 
 const DEFAULT_SIZE = 100;
-// How much of the platform's shorter side each corner rounds off.
+// How much of the platform's shorter side each corner rounds off, for a
+// platform whose sprite has no measured corner.
 const CORNER_RATIO = 0.25;
+// The most a corner may round off. Just under half, so a bar with fully
+// round ends keeps a sliver of straight side: PlayerGroundedState needs the
+// inner rectangle to have some height to tell its top from its bottom.
+const MAX_CORNER_RATIO = 0.48;
 
 /**
  * A rectangular platform with rounded corners. Every non-circle platform in
- * the game is one of these; they only differ in size. Leave out `height` for
- * a square.
+ * the game is one of these; they only differ in size. With a sprite from
+ * config/platforms.js, the size and corners come from the art; a map can
+ * still give `width` and `height` itself. Without either, leave out `height`
+ * for a square.
  */
 export default class RoundedRectanglePlatform extends Platform {
 	/**
@@ -19,11 +27,21 @@ export default class RoundedRectanglePlatform extends Platform {
 	 * @param {MapPlatform} definition Where the platform sits, from the map data.
 	 */
 	constructor(game, definition) {
-		const { x, y, width = DEFAULT_SIZE, angle = 0 } = definition;
-		const height = definition.height ?? width;
+		const { x, y, angle = 0, image } = definition;
+		const art =
+			image && platformSprites[image] ? getPlatformSize(image) : undefined;
+		const width = definition.width ?? art?.width ?? DEFAULT_SIZE;
+		const height = definition.height ?? art?.height ?? width;
 
-		// Based on the shorter side so the corners never overlap on long, thin platforms.
-		const cornerRadius = Math.min(width, height) * CORNER_RATIO;
+		// The art's own corner, scaled if the map resized it; otherwise a share
+		// of the shorter side. Capped so the corners never overlap.
+		const shorter = Math.min(width, height);
+		const cornerRadius = Math.min(
+			art?.cornerRadius
+				? art.cornerRadius * (width / art.width)
+				: shorter * CORNER_RATIO,
+			shorter * MAX_CORNER_RATIO,
+		);
 
 		super(
 			game,

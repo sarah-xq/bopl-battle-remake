@@ -1,7 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { DebugSettings } from "@src/config/game.js";
 import { effectSheets, projectileSheets } from "@src/config/sprites.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
 
@@ -193,6 +193,7 @@ export default class Grenade extends Projectile {
 	 */
 	explode() {
 		this.hasExploded = true;
+		this.game.sounds.play(SoundName.GrenadeExplosion);
 		const centre = { ...this.body.position };
 		Composite.remove(world, this.body);
 

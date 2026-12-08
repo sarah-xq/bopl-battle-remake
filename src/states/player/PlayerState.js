@@ -2,7 +2,12 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
-import { PlayerStateName } from "@src/enums.js";
+import {
+	AbilityType,
+	InputDevice,
+	PlayerStateName,
+	ThrowStateName,
+} from "@src/enums.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 
 import {PHYSICS_STEP } from "@src/objects/Arena.js";
@@ -99,6 +104,11 @@ export default class PlayerState extends State {
 	 * @returns {void}
 	 */
 	handleInput() {
+		// The dummy never jumps or uses abilities.
+		if (this.isDummy()) {
+			return;
+		}
+
 		const input = this.game.input;
 
 		if (this.movementLock) {
@@ -192,11 +202,23 @@ export default class PlayerState extends State {
 	}
 
 	/**
+	 * @returns {boolean} Whether this is the demo's dummy, which ignores all input.
+	 */
+	isDummy() {
+		return this.player.slot.inputDevice === InputDevice.None;
+	}
+
+	/**
 	 * Which way the player is pushing. A wins if both A and D are held.
 	 *
 	 * @returns {number} -1 for left (A), 1 for right (D), 0 for neither.
 	 */
 	getInputDirection() {
+		// The dummy stands still; only knockback moves it.
+		if (this.isDummy()) {
+			return 0;
+		}
+
 		if (this.game.input.isKeyHeld(Input.KEYS.A)) {
 			return -1;
 		}
