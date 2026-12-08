@@ -1,6 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { playerSheets } from "@src/config/sprites.js";
 import { SoundName } from "@src/enums.js";
+import { splatterPaint } from "@src/services/paint.js";
 import PlayerState from "./PlayerState.js";
 
 const SHEET = playerSheets.death;
@@ -29,6 +30,9 @@ export default class PlayerDeathState extends PlayerState {
 		);
 		this.player.loadSheet(SHEET);
 		this.player.currentFrame = 0;
+
+		// After loading the death sheet, so the splatter is scaled from it.
+		splatterPaint(this.player);
 	}
 
 	/**

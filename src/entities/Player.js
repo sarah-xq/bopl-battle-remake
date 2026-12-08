@@ -61,6 +61,9 @@ export default class Player extends GameObject {
 	/** @type {Point | null} The point the surface normal is measured from. */
 	surfaceAnchor = null;
 
+	/** @type {Point | null} Where the walking trail last left a blob. Null starts a new trail. */
+	lastTrailPoint = null;
+
 	
 	
 

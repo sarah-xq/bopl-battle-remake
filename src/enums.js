@@ -101,6 +101,8 @@ export const ImageName = {
 	PlayerFallLoop: "player-fall-loop",
 	PlayerLand: "player-land",
 	PlayerDeath: "player-death",
+	SlimeTrail: "slime-trail",
+	DeathBackground: "death-background",
 	GrenadeThrowAir: "grenade-throw-air",
 	GrenadeThrowGround: "grenade-throw-ground",
 	GrenadeThrowUp: "grenade-throw-up",
