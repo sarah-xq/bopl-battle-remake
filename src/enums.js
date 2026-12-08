@@ -106,6 +106,7 @@ export const ImageName = {
 
 export const SoundName = {
 	Bonus2: "bonus-2-1",
+	BowShot: "bow-shot-1",
 	Collect5: "collect-5-1",
 	FastLowWhoosh: "fast-low-whoosh-1",
 	MenuTap: "menu-tap-1",
@@ -113,7 +114,7 @@ export const SoundName = {
 };
 
 /**
- * Music sounds, which are also their file names in assets/sounds/.
+ * Music identifiers; their files live in the extracted Bopl audio folder.
  *
  * @type {Record<string, string>}
  */

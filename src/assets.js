@@ -6,6 +6,15 @@ import { FontName, ImageName, MusicName } from "./enums.js";
 const SOUND_VOLUME = 0.4;
 const MUSIC_VOLUME = 0.3;
 
+/** Music files, straight from the extracted Bopl audio folder. */
+/** @type {Record<string, string>} */
+const MUSIC_FILES = {
+	[MusicName.FriendshipIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_LoopIntro-06262021.ogg",
+	[MusicName.FriendshipLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_Loop-06262021.ogg",
+};
+
 /**
  * Font assets loaded during game initialization.
  *
@@ -186,7 +195,7 @@ export const soundDefinitions = [
 	),
 	...Object.values(MusicName).map((name) => ({
 		name,
-		path: `./assets/sounds/${name}.ogg`,
+		path: MUSIC_FILES[name],
 		volume: MUSIC_VOLUME,
 	})),
 ];

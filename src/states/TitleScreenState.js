@@ -6,24 +6,11 @@ import { Track } from "@src/config/music.js";
 import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
 import { isOverButton, renderMenuButton } from "@src/services/button.js";
 import { setCursor } from "@src/services/cursor.js";
+import { renderMenuBackground } from "@src/services/menuBackground.js";
 import { renderMenuText } from "@src/services/text.js";
 
 const UP_KEYS = [Input.KEYS.ARROW_UP, Input.KEYS.W];
 const DOWN_KEYS = [Input.KEYS.ARROW_DOWN, Input.KEYS.S];
-
-// The polka dots behind the menu: a checkerboard of two shades and sizes that
-// scrolls towards the bottom left, and repeats every two cells.
-const DOT_SPACING = 116;
-const DOT_TILE = DOT_SPACING * 2;
-const DOT_SPEED = 16;
-const DOT_RADIUS_LIGHT = 47;
-const DOT_RADIUS_DARK = 41;
-
-/** The sky's colours from top to bottom. */
-const SKY_COLOURS = ["#0b96f7", "#10a0fb", "#19abff"];
-
-/** Two white washes over the sky, which make the light and dark dots. */
-const DOT_COLOURS = ["rgba(255, 255, 255, 0.32)", "rgba(255, 255, 255, 0.16)"];
 
 // The buttons slide in from the left one after another, then leave towards the
 // bottom starting with the last button. Times are in seconds.
@@ -256,12 +243,6 @@ export default class TitleScreenState extends State {
 		this.game.sounds.play(SoundName.FastLowWhoosh);
 	}
 
-	/** Stops the menu music when another screen takes over. */
-	exit() {
-		this.game.music.stop();
-		super.exit();
-	}
-
 	/**
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
@@ -371,6 +352,12 @@ export default class TitleScreenState extends State {
 		this.pendingAction = stateName
 			? () => {
 					this.game.sounds.play(SoundName.Bonus2);
+
+					// Settings keeps the menu music running; battles do not.
+					if (stateName !== StateName.Settings) {
+						this.game.music.stop();
+					}
+
 					this.game.stateMachine.change(stateName);
 				}
 			: () => {
@@ -519,7 +506,11 @@ export default class TitleScreenState extends State {
 	 * @returns {void}
 	 */
 	render(context) {
-		this.renderSky(context);
+		renderMenuBackground(
+			context,
+			this.game.images.get(ImageName.TitleClouds),
+			this.elapsed,
+		);
 
 		BUTTONS.forEach((button, index) => {
 			const offset = this.menuOffset(index);
@@ -536,64 +527,6 @@ export default class TitleScreenState extends State {
 		if (this.creditsPhase !== "closed") {
 			this.renderCredits(context);
 		}
-	}
-
-	/**
-	 * Draws the sky, the drifting dots, then the clouds over their edges.
-	 *
-	 * @param {CanvasRenderingContext2D} context Rendering context.
-	 * @returns {void}
-	 */
-	renderSky(context) {
-		const sky = context.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-		sky.addColorStop(0, SKY_COLOURS[0]);
-		sky.addColorStop(0.55, SKY_COLOURS[1]);
-		sky.addColorStop(1, SKY_COLOURS[2]);
-		context.fillStyle = sky;
-		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-		this.renderDots(context);
-
-		this.game.images
-			.get(ImageName.TitleClouds)
-			.render(context, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-	}
-
-	/**
-	 * Scrolls a checkerboard of two dot shades towards the bottom left. The
-	 * pattern is two cells wide, so resetting the offset every two cells loops
-	 * without a visible jump.
-	 *
-	 * @param {CanvasRenderingContext2D} context Rendering context.
-	 * @returns {void}
-	 */
-	renderDots(context) {
-		const offset = (this.elapsed * DOT_SPEED) % DOT_TILE;
-
-		context.save();
-
-		for (let row = -2; row * DOT_SPACING < CANVAS_HEIGHT + DOT_TILE; row += 1) {
-			for (
-				let column = -2;
-				column * DOT_SPACING < CANVAS_WIDTH + DOT_TILE;
-				column += 1
-			) {
-				const isLight = (row + column) % 2 === 0;
-
-				context.fillStyle = isLight ? DOT_COLOURS[0] : DOT_COLOURS[1];
-				context.beginPath();
-				context.arc(
-					column * DOT_SPACING - offset,
-					row * DOT_SPACING + offset,
-					isLight ? DOT_RADIUS_LIGHT : DOT_RADIUS_DARK,
-					0,
-					Math.PI * 2,
-				);
-				context.fill();
-			}
-		}
-
-		context.restore();
 	}
 
 	/**
