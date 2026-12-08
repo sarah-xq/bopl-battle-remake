@@ -57,6 +57,9 @@ export default class PlayerJumpState extends PlayerState {
         
                     update(dt) {
                         super.update(dt);
+                        if (this.player.stateMachine.currentState !== this) {
+                            return;
+                        }
 
                         // Hit a platform on the way up.
                         if (this.player.isOnGround) {

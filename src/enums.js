@@ -88,6 +88,9 @@ export const ImageName = {
 	MediumCapsule: "medium-capsule",
 	Cursor: "cursor",
 	InputIcons: "input-icons",
+	Sky: "sky",
+	CloudySky: "cloudy-sky",
+	Water: "water",
 	PlayerIdle: "player-idle",
 	PlayerWalk: "player-walk",
 	PlayerTurn: "player-turn",
@@ -99,6 +102,7 @@ export const ImageName = {
 	GrenadeThrowGround: "grenade-throw-ground",
 	GrenadeThrowUp: "grenade-throw-up",
 	Grenade: "grenade",
+	Explosion: "explosion",
 	Ray: "ray",
 	Eat: "eat",
 	Bow: "bow",
@@ -111,6 +115,9 @@ export const ImageName = {
 	Boulder2: "boulder-2",
 	Boulder3: "boulder-3",
 	Boulder4: "boulder-4",
+	PlatformLong: "platform-long",
+	PlatformBlock: "platform-block",
+	PlatformCircle: "platform-circle",
 };
 
 export const SoundName = {

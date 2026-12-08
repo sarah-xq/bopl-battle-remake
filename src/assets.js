@@ -86,6 +86,40 @@ export const imageDefinitions = [
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/cursor2_small.png",
 		width: 32,
 		height: 32,
+		name: ImageName.Sky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Sky3Clean.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.CloudySky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/CloudsWithBG.png",
+		width: 2500,
+		height: 1436,
+	},
+	{
+		name: ImageName.Water,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WavesTest4.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.PlatformLong,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/snowblockLong.png",
+		width: 2048,
+		height: 352,
+	},
+	{
+		name: ImageName.PlatformBlock,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockBig.png",
+		width: 814,
+		height: 812,
+	},
+	{
+		name: ImageName.PlatformCircle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockCircle.png",
+		width: 487,
+		height: 487,
 	},
 	{
 		name: ImageName.PlayerIdle,
@@ -152,6 +186,12 @@ export const imageDefinitions = [
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/grenade3.png",
 		width: 256,
 		height: 256,
+	},
+	{
+		name: ImageName.Explosion,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MineExplosion.png",
+		width: 2048,
+		height: 2048,
 	},
 	{
 		name: ImageName.Ray,

@@ -1,6 +1,7 @@
+import Sprite from "@lib/Sprite.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
-import { EventName } from "@src/enums.js";
+import { EventName, ImageName } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -12,7 +13,6 @@ export const PHYSICS_STEP = 1000 / 60;
 const PHYSICS_MAX_FRAME = 0.1;
 
 const SKY_COLOUR = "#9fd3e6";
-const WATER_COLOUR = "#2f6fa3";
 
 /**
  * Everything in play for one round: the map's platforms, the players, and
@@ -26,26 +26,21 @@ export default class Arena {
 	/** @type {Projectile[]} */
 	projectiles = [];
 
+	/** @type {Player[]} */
+	players = [];
+
 	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {MapDefinition} map The data to build this arena from.
-	 * @param {readonly PlayerSlot[]} slots Who is playing.
 	 */
-	constructor(game, map, slots) {
+	constructor(game, map) {
 		this.game = game;
 		this.map = map;
+		this.background = game.images.get(map.background);
+
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
 		);
-
-		console.log("slots", slots);
-		this.players = [];
-		this.players.push(new Player(game, slots[0], map.spawns[0]));
-		// this.players = slots.map(
-		// 	(slot, index) =>
-		// 		new Player(game, slot, map.spawns[index % map.spawns.length]),
-		// );
-
 		this.onCollisionStart = this.onCollisionStart.bind(this);
 		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);
 
@@ -74,6 +69,27 @@ export default class Arena {
 		);
 	}
 
+	/** @param {readonly PlayerSlot[]} slots */
+	spawnPlayers(slots) {
+		// Preserve the current single-player setup until multiplayer input is wired up.
+		this.players = slots
+			.slice(0, 1)
+			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
+
+		this.players.forEach((player) => {
+			player.arena = this;
+		});
+	}
+
+	clearPlayersAndProjectiles() {
+		for (const object of [...this.players, ...this.projectiles]) {
+			object.removeBody();
+		}
+
+		this.players = [];
+		this.projectiles = [];
+	}
+
 	/**
 	 * Runs Matter in fixed steps, so the simulation plays the same at any frame rate.
 	 *
@@ -86,17 +102,26 @@ export default class Arena {
 
 		while (this.physicsBacklog >= PHYSICS_STEP) {
 			Engine.update(engine, PHYSICS_STEP);
+			for (const projectile of this.projectiles) {
+				if (!projectile.shouldCleanUp) {
+					projectile.afterPhysicsStep();
+				}
+			}
 			this.physicsBacklog -= PHYSICS_STEP;
 		}
 	}
 
 	/**
-	 * Runs before every physics step, so players clinging to a platform are
-	 * pulled toward it instead of down.
+	 * Keeps map platforms weightless and pulls clinging players toward the surface.
 	 *
 	 * @returns {void}
 	 */
 	onBeforeUpdate() {
+		this.platforms.forEach((platform) => {
+			if (!platform.shouldCleanUp) {
+				platform.cancelGravity();
+			}
+		});
 		this.players.forEach((player) => {
 			player.applyGravity();
 		});
@@ -145,16 +170,25 @@ export default class Arena {
 		context.fillStyle = SKY_COLOUR;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+		const scale = Math.max(
+			CANVAS_WIDTH / this.background.width,
+			CANVAS_HEIGHT / this.background.height,
+		);
+		const width = this.background.width * scale;
+		const height = this.background.height * scale;
+		this.background.render(
+			context,
+			(CANVAS_WIDTH - width) / 2,
+			(CANVAS_HEIGHT - height) / 2,
+			width,
+			height,
+		);
+
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
 				object.render(context);
 			},
 		);
-
-		
-
-		context.fillStyle = WATER_COLOUR;
-		context.fillRect(0, WATER_LEVEL, CANVAS_WIDTH, CANVAS_HEIGHT - WATER_LEVEL);
 	}
 
 	/**

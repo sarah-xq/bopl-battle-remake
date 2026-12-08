@@ -455,6 +455,36 @@ export const projectileSheets = {
 };
 
 /**
+ * One-off effects that play where something happened.
+ */
+export const effectSheets = {
+	/**
+	 * Grenade explosion: white flash, fireball, then smoke. Frames 1 to 14 from
+	 * MineExplosion.png; frame 0, a black dot, is left out.
+	 */
+	explosion: {
+		image: ImageName.Explosion,
+		pixelsPerUnit: 20,
+		frames: [
+			frame(537, 165, 150, 150, -72, -76),
+			frame(871, 108, 292, 264, -147, -133),
+			frame(1241, 39, 376, 339, -186, -202),
+			frame(1638, 15, 407, 383, -198, -226),
+			frame(0, 418, 407, 377, -200, -220),
+			frame(411, 405, 390, 382, -198, -235),
+			frame(861, 399, 311, 399, -157, -241),
+			frame(1274, 461, 313, 257, -153, -179),
+			frame(1681, 457, 318, 263, -155, -183),
+			frame(44, 855, 325, 263, -156, -184),
+			frame(451, 854, 328, 264, -158, -185),
+			frame(861, 850, 334, 272, -157, -189),
+			frame(1269, 851, 328, 271, -158, -188),
+			frame(1732, 852, 271, 270, -104, -187),
+		],
+	},
+};
+
+/**
  * The rock Rock Throw carves out of a platform, one per platform theme.
  *
  * @type {readonly SpriteSheet[]}

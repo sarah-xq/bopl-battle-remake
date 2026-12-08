@@ -58,14 +58,16 @@ export default class PlayState extends State {
 
 		const alive = props.arena.getAlivePlayers();
 
-		//NEED TO UNCOMENT THIS WHEN ADDING MULTIPLAYEr
+		const roundOver =
+			alive.length === 0 ||
+			(alive.length === 1 && props.arena.players.length > 1);
 
-		// if (alive.length <= 1) {
-		// 	stateMachine.change(StateName.RoundEnd, {
-		// 		...props,
-		// 		winners: alive.map((player) => player.slot.index),
-		// 	});
-		// }
+		if (roundOver) {
+			stateMachine.change(StateName.RoundEnd, {
+				...props,
+				winners: alive.map((player) => player.slot.index),
+			});
+		}
 	}
 
 	/**

@@ -36,6 +36,8 @@ declare global {
 		id: number;
 		position: Point;
 		velocity: Point;
+		force: Point;
+		constraintImpulse: Point & { angle: number };
 		vertices: Point[];
 		parts: MatterBody[];
 		parent: MatterBody;
@@ -108,6 +110,7 @@ declare global {
 	 */
 	type MapPlatform = {
 		readonly shape: PlatformShapeName;
+		readonly image?: string;
 		readonly x: number;
 		readonly y: number;
 		readonly width?: number;
@@ -116,9 +119,10 @@ declare global {
 		readonly angle?: number;
 	};
 
-	/** One map: its platforms, and where each player starts. */
+	/** One map: its background, platforms, and player spawn points. */
 	type MapDefinition = {
 		readonly name: string;
+		readonly background: string;
 		readonly platforms: readonly MapPlatform[];
 		readonly spawns: readonly Point[];
 	};
@@ -147,6 +151,7 @@ declare global {
 		/** Round wins, by player index. */
 		readonly scores: readonly number[];
 		readonly mapIndex: number;
+		readonly outgoingArena?: Arena;
 	};
 
 	/** The round in play, built by RoundSetupState. */
@@ -163,6 +168,8 @@ declare global {
 	type ThrowProps = {
 		/** A ThrowStateName. */
 		readonly throwStateName: string;
+		/** Mouse button that activated the power. */
+		readonly mouseButton?: number;
 	};
 
 	/** Where a clickable button sits on screen. */

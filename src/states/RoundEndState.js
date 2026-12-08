@@ -11,6 +11,8 @@ import { renderOutlinedText } from "@src/services/text.js";
  * @extends {State<RoundEndProps>}
  */
 export default class RoundEndState extends State {
+	/** @type {Arena | undefined} */
+	arena;
 	/**
 	 * Round wins including this round.
 	 *
@@ -24,6 +26,7 @@ export default class RoundEndState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
+		this.arena = props.arena;
 		this.scores = props.scores.map((score, index) =>
 			props.winners.includes(index) ? score + 1 : score,
 		);
@@ -35,7 +38,8 @@ export default class RoundEndState extends State {
 	 * @returns {void}
 	 */
 	exit() {
-		this.props?.arena.destroy();
+		this.arena?.destroy();
+		this.arena = undefined;
 		super.exit();
 	}
 
@@ -48,10 +52,14 @@ export default class RoundEndState extends State {
 		const { players, mapIndex } = this.activeProps;
 
 		if (input.isKeyPressed(Input.KEYS.ENTER)) {
+			const outgoingArena = this.arena;
+			this.arena = undefined;
+
 			stateMachine.change(StateName.RoundSetup, {
 				players,
 				scores: this.scores,
 				mapIndex: mapIndex + 1,
+				outgoingArena,
 			});
 		} else if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
 			stateMachine.change(StateName.TitleScreen);
