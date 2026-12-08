@@ -1,6 +1,7 @@
+import Sprite from "@lib/Sprite.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
-import { EventName } from "@src/enums.js";
+import { EventName, ImageName } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -12,7 +13,6 @@ export const PHYSICS_STEP = 1000 / 60;
 const PHYSICS_MAX_FRAME = 0.1;
 
 const SKY_COLOUR = "#9fd3e6";
-const WATER_COLOUR = "#2f6fa3";
 
 /**
  * Everything in play for one round: the map's platforms, the players, and
@@ -36,6 +36,8 @@ export default class Arena {
 	constructor(game, map) {
 		this.game = game;
 		this.map = map;
+		this.background = game.images.get(map.background);
+
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
 		);
@@ -168,14 +170,25 @@ export default class Arena {
 		context.fillStyle = SKY_COLOUR;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+		const scale = Math.max(
+			CANVAS_WIDTH / this.background.width,
+			CANVAS_HEIGHT / this.background.height,
+		);
+		const width = this.background.width * scale;
+		const height = this.background.height * scale;
+		this.background.render(
+			context,
+			(CANVAS_WIDTH - width) / 2,
+			(CANVAS_HEIGHT - height) / 2,
+			width,
+			height,
+		);
+
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
 				object.render(context);
 			},
 		);
-
-		context.fillStyle = WATER_COLOUR;
-		context.fillRect(0, WATER_LEVEL, CANVAS_WIDTH, CANVAS_HEIGHT - WATER_LEVEL);
 	}
 
 	/**

@@ -119,9 +119,10 @@ declare global {
 		readonly angle?: number;
 	};
 
-	/** One map: its platforms, and where each player starts. */
+	/** One map: its background, platforms, and player spawn points. */
 	type MapDefinition = {
 		readonly name: string;
+		readonly background: string;
 		readonly platforms: readonly MapPlatform[];
 		readonly spawns: readonly Point[];
 	};
