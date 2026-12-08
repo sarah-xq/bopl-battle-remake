@@ -362,6 +362,8 @@ export default class Player extends GameObject {
 		if (other instanceof Platform) {
 			this.land(other);
 		}
+
+		this.stateMachine.currentState.onCollide?.(other, pair);
 	}
 
 	/**

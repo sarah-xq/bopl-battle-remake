@@ -26,9 +26,6 @@ const ROCK_WEIGHT = 0.25;
 /** Below this speed, in pixels per step, a touching rock counts as resting on the platform. */
 const REST_SPEED = 0.8;
 
-/** How much of the rock's speed a player it hits is thrown with. */
-const SHOVE = 0.75;
-
 /**
  * Transformed into a bouncing rock, immune to everything but falling out of bounds.
  *
@@ -48,6 +45,13 @@ export default class PlayerRockState extends PlayerState {
 	bodySettings = { density: 0, restitution: 0, friction: 0, frictionAir: 0 };
 
 	/**
+	 * Players the rock touched during the last physics step, killed once it ends.
+	 *
+	 * @type {Set<Player>}
+	 */
+	crushed = new Set();
+
+	/**
 	 * Turns the player into the rock: springy, light, spinning, and immune.
 	 *
 	 * @param {unknown} [props] Transition data.
@@ -59,6 +63,7 @@ export default class PlayerRockState extends PlayerState {
 		const { body } = player;
 
 		this.remaining = ROCK_DURATION;
+		this.crushed.clear();
 		this.playerArtBodyUnits = player.artBodyUnits;
 		this.playerRadius = body.circleRadius ?? PLAYER_RADIUS;
 		this.bodySettings = {
@@ -129,6 +134,7 @@ export default class PlayerRockState extends PlayerState {
 		// A rock can't use abilities, so a click made while one doesn't wait
 		// around to throw a grenade the moment the transformation ends.
 		this.clearAbilityPresses();
+		this.crushTouchedPlayers();
 		this.remaining -= dt;
 
 		if (this.remaining > 0) {
@@ -148,29 +154,44 @@ export default class PlayerRockState extends PlayerState {
 	}
 
 	/**
-	 * Throws a player the rock runs into along the rock's own path.
+	 * Marks a player the rock ran into, to be eliminated once the physics step
+	 * is over. Another invulnerable rock can't be crushed, and neither can the
+	 * rock itself.
 	 *
 	 * @param {GameObject} other The object the rock touched.
 	 * @returns {void}
 	 */
 	onCollide(other) {
 		const { player } = this;
-		const { body } = player;
+		const target = /** @type {Player} */ (other);
 
-		if (!player.arena?.players.includes(/** @type {Player} */ (other))) {
+		if (
+			target === player ||
+			target.isInvulnerable ||
+			target.isDead ||
+			!player.arena?.players.includes(target)
+		) {
 			return;
 		}
 
-		const speed = Math.hypot(body.velocity.x, body.velocity.y);
-		if (speed === 0) {
-			return;
+		this.crushed.add(target);
+	}
+
+	/**
+	 * Eliminates every player the rock touched. Matter reports collisions in the
+	 * middle of a step, and dying takes the player's body out of the world, so
+	 * the kill waits until the step is over, as the grenade's blast does.
+	 *
+	 * @returns {void}
+	 */
+	crushTouchedPlayers() {
+		for (const other of this.crushed) {
+			if (!other.isDead) {
+				other.changeState(PlayerStateName.Death);
+			}
 		}
 
-		const push = speed * SHOVE;
-		Body.setVelocity(other.body, {
-			x: other.body.velocity.x + (body.velocity.x / speed) * push,
-			y: other.body.velocity.y + (body.velocity.y / speed) * push,
-		});
+		this.crushed.clear();
 	}
 
 	/**
