@@ -62,8 +62,9 @@ export default class PlayState extends State {
 			alive.length === 0 ||
 			(alive.length === 1 && props.arena.players.length > 1);
 
+		// The arena keeps running in PostGame, so the death splat can finish.
 		if (roundOver) {
-			stateMachine.change(StateName.RoundEnd, {
+			stateMachine.change(StateName.PostGame, {
 				...props,
 				winners: alive.map((player) => player.slot.index),
 			});

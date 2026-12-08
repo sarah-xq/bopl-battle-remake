@@ -8,6 +8,7 @@ export const StateName = {
 	AbilitySelect: "ability-select",
 	RoundSetup: "round-setup",
 	Play: "play",
+	PostGame: "post-game",
 	RoundEnd: "round-end",
 };
 
