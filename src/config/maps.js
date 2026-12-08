@@ -8,6 +8,7 @@ export const maps = [
 	// Three floating islands.
 	{
 		name: "Islands",
+		background: ImageName.Sky,
 		platforms: [
 			{
 				shape: "rounded-rectangle",
@@ -50,6 +51,7 @@ export const maps = [
 	// Three floating islands.
 	{
 		name: "Islands 2",
+		background: ImageName.Sky,
 		platforms: [
 			{
 				shape: "rounded-rectangle",

@@ -79,7 +79,11 @@ export default class PlayerGroundedState extends PlayerState {
 		// The player's right, along the surface: the normal turned a quarter clockwise.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		Body.setVelocity(body, { x: tangent.x * speed, y: tangent.y * speed });
+		const platformVelocity = player.boundPlatform.body.velocity;
+		Body.setVelocity(body, {
+			x: platformVelocity.x + tangent.x * speed,
+			y: platformVelocity.y + tangent.y * speed,
+		});
 
 		// Fall toward the surface rather than down the screen.
 		player.gravityDirection = { x: -normal.x, y: -normal.y };
