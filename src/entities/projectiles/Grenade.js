@@ -199,7 +199,11 @@ export default class Grenade extends Projectile {
 		this.owner.arena?.players.forEach((player) => {
 			const reach = BLAST_RADIUS + (player.body.circleRadius ?? 0);
 
-			if (!player.isDead && this.distanceTo(centre, player.body) <= reach) {
+			if (
+				!player.isDead &&
+				!player.isInvulnerable &&
+				this.distanceTo(centre, player.body) <= reach
+			) {
 				player.changeState(PlayerStateName.Death);
 			}
 		});

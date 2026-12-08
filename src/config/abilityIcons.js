@@ -58,6 +58,9 @@ export const READY_BOPL_FRAME = { x: 737, y: 2, width: 488, height: 280 };
 /** Pieces of charSelect_Components.png used by the lobby buttons. */
 export const SELECT_COMPONENT_FRAMES = {
 	team: { x: 916, y: 112, width: 263, height: 137 },
+	// The filled circle and its ring, used as the badge behind an ability icon.
+	circleFill: { x: 1199, y: 385, width: 164, height: 164 },
+	circleRing: { x: 1019, y: 385, width: 164, height: 164 },
 	check: { x: 1676, y: 333, width: 58, height: 45 },
 	arrow: { x: 1576, y: 491, width: 40, height: 69 },
 	// One key cluster per ability row, in row order.

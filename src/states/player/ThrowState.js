@@ -15,15 +15,18 @@ export default class ThrowState extends PlayerState {
 	isFinished = false;
 	userReleased = false;
 
+	/** Mouse button that started this throw, so its release ends it. */
+	mouseButton = Input.MOUSE.LEFT;
+
 	/**
-	 * @param {unknown} props Transition data.
+	 * @param {{ mouseButton?: number }} [props] Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
 		this.isFinished = false;
 		this.movementLock = true;
-		
+		this.mouseButton = props?.mouseButton ?? Input.MOUSE.LEFT;
 	}
 
 	update(dt) {
@@ -31,7 +34,7 @@ export default class ThrowState extends PlayerState {
 
 		const input = this.game.input;
 		
-		if (input.isMouseButtonReleased(Input.MOUSE.LEFT)) {
+		if (input.isMouseButtonReleased(this.mouseButton)) {
 			console.log("Finished");
 
 

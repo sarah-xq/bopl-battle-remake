@@ -140,6 +140,7 @@ export default class Arrow extends Projectile {
 			if (
 				(target === this.owner && !this.canHitOwner) ||
 				target.isDead ||
+				target.isInvulnerable ||
 				target.shouldCleanUp
 			) {
 				continue;

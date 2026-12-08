@@ -2,14 +2,15 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
-import { AbilityType, PlayerStateName, ThrowStateName } from "@src/enums.js";
+import { PlayerStateName } from "@src/enums.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 
 import {PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
-const ABILITY_BUTTONS = [Input.MOUSE.LEFT, Input.MOUSE.RIGHT, Input.MOUSE.MIDDLE];
+// The ability in each slot: slot 0 on left click, slot 1 on middle click, slot 2 on right click.
+const ABILITY_BUTTONS = [Input.MOUSE.LEFT, Input.MOUSE.MIDDLE, Input.MOUSE.RIGHT];
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -54,6 +55,16 @@ export default class PlayerState extends State {
 	}
 
 	/**
+	 * Hears about everything this state's player starts touching, so a state
+	 * can react to what it runs into.
+	 *
+	 * @param {GameObject} _other The object this player touched.
+	 * @param {MatterPair} _pair Matter's details of the collision.
+	 * @returns {void}
+	 */
+	onCollide(_other, _pair) {}
+
+	/**
 	 * Advances this state's animation and scheduled work.
 	 *
 	 * @param {number} dt Elapsed seconds.
@@ -82,81 +93,49 @@ export default class PlayerState extends State {
 	}
 
 	/**
+	 * Jumps on Space, and uses an ability when its slot's mouse button is
+	 * pressed: left for slot 0, middle for slot 1, right for slot 2.
+	 *
 	 * @returns {void}
 	 */
 	handleInput() {
 		const input = this.game.input;
-			
-			if (!this.movementLock) {
 
-				if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
-				this.player.stateMachine.change(PlayerStateName.Jump);
+		if (this.movementLock) {
+			// Presses the player can't use don't queue up for when they can.
+			this.clearAbilityPresses();
+			return;
+		}
+
+		if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
+			this.player.stateMachine.change(PlayerStateName.Jump);
+			return;
+		}
+
+		for (let slot = 0; slot < ABILITY_BUTTONS.length; slot += 1) {
+			const ability = this.player.abilities[slot];
+			const mouseButton = ABILITY_BUTTONS[slot];
+
+			if (!ability || !input.isMouseButtonPressed(mouseButton)) {
+				continue;
+			}
+
+			if (ability.activate({ mouseButton })) {
+				this.currentAbilityUsed = slot;
 				return;
 			}
-
-		}
-
-		
-
-
-		if (!this.movementLock) {
-			for (let slot = 0; slot < ABILITY_BUTTONS.length; slot += 1) {
-				const mouseButton = ABILITY_BUTTONS[slot];
-				if (
-					this.player.abilities[slot]?.type === AbilityType.Bow &&
-					input.isMouseButtonPressed(mouseButton) &&
-					input.isMouseButtonHeld(mouseButton)
-				) {
-					this.player.changeState(PlayerStateName.Throw, {
-						throwStateName: ThrowStateName.Bow,
-						mouseButton,
-					});
-					return;
-				}
-			}
-		}
-
-		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && this.player) {
-			
-			const ability = this.getStateName(0);
-		
-
-			if (ability){
-
-				
-				this.player.stateMachine.change(ability, this.getThrowStateName(this.player.abilities[0].type));
-				this.currentAbilityUsed =  0;
-
-			}
-			
-		}
-
-	
-	}
-
-	getStateName(abilityNumber) {
-		switch (this.player.abilities[abilityNumber].type) {
-			case "grenade":
-				return PlayerStateName.Throw;
-	
 		}
 	}
 
 	/**
-	 * Accelerates toward walk or run speed while A or D is held, brakes harder
-	 * when reversing, and slows to a stop when neither is held.
+	 * Throws away ability button presses this state can't use, so they don't
+	 * fire the moment the player regains control.
 	 *
-	 * @param {AbilityTypeName} ability The ability for which to get the throw state name.
+	 * @returns {void}
 	 */
-	getThrowStateName(ability) {
-		switch (ability) {
-			case "grenade":
-				return {throwStateName: ThrowStateName.Grenade};
-			case "ray":
-				return {throwStateName: ThrowStateName.Ray};
-			case "bow":
-				return {throwStateName: ThrowStateName.Bow};
-			
+	clearAbilityPresses() {
+		for (const mouseButton of ABILITY_BUTTONS) {
+			this.game.input.isMouseButtonPressed(mouseButton);
 		}
 	}
 
