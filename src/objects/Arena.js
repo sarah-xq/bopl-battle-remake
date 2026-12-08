@@ -102,6 +102,11 @@ export default class Arena {
 
 		while (this.physicsBacklog >= PHYSICS_STEP) {
 			Engine.update(engine, PHYSICS_STEP);
+			for (const projectile of this.projectiles) {
+				if (!projectile.shouldCleanUp) {
+					projectile.afterPhysicsStep();
+				}
+			}
 			this.physicsBacklog -= PHYSICS_STEP;
 		}
 	}
