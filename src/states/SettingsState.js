@@ -355,13 +355,6 @@ export default class SettingsState extends State {
 
 		this.renderSave(context, this.buttonOffset(ROWS.length));
 
-		renderMenuText(
-			context,
-			"ESC TO GO BACK",
-			CANVAS_WIDTH / 2,
-			CANVAS_HEIGHT - 34,
-			HINT_STYLE,
-		);
 	}
 
 	/**

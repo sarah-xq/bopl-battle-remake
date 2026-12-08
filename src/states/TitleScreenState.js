@@ -152,7 +152,8 @@ const CREDITS_HEADING_COLOUR = "#145b88";
 /** The same lines the game's original credits screen showed. */
 /** @type {readonly string[]} */
 const CREDITS_LINES = [
-	"Bopl Battle by Johan Grönvall",
+	"Bopl Battle originally created",
+	"by Johan Grönvall",
 	"Music by Jupiter V",
 	"Final Project by",
 	"Sarah Soucy, Caio Nunes and Jimmy Rashed",
@@ -563,19 +564,24 @@ export default class TitleScreenState extends State {
 			...CREDITS_HEADING_STYLE,
 		});
 
-		renderMenuText(context, CREDITS_LINES[0], centreX, panelY + 140, {
+		renderMenuText(context, CREDITS_LINES[0], centreX, panelY + 120, {
 			...CREDITS_LINE_STYLE,
 		});
 
-		renderMenuText(context, CREDITS_LINES[1], centreX, panelY + 180, {
+		renderMenuText(context, CREDITS_LINES[1], centreX, panelY + 160, {
 			...CREDITS_LINE_STYLE,
 		});
 
-		renderMenuText(context, CREDITS_LINES[2], centreX, panelY + 250, {
+
+		renderMenuText(context, CREDITS_LINES[2], centreX, panelY + 200, {
+			...CREDITS_LINE_STYLE,
+		});
+
+		renderMenuText(context, CREDITS_LINES[3], centreX, panelY + 250, {
 			...CREDITS_SMALL_STYLE,
 		});
 
-		renderMenuText(context, CREDITS_LINES[3], centreX, panelY + 280, {
+		renderMenuText(context, CREDITS_LINES[4], centreX, panelY + 280, {
 			...CREDITS_SMALL_STYLE,
 		});
 

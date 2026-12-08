@@ -69,6 +69,7 @@ export const EventName = {
 /** Values for the canvas's CSS cursor. */
 export const CursorName = {
 	Default: "default",
+	None: "none",
 	Pointer: "pointer",
 };
 
@@ -79,6 +80,14 @@ export const FontName = {
 /** Sprite sheets, straight from assets/BOPL_HOLY_GRAIL/Assets/Texture2D/. */
 export const ImageName = {
 	TitleClouds: "title-clouds",
+	AbilityIcons: "ability-icons",
+	BoplPortrait: "bopl-portrait",
+	SelectGrass: "select-grass",
+	SelectComponents: "select-components",
+	EmotingCharacters: "emoting-characters",
+	MediumCapsule: "medium-capsule",
+	Cursor: "cursor",
+	InputIcons: "input-icons",
 	PlayerIdle: "player-idle",
 	PlayerWalk: "player-walk",
 	PlayerTurn: "player-turn",
