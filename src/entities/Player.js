@@ -1,6 +1,6 @@
 import StateMachine from "@lib/StateMachine.js";
 import { abilityDefinitions } from "@src/config/abilities.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
@@ -215,6 +215,10 @@ export default class Player extends GameObject {
 
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
+			// Only a landing: touching another platform while grounded isn't one.
+			if (!this.isOnGround) {
+				this.game.sounds.play(SoundName.Land);
+			}
 			this.isOnGround = true;			
 			this.boundPlatform = other;
 		}

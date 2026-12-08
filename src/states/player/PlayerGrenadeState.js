@@ -4,6 +4,7 @@ import Grenade, {
 	GRENADE_ART_UNITS,
 	GRENADE_RADIUS,
 } from "@src/entities/projectiles/Grenade.js";
+import { SoundName } from "@src/enums.js";
 import { loadSprites } from "@src/frames.js";
 import ThrowState from "./ThrowState.js";
 
@@ -150,6 +151,7 @@ export default class PlayerGrenadeState extends ThrowState {
 			y: body.velocity.y + this.aim.y * THROW_SPEED,
 		};
 
+		this.game.sounds.play(SoundName.GrenadeThrow);
 		arena.addProjectile(
 			Grenade.throw(this.game, this.player, this.getHandPosition(), velocity),
 		);

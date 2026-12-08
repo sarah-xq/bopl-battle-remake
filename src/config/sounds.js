@@ -12,6 +12,10 @@ export const soundGroups = {
 	"bow-shot": 1,
 	"collect-5": 1,
 	"fast-low-whoosh": 1,
+	"grenade-explosion": 1,
+	"grenade-throw": 1,
+	jump: 1,
+	land: 1,
 	"menu-tap": 1,
 	"retro-confirm": 1,
 };
@@ -23,6 +27,10 @@ const soundFiles = {
 	"bow-shot-1": "bow shot.ogg",
 	"collect-5-1": "Collect 5.ogg",
 	"fast-low-whoosh-1": "Fast Low Whoosh_4.ogg",
+	"grenade-explosion-1": "Sci Fi Grenade 2_louder.ogg",
+	"grenade-throw-1": "throw2_loud.ogg",
+	"jump-1": "Bubble 1.ogg",
+	"land-1": "bubble4Edit.ogg",
 	"menu-tap-1": "Menu Tap.ogg",
 	"retro-confirm-1": "Retro Confirm Button.ogg",
 };
