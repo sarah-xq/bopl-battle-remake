@@ -12,6 +12,8 @@ const MAX_SPEED = 44;
 const ART_SCALE = 0.15;
 const EMBED_DEPTH = 3;
 const TIP_OFFSET = { x: -41, y: -4 };
+// How much of the impact velocity transfers per pixel of arrow length.
+const KNOCKBACK_PER_PIXEL = 0.003;
 
 /**
  * Returns the first fraction along the arrow tip's path that touches a
@@ -171,12 +173,21 @@ export default class Arrow extends Projectile {
 	}
 
 	/**
-	 * Stops the arrow and records its pose relative to the hit platform.
+	 * Pushes the platform, then stops the arrow and records where it stuck.
 	 * @param {Platform} platform The platform the tip struck.
 	 * @param {Point} position Embedded tip position in world coordinates.
 	 */
 	embed(platform, position) {
 		const { body } = platform;
+		if (!body.isStatic) {
+			const arrowLength = this.frames[0].height * this.renderScale;
+			const knockback = Vector.mult(
+				this.body.velocity,
+				arrowLength * KNOCKBACK_PER_PIXEL,
+			);
+			Body.setVelocity(body, Vector.add(body.velocity, knockback));
+		}
+
 		this.embedded = {
 			platform,
 			offset: Vector.rotate(Vector.sub(position, body.position), -body.angle),
