@@ -121,10 +121,13 @@ export const ImageName = {
 };
 
 export const SoundName = {
+	Accept: "accept-1",
+	AcceptReverse: "accept-reverse-1",
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
 	Collect5: "collect-5-1",
 	FastLowWhoosh: "fast-low-whoosh-1",
+	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 };

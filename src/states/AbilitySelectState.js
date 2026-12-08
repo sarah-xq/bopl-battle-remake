@@ -358,6 +358,23 @@ export default class AbilitySelectState extends State {
 	/** Key of hoveredControl, so Menu Tap only plays on a new control. */
 	hoveredControlKey = "";
 
+	/** Slot indices in the order players joined, newest last. */
+	joinOrder = [];
+
+	/** Slot sliding back out after Escape, or null. */
+	/** @type {number | null} */
+	leavingSlot = null;
+
+	/** Seconds since the leaving slot began sliding out. */
+	leaveElapsed = 0;
+
+	/** Slot reverting from its READY! chip back to its card, or null. */
+	/** @type {number | null} */
+	unreadySlot = null;
+
+	/** Seconds since the ready card began reverting to its ability card. */
+	unreadyElapsed = 0;
+
 	/** Starts a fresh lobby every time the screen is entered. */
 	enter() {
 		this.elapsed = 0;
@@ -367,6 +384,11 @@ export default class AbilitySelectState extends State {
 		this.pendingAction = undefined;
 		this.hoveredControl = null;
 		this.hoveredControlKey = "";
+		this.joinOrder = [];
+		this.leavingSlot = null;
+		this.leaveElapsed = 0;
+		this.unreadySlot = null;
+		this.unreadyElapsed = 0;
 		this.slots = Array.from({ length: MAX_PLAYERS }, (_, index) => ({
 			index,
 			joined: false,
@@ -400,6 +422,28 @@ export default class AbilitySelectState extends State {
 			}
 		});
 
+		if (this.leavingSlot !== null) {
+			this.leaveElapsed += dt;
+
+			if (this.leaveElapsed >= JOIN_DURATION) {
+				this.resetSlot(this.leavingSlot);
+				this.leavingSlot = null;
+				this.leaveElapsed = 0;
+			}
+		}
+
+		if (this.unreadySlot !== null) {
+			this.unreadyElapsed += dt;
+
+			if (this.unreadyElapsed >= READY_DURATION) {
+				const slot = this.slots[this.unreadySlot];
+				slot.ready = false;
+				slot.readyElapsed = 0;
+				this.unreadySlot = null;
+				this.unreadyElapsed = 0;
+			}
+		}
+
 		this.slots.forEach((slot) => {
 			if (slot.joined) {
 				slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
@@ -421,7 +465,11 @@ export default class AbilitySelectState extends State {
 					: Math.max(target, slot.hoverAmount - step);
 		});
 
-		const showStart = this.areAllJoinedReady() && !this.pendingAction;
+		const showStart =
+			this.areAllJoinedReady() &&
+			!this.pendingAction &&
+			this.leavingSlot === null &&
+			this.unreadySlot === null;
 		this.startElapsed = Math.min(
 			Math.max(this.startElapsed + (showStart ? dt : -dt), 0),
 			START_DURATION,
@@ -451,13 +499,23 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
+		// A leaving card still needs its last call to update before it resets,
+		// but the lobby takes no input until it has gone. A ready card going
+		// back to its ability card waits the same way.
+		if (
+			(this.leavingSlot !== null && this.leaveElapsed > 0) ||
+			this.unreadySlot !== null
+		) {
+			this.hoveredControl = null;
+			this.hoveredControlKey = "";
+			setCursor(this.game, CursorName.None);
+			return;
+		}
+
 		const { input } = this.game;
 
 		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
-			this.game.sounds.play(SoundName.RetroConfirm);
-			this.beginOutro(() =>
-				this.game.stateMachine.change(StateName.TitleScreen),
-			);
+			this.leaveLobby();
 			return;
 		}
 
@@ -545,13 +603,14 @@ export default class AbilitySelectState extends State {
 	 */
 	activate(control) {
 		if (control.type === "start") {
-			this.game.sounds.play(SoundName.RetroConfirm);
-			this.beginOutro(() =>
+			this.game.sounds.play(SoundName.Collect5);
+			this.beginOutro(() => {
+				this.game.music.stop();
 				this.game.stateMachine.change(
 					StateName.RoundSetup,
 					this.buildMatchProps(),
-				),
-			);
+				);
+			});
 			return;
 		}
 
@@ -569,10 +628,10 @@ export default class AbilitySelectState extends State {
 			slot.joined = true;
 			slot.joinElapsed = 0;
 			slot.readyElapsed = 0;
+			this.joinOrder.push(slot.index);
 			this.hoveredControl = null;
 			this.hoveredControlKey = "";
-			this.game.sounds.play(SoundName.FastLowWhoosh);
-			this.game.sounds.play(SoundName.Collect5);
+			this.game.sounds.play(SoundName.Accept);
 			return;
 		}
 
@@ -581,7 +640,7 @@ export default class AbilitySelectState extends State {
 			slot.readyElapsed = 0;
 			this.hoveredControl = null;
 			this.hoveredControlKey = "";
-			this.game.sounds.play(SoundName.Collect5);
+			this.game.sounds.play(SoundName.Accept);
 			return;
 		}
 
@@ -633,14 +692,19 @@ export default class AbilitySelectState extends State {
 
 		player.abilities[row] = ABILITY_ORDER[next];
 		this.abilityPops[slot][row] = ABILITY_POP_DURATION;
-		this.game.sounds.play(SoundName.MenuTap);
+		this.game.sounds.play(SoundName.MenuClickLoud);
 	}
 
 	/**
 	 * @returns {boolean} Whether at least one player joined and all joined players are ready.
 	 */
 	areAllJoinedReady() {
-		const joined = this.slots.filter((slot) => slot.joined);
+		const joined = this.slots.filter(
+			(slot) =>
+				slot.joined &&
+				slot.index !== this.leavingSlot &&
+				slot.index !== this.unreadySlot,
+		);
 
 		return joined.length > 0 && joined.every((slot) => slot.ready);
 	}
@@ -681,6 +745,62 @@ export default class AbilitySelectState extends State {
 		this.hoveredControl = null;
 		this.hoveredControlKey = "";
 		setCursor(this.game, CursorName.None);
+	}
+
+	/**
+	 * Escape puts a readied player back on their ability card first, then
+	 * slides the newest player back out, and finally leaves the empty lobby.
+	 *
+	 * @returns {void}
+	 */
+	leaveLobby() {
+		this.game.sounds.play(SoundName.AcceptReverse);
+		const newest = this.joinOrder[this.joinOrder.length - 1];
+
+		if (newest === undefined) {
+			this.beginOutro(() =>
+				this.game.stateMachine.change(StateName.TitleScreen),
+			);
+			return;
+		}
+
+		this.hoveredControl = null;
+		this.hoveredControlKey = "";
+		setCursor(this.game, CursorName.None);
+
+		if (this.slots[newest]?.ready) {
+			this.unreadySlot = newest;
+			this.unreadyElapsed = 0;
+			return;
+		}
+
+		this.joinOrder.pop();
+		this.leavingSlot = newest;
+		this.leaveElapsed = 0;
+	}
+
+	/**
+	 * Puts a slot back to its empty click-to-join state.
+	 *
+	 * @param {number} index Slot.
+	 * @returns {void}
+	 */
+	resetSlot(index) {
+		const slot = this.slots[index];
+
+		if (!slot) {
+			return;
+		}
+
+		slot.joined = false;
+		slot.ready = false;
+		slot.abilities = [
+			...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0]),
+		];
+		slot.joinElapsed = 0;
+		slot.readyElapsed = 0;
+		slot.hoverAmount = 0;
+		this.abilityPops[index] = [0, 0, 0];
 	}
 
 	/**
@@ -749,6 +869,40 @@ export default class AbilitySelectState extends State {
 	readyProgress(slot) {
 		return Easing.easeInOutQuad(
 			Math.min(slot.readyElapsed, READY_DURATION),
+			0,
+			1,
+			READY_DURATION,
+		);
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Slot sliding back out.
+	 * @returns {number} 0 at the Escape, 1 once it has left.
+	 */
+	leaveProgress(slot) {
+		if (this.leavingSlot !== slot.index) {
+			return 0;
+		}
+
+		return Easing.easeInQuad(
+			Math.min(this.leaveElapsed, JOIN_DURATION),
+			0,
+			1,
+			JOIN_DURATION,
+		);
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Slot reverting to its card.
+	 * @returns {number} 0 at the Escape, 1 once its card is back.
+	 */
+	unreadyProgress(slot) {
+		if (this.unreadySlot !== slot.index) {
+			return 0;
+		}
+
+		return Easing.easeInOutQuad(
+			Math.min(this.unreadyElapsed, READY_DURATION),
 			0,
 			1,
 			READY_DURATION,
@@ -838,6 +992,8 @@ export default class AbilitySelectState extends State {
 			if (slot.ready) {
 				if (slot.readyElapsed < READY_DURATION) {
 					this.renderCard(context, slot);
+				} else if (this.unreadySlot === slot.index) {
+					this.renderCard(context, slot, this.unreadyProgress(slot));
 				}
 
 				this.renderReadyCard(context, slot);
@@ -929,15 +1085,20 @@ export default class AbilitySelectState extends State {
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @param {number} [opacity=1] Extra fade, used when a ready card comes back.
 	 * @returns {void}
 	 */
-	renderCard(context, slot) {
-		const join = this.joinProgress(slot);
+	renderCard(context, slot, opacity = 1) {
+		const join =
+			this.leavingSlot === slot.index
+				? 1 - this.leaveProgress(slot)
+				: this.joinProgress(slot);
 		const element = this.elementOffset(slot.index, CARD_Y);
-		const readyFade = slot.ready
-			? Math.max(0, 1 - slot.readyElapsed / 0.15)
-			: 1;
-		const alpha = element.alpha * readyFade;
+		const readyFade =
+			slot.ready && this.unreadySlot !== slot.index
+				? Math.max(0, 1 - slot.readyElapsed / 0.15)
+				: 1;
+		const alpha = element.alpha * readyFade * opacity;
 
 		if (alpha <= 0) {
 			return;
@@ -1417,7 +1578,12 @@ export default class AbilitySelectState extends State {
 	 * @returns {void}
 	 */
 	renderReadyCard(context, slot) {
-		const progress = this.readyProgress(slot);
+		const progress =
+			this.leavingSlot === slot.index
+				? 1 - this.leaveProgress(slot)
+				: this.unreadySlot === slot.index
+					? 1 - this.unreadyProgress(slot)
+					: this.readyProgress(slot);
 		const alpha = this.outroFade() * progress;
 
 		if (alpha <= 0) {
