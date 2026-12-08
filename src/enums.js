@@ -86,6 +86,7 @@ export const ImageName = {
 	GrenadeThrowGround: "grenade-throw-ground",
 	GrenadeThrowUp: "grenade-throw-up",
 	Grenade: "grenade",
+	Explosion: "explosion",
 	Ray: "ray",
 	Eat: "eat",
 	Bow: "bow",

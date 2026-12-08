@@ -73,6 +73,10 @@ export default class Arena {
 		this.players = slots
 			.slice(0, 1)
 			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
+
+		this.players.forEach((player) => {
+			player.arena = this;
+		});
 	}
 
 	clearPlayersAndProjectiles() {

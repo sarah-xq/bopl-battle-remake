@@ -1,6 +1,6 @@
 import Animation from "@lib/Animation.js";
 import { abilitySheets, projectileSheets } from "@src/config/sprites.js";
-import {
+import Grenade, {
 	GRENADE_ART_UNITS,
 	GRENADE_RADIUS,
 } from "@src/entities/projectiles/Grenade.js";
@@ -11,6 +11,8 @@ const SHEET_GRENADE = projectileSheets.grenade;
 const FRAME_INTERVAL = 0.08;
 // How long the wind-up plays before holding on its last frame.
 const WIND_UP_TIME = 0.16;
+// How fast the grenade leaves the hand, in pixels per physics step.
+const THROW_SPEED = 12;
 
 // Draws the held grenade at the size the thrown one will be, so it doesn't
 // change size when the real one spawns. Same sum as GameObject.renderScale.
@@ -129,14 +131,45 @@ export default class PlayerGrenadeState extends ThrowState {
 	}
 
 	/**
-	 * Lets go of the grenade. The held one stops being drawn here.
+	 * Throws a real Grenade from the hand toward the cursor, carrying the
+	 * player's own speed. The held one stops being drawn here.
 	 *
 	 * @returns {void}
 	 */
 	launchProjectile() {
 		this.hasLaunched = true;
-		// TODO: spawn a Grenade (circle of GRENADE_RADIUS) at
-		// this.getHandPosition() and send it along this.aim.
+		const { arena, body } = this.player;
+
+		if (!arena) {
+			return;
+		}
+
+		this.updateAim();
+		const velocity = {
+			x: body.velocity.x + this.aim.x * THROW_SPEED,
+			y: body.velocity.y + this.aim.y * THROW_SPEED,
+		};
+
+		arena.addProjectile(
+			Grenade.throw(this.game, this.player, this.getHandPosition(), velocity),
+		);
+	}
+
+	/**
+	 * Points the aim from the player's centre to the cursor.
+	 *
+	 * @returns {void}
+	 */
+	updateAim() {
+		const cursor = this.game.input.getMousePosition();
+		const { x, y } = this.player.body.position;
+		const dx = cursor.x - x;
+		const dy = cursor.y - y;
+		const length = Math.hypot(dx, dy);
+
+		if (length > 0) {
+			this.aim = { x: dx / length, y: dy / length };
+		}
 	}
 
 	/**
