@@ -277,6 +277,30 @@ export const imageDefinitions = [
 		width: 255,
 		height: 256,
 	},
+	{
+		name: ImageName.WinnerTriangle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Winnertriangle.png",
+		width: 4096,
+		height: 1410,
+	},
+	{
+		name: ImageName.WinnerBopl,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WinningScreen1.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.DrawBopls,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/DrawWinners.png",
+		width: 2048,
+		height: 4096,
+	},
+	{
+		name: ImageName.ScoreBanner,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/RoundedBanner.png",
+		width: 2048,
+		height: 2048,
+	},
 ];
 
 /**
