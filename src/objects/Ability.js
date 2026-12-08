@@ -47,9 +47,10 @@ export default class Ability {
 	/**
 	 * Starts the cooldown and switches the owner into the ability's state.
 	 *
+	 * @param {Record<string, unknown>} [props] Extra transition data, like the mouse button that fired it.
 	 * @returns {boolean} Whether the ability was used.
 	 */
-	activate() {
+	activate(props = {}) {
 		if (!this.canUse()) {
 			return false;
 		}
@@ -57,6 +58,7 @@ export default class Ability {
 		this.cooldownRemaining = this.definition.cooldown;
 		this.owner.changeState(this.definition.stateName, {
 			throwStateName: this.definition.throwStateName,
+			...props,
 		});
 
 		return true;

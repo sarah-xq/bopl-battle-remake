@@ -1,8 +1,206 @@
+import { abilitySheets, PLAYER_BODY_UNITS } from "@src/config/sprites.js";
+import { PLAYER_ART_RADIUS, PLAYER_RADIUS } from "@src/entities/Player.js";
+import { PlayerStateName } from "@src/enums.js";
+import { engine, matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
+
+const { Body } = matter;
+
+const SHEET = abilitySheets.rock;
+
+/** Seconds the player stays a rock, however much it bounces. */
+export const ROCK_DURATION = 3;
+
+/**
+ * How much of an impact the rock bounces back with. Matter takes the larger
+ * restitution of the two bodies, so this is what it bounces with everywhere.
+ */
+export const ROCK_RESTITUTION = 0.8;
+
+/** Radius the rock is drawn and collides at, in pixels: the blob's size, as in Bopl. */
+const ROCK_RADIUS = 36;
+
+/** How heavy the rock is next to the blob. Light enough to fly off whatever it hits. */
+const ROCK_WEIGHT = 0.25;
+
+/** Below this speed, in pixels per step, a touching rock counts as resting on the platform. */
+const REST_SPEED = 0.8;
+
+/** How much of the rock's speed a player it hits is thrown with. */
+const SHOVE = 0.75;
 
 /**
  * Transformed into a bouncing rock, immune to everything but falling out of bounds.
  *
  * Owner: Sarah Soucy (Invulnerable Rock).
  */
-export default class PlayerRockState extends PlayerState {}
+export default class PlayerRockState extends PlayerState {
+	/** Seconds left as a rock. */
+	remaining = ROCK_DURATION;
+
+	/** The blob's art size, put back when the rock ends. */
+	playerArtBodyUnits = PLAYER_BODY_UNITS;
+
+	/** The blob's body radius, put back when the rock ends. */
+	playerRadius = PLAYER_RADIUS;
+
+	/** The blob's body settings, put back when the rock ends. */
+	bodySettings = { density: 0, restitution: 0, friction: 0, frictionAir: 0 };
+
+	/**
+	 * Turns the player into the rock: springy, light, spinning, and immune.
+	 *
+	 * @param {unknown} [props] Transition data.
+	 * @returns {void}
+	 */
+	enter(props) {
+		super.enter(props);
+		const { player } = this;
+		const { body } = player;
+
+		this.remaining = ROCK_DURATION;
+		this.playerArtBodyUnits = player.artBodyUnits;
+		this.playerRadius = body.circleRadius ?? PLAYER_RADIUS;
+		this.bodySettings = {
+			density: body.density,
+			restitution: body.restitution,
+			friction: body.friction,
+			frictionAir: body.frictionAir,
+		};
+
+		// Grow the body to the ball, so the rock rests on platforms and hits
+		// players with its edge instead of sinking into them.
+		Body.scale(
+			body,
+			ROCK_RADIUS / body.circleRadius,
+			ROCK_RADIUS / body.circleRadius,
+		);
+		player.loadSheet(SHEET);
+		// Draw the ball exactly as wide as its body, so art and collider agree.
+		player.artBodyUnits =
+			(SHEET.frames[0].width / SHEET.pixelsPerUnit) *
+			(PLAYER_ART_RADIUS / PLAYER_RADIUS);
+		player.currentFrame = 0;
+		player.isInvulnerable = true;
+		player.isOnGround = false;
+		player.boundPlatform = null;
+		player.gravityDirection = null;
+
+		// Springy off platforms, and too light to be stopped by what it hits.
+		Body.setDensity(body, body.density * ROCK_WEIGHT);
+		body.restitution = ROCK_RESTITUTION;
+		body.friction = 0.05;
+		body.frictionAir = 0.004;
+		// A ball rolls, so let impacts spin it instead of holding the blob's angle.
+		Body.setInertia(body, (body.mass * body.circleRadius ** 2) / 2);
+	}
+
+	/**
+	 * Puts the blob back: its weight, its grip, and its upright pose.
+	 *
+	 * @returns {void}
+	 */
+	exit() {
+		const { player } = this;
+		const { body } = player;
+
+		player.isInvulnerable = false;
+		player.artBodyUnits = this.playerArtBodyUnits;
+		const scale = this.playerRadius / body.circleRadius;
+		Body.scale(body, scale, scale);
+		Body.setDensity(body, this.bodySettings.density);
+		body.restitution = this.bodySettings.restitution;
+		body.friction = this.bodySettings.friction;
+		body.frictionAir = this.bodySettings.frictionAir;
+		Body.setInertia(body, Number.POSITIVE_INFINITY);
+		Body.setAngle(body, 0);
+		Body.setAngularVelocity(body, 0);
+		super.exit();
+	}
+
+	/**
+	 * Runs the rock's own countdown and nothing else: it doesn't walk, steer or
+	 * use abilities, so it keeps whatever momentum it was hit into.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		// A rock can't use abilities, so a click made while one doesn't wait
+		// around to throw a grenade the moment the transformation ends.
+		this.clearAbilityPresses();
+		this.remaining -= dt;
+
+		if (this.remaining > 0) {
+			return;
+		}
+
+		if (this.isRestingOnPlatform()) {
+			this.player.changeState(PlayerStateName.Idle);
+			return;
+		}
+
+		// Bounced off a platform on the way: nothing is holding it up, so leave
+		// the stale ground contact behind before falling.
+		this.player.isOnGround = false;
+		this.player.boundPlatform = null;
+		this.player.changeState(PlayerStateName.Fall);
+	}
+
+	/**
+	 * Throws a player the rock runs into along the rock's own path.
+	 *
+	 * @param {GameObject} other The object the rock touched.
+	 * @returns {void}
+	 */
+	onCollide(other) {
+		const { player } = this;
+		const { body } = player;
+
+		if (!player.arena?.players.includes(/** @type {Player} */ (other))) {
+			return;
+		}
+
+		const speed = Math.hypot(body.velocity.x, body.velocity.y);
+		if (speed === 0) {
+			return;
+		}
+
+		const push = speed * SHOVE;
+		Body.setVelocity(other.body, {
+			x: other.body.velocity.x + (body.velocity.x / speed) * push,
+			y: other.body.velocity.y + (body.velocity.y / speed) * push,
+		});
+	}
+
+	/**
+	 * A resting body keeps its collision pair but its vertices stop overlapping
+	 * the platform's, so this asks Matter for the live contacts instead of
+	 * testing the shapes.
+	 *
+	 * @returns {boolean} Whether the rock is touching a platform and slow enough to be sitting on it.
+	 */
+	isRestingOnPlatform() {
+		const { player } = this;
+		const platforms = new Set(
+			(player.arena?.platforms ?? []).map((platform) => platform.body),
+		);
+		const touching = engine.pairs.list.some((pair) => {
+			if (!pair.isActive) {
+				return false;
+			}
+
+			// Collision pairs point at the parts of a compound body.
+			const a = pair.bodyA.parent ?? pair.bodyA;
+			const b = pair.bodyB.parent ?? pair.bodyB;
+
+			return (
+				(a === player.body && platforms.has(b)) ||
+				(b === player.body && platforms.has(a))
+			);
+		});
+		const { velocity } = player.body;
+
+		return touching && Math.hypot(velocity.x, velocity.y) < REST_SPEED;
+	}
+}
