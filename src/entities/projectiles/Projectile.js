@@ -14,6 +14,9 @@ export default class Projectile extends GameObject {
 		this.owner = owner;
 	}
 
+	/** Resolves projectile movement after one fixed physics step. */
+	afterPhysicsStep() {}
+
 	/**
 	 * @param {GameObject} _other The object this projectile touched.
 	 * @param {MatterPair} _pair Matter's details of the collision.

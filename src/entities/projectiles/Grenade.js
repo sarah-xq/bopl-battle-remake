@@ -199,7 +199,7 @@ export default class Grenade extends Projectile {
 			}
 		});
 
-		// Static bodies, like platforms, stay put.
+		// Apply knockback to dynamic bodies, including anchored platforms.
 		Composite.allBodies(world).forEach((/** @type {MatterBody} */ body) => {
 			if (!body.isStatic) {
 				this.knockBack(centre, body);

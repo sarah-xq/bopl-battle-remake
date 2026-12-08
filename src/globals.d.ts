@@ -36,6 +36,8 @@ declare global {
 		id: number;
 		position: Point;
 		velocity: Point;
+		force: Point;
+		constraintImpulse: Point & { angle: number };
 		vertices: Point[];
 		parts: MatterBody[];
 		parent: MatterBody;

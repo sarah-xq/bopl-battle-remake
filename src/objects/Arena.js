@@ -100,17 +100,26 @@ export default class Arena {
 
 		while (this.physicsBacklog >= PHYSICS_STEP) {
 			Engine.update(engine, PHYSICS_STEP);
+			for (const projectile of this.projectiles) {
+				if (!projectile.shouldCleanUp) {
+					projectile.afterPhysicsStep();
+				}
+			}
 			this.physicsBacklog -= PHYSICS_STEP;
 		}
 	}
 
 	/**
-	 * Runs before every physics step, so players clinging to a platform are
-	 * pulled toward it instead of down.
+	 * Keeps map platforms weightless and pulls clinging players toward the surface.
 	 *
 	 * @returns {void}
 	 */
 	onBeforeUpdate() {
+		this.platforms.forEach((platform) => {
+			if (!platform.shouldCleanUp) {
+				platform.cancelGravity();
+			}
+		});
 		this.players.forEach((player) => {
 			player.applyGravity();
 		});
