@@ -1,5 +1,10 @@
 // Central manifest passed to Game while it constructs image, font, and sound services.
 // Add an entry here for every asset in assets/, using a name from enums.js.
+import { getSoundName, getSoundPath, soundGroups } from "./config/sounds.js";
+import { ImageName, MusicName } from "./enums.js";
+
+const SOUND_VOLUME = 0.4;
+const MUSIC_VOLUME = 0.3;
 
 /**
  * Font assets loaded during game initialization.
@@ -13,11 +18,200 @@ export const fontDefinitions = [];
  *
  * @type {readonly ImageDefinition[]}
  */
-export const imageDefinitions = [];
+export const imageDefinitions = [
+	{
+		name: ImageName.Sky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Sky3Clean.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.CloudySky,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/CloudsWithBG.png",
+		width: 2500,
+		height: 1436,
+	},
+	{
+		name: ImageName.Water,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WavesTest4.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.PlatformLong,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/snowblockLong.png",
+		width: 2048,
+		height: 352,
+	},
+	{
+		name: ImageName.PlatformBlock,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockBig.png",
+		width: 814,
+		height: 812,
+	},
+	{
+		name: ImageName.PlatformCircle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockCircle.png",
+		width: 487,
+		height: 487,
+	},
+	{
+		name: ImageName.PlayerIdle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/idle_final.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.PlayerWalk,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/run_CLEAN.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.PlayerTurn,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/RunTurnAround.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.PlayerJumpFall,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/fallLeft.png",
+		width: 2048,
+		height: 1024,
+	},
+	{
+		name: ImageName.PlayerFallLoop,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/FallLeftLoop.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.PlayerLand,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/land_final.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.PlayerDeath,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/death2.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
+		name: ImageName.GrenadeThrowAir,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/throwGrenadeAir.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.GrenadeThrowGround,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/throwGrenadeUp2Ground.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.GrenadeThrowUp,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/throwGrenadeUp2.png",
+		width: 512,
+		height: 512,
+	},
+	{
+		name: ImageName.Grenade,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/grenade3.png",
+		width: 256,
+		height: 256,
+	},
+	{
+		name: ImageName.Ray,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/QuantumTransform.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
+		name: ImageName.Eat,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bite.png",
+		width: 512,
+		height: 1024,
+	},
+	{
+		name: ImageName.Bow,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/BowTransform.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.LaserAir,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/beamAir.png",
+		width: 512,
+		height: 2048,
+	},
+	{
+		name: ImageName.LaserGround,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Beam_ground.png",
+		width: 1024,
+		height: 1024,
+	},
+	{
+		name: ImageName.Rock,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/PhysicsBall.png",
+		width: 512,
+		height: 512,
+	},
+	{
+		name: ImageName.RockThrow,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MachoThrow3.png",
+		width: 1024,
+		height: 2048,
+	},
+	{
+		name: ImageName.Boulder0,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0000.png",
+		width: 255,
+		height: 256,
+	},
+	{
+		name: ImageName.Boulder1,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0001.png",
+		width: 255,
+		height: 256,
+	},
+	{
+		name: ImageName.Boulder2,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0002.png",
+		width: 255,
+		height: 256,
+	},
+	{
+		name: ImageName.Boulder3,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0003.png",
+		width: 255,
+		height: 256,
+	},
+	{
+		name: ImageName.Boulder4,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0004.png",
+		width: 255,
+		height: 256,
+	},
+];
 
 /**
- * Sound assets loaded during game initialization.
+ * Sound assets loaded during game initialization, from every group's files
+ * and every music track.
  *
  * @type {readonly SoundDefinition[]}
  */
-export const soundDefinitions = [];
+export const soundDefinitions = [
+	...Object.entries(soundGroups).flatMap(([group, count]) =>
+		Array.from({ length: count }, (_, index) => ({
+			name: getSoundName(group, index),
+			path: getSoundPath(group, index),
+			volume: SOUND_VOLUME,
+		})),
+	),
+	...Object.values(MusicName).map((name) => ({
+		name,
+		path: `./assets/sounds/${name}.ogg`,
+		volume: MUSIC_VOLUME,
+	})),
+];

@@ -1,0 +1,16 @@
+import GameObject from "../GameObject.js";
+
+/**
+ * Base class for anything an ability launches or fires.
+ */
+export default class Projectile extends GameObject {
+	/**
+	 * @param {GameServices} game Browser and game services.
+	 * @param {MatterBody} body The projectile's body.
+	 * @param {Player} owner The player who launched it.
+	 */
+	constructor(game, body, owner) {
+		super(game, body);
+		this.owner = owner;
+	}
+}

@@ -1,0 +1,245 @@
+import { CANVAS_WIDTH, DebugSettings, WATER_LEVEL } from "@src/config/game.js";
+import { loadSprites } from "@src/frames.js";
+import { matter, world } from "@src/services/physics.js";
+
+const { Body, Composite } = matter;
+
+/**
+ * Base class for everything in the arena. It adapts a Matter body for the
+ * game: Matter owns where the body is, and the object owns how it looks and
+ * what it means. Each points at the other, so a collision between bodies can
+ * find the objects involved.
+ */
+export default class GameObject {
+	/** @type {readonly AnchoredFrame[]} */
+	frames = [];
+
+	/** @type {GameSprite[]} */
+	sprites = [];
+
+	currentFrame = 0;
+
+	facingRight = true;
+
+	/**
+	 * How wide the body is in the art, in Unity units. Subclasses with art set
+	 * it; 0 draws the art at its own pixel size.
+	 */
+	artBodyUnits = 0;
+
+	/** Art pixels per Unity unit in the loaded sheet. */
+	pixelsPerUnit = 0;
+
+	/** What renderPlaceholder() fills the body with until the object has art. */
+	placeholderColour = "#8a8a8a";
+
+	isDead = false;
+
+	/** Set once this object is finished with, so its owner can drop it. */
+	shouldCleanUp = false;
+
+	/**
+	 * @param {GameServices} game Browser and game services.
+	 * @param {MatterBody} body The Matter body this object wraps.
+	 */
+	constructor(game, body) {
+		this.game = game;
+		this.body = body;
+		this.body.entity = this;
+
+		Composite.add(world, body);
+	}
+
+	/**
+	 * Makes a sheet's frames the ones this object shows.
+	 *
+	 * @param {SpriteSheet} sheet A sheet from config/sprites.js.
+	 * @returns {void}
+	 */
+	loadSheet(sheet) {
+		this.frames = sheet.frames;
+		this.sprites = loadSprites(this.game.images.get(sheet.image), sheet.frames);
+		this.pixelsPerUnit = sheet.pixelsPerUnit;
+	}
+
+	/**
+	 * How much to scale the art so its body matches the Matter body. The art
+	 * body is artBodyUnits * pixelsPerUnit pixels wide, so sheets drawn at
+	 * different resolutions come out the same size, and the art follows the
+	 * body when Body.scale() resizes it.
+	 *
+	 * @returns {number} Scale factor for the loaded sheet.
+	 */
+	get renderScale() {
+		if (!this.artBodyUnits || !this.pixelsPerUnit) {
+			return 1;
+		}
+
+		return this.getBodySize().width / (this.artBodyUnits * this.pixelsPerUnit);
+	}
+
+	/**
+	 * @param {number} _dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(_dt) {}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	render(context) {
+		this.renderFrame(context);
+	}
+
+	/**
+	 * Draws the current frame at the body's position and angle, or the body's
+	 * outline until the object has art.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderFrame(context) {
+		const frame = this.frames[this.currentFrame];
+
+		if (frame) {
+			context.save();
+			context.translate(this.body.position.x, this.body.position.y);
+			context.rotate(this.body.angle);
+			const flip = this.facingRight ? 1 : -1;
+			context.scale(this.renderScale * flip, this.renderScale);
+			this.sprites[this.currentFrame].render(
+				context,
+				frame.offset.x,
+				frame.offset.y,
+			);
+			context.restore();
+		} else {
+			this.renderPlaceholder(context);
+		}
+
+		if (DebugSettings.isEnabled) {
+			this.renderDebug(context);
+		}
+	}
+
+	/**
+	 * Fills the body's shape, for objects that don't have art yet.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderPlaceholder(context) {
+		this.traceBody(context);
+		context.fillStyle = this.placeholderColour;
+		context.fill();
+	}
+
+	/**
+	 * Outlines the body from Matter's own vertices, whatever its shape.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderDebug(context) {
+		this.traceBody(context);
+		context.lineWidth = 2;
+		context.strokeStyle = "blue";
+		context.stroke();
+
+	}
+
+	/**
+	 * Starts a path around the body's vertices.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	traceBody(context) {
+		context.beginPath();
+		this.body.vertices.forEach(({ x, y }) => {
+			context.lineTo(x, y);
+		});
+		
+		context.closePath();
+	}
+
+	/**
+	 * @param {Point} force Force to apply at the body's centre.
+	 * @returns {void}
+	 */
+	push(force) {
+		Body.applyForce(this.body, this.body.position, force);
+	}
+
+	/**
+	 * Hears about everything this object starts touching. Most don't care.
+	 *
+	 * @param {GameObject} _other The object this one touched.
+	 * @param {MatterPair} _pair Matter's details of the collision.
+	 * @returns {void}
+	 */
+	onCollide(_other, _pair) {}
+
+	/**
+	 * @returns {void}
+	 */
+	die() {
+		this.isDead = true;
+		this.removeBody();
+	}
+
+	/**
+	 * Takes the body out of the world and marks this object for clean-up.
+	 *
+	 * @returns {void}
+	 */
+	removeBody() {
+		Composite.remove(world, this.body);
+		this.shouldCleanUp = true;
+	}
+
+	/**
+	 * @returns {boolean} Whether the object has sunk into the water or left either side of the arena.
+	 */
+	didFallOutOfBounds() {
+		const { min, max } = this.body.bounds;
+
+		return min.y > WATER_LEVEL || max.x < 0 || min.x > CANVAS_WIDTH;
+	}
+
+	/**
+	 * The body's width and height as if it weren't rotated. Bounds would grow
+	 * as the body turns, so this measures the vertices with the angle undone.
+	 *
+	 * @returns {{ width: number, height: number }} Size in pixels.
+	 */
+	getBodySize() {
+		const { body } = this;
+
+		if (body.circleRadius) {
+			const diameter = body.circleRadius * 2;
+			return { width: diameter, height: diameter };
+		}
+
+		const cos = Math.cos(-body.angle);
+		const sin = Math.sin(-body.angle);
+		let minX = Infinity;
+		let maxX = -Infinity;
+		let minY = Infinity;
+		let maxY = -Infinity;
+
+		body.vertices.forEach(({ x, y }) => {
+			const dx = x - body.position.x;
+			const dy = y - body.position.y;
+			const localX = dx * cos - dy * sin;
+			const localY = dx * sin + dy * cos;
+			minX = Math.min(minX, localX);
+			maxX = Math.max(maxX, localX);
+			minY = Math.min(minY, localY);
+			maxY = Math.max(maxY, localY);
+		});
+
+		return { width: maxX - minX, height: maxY - minY };
+	}
+}
