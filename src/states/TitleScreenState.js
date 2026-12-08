@@ -3,7 +3,7 @@ import State from "@lib/State.js";
 import { Easing } from "@lib/Easing.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { Track } from "@src/config/music.js";
-import { CursorName, ImageName, StateName } from "@src/enums.js";
+import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
 import { isOverButton, renderMenuButton } from "@src/services/button.js";
 import { setCursor } from "@src/services/cursor.js";
 import { renderMenuText } from "@src/services/text.js";
@@ -211,6 +211,12 @@ export default class TitleScreenState extends State {
 	/** Index of the orange button, or -1 when nothing is selected. */
 	selectedIndex = -1;
 
+	/** Index of the button the mouse was over last frame. */
+	hoveredIndex = -1;
+
+	/** Whether the mouse was over the credits Back button last frame. */
+	isOverBack = false;
+
 	/** The mouse position last frame, to tell hovering from keyboard input. */
 	lastMouse = { x: -1, y: -1 };
 
@@ -237,6 +243,8 @@ export default class TitleScreenState extends State {
 	/** Resets the menu animations whenever the state is entered. */
 	enter() {
 		this.selectedIndex = -1;
+		this.hoveredIndex = -1;
+		this.isOverBack = false;
 		this.lastMouse = { x: -1, y: -1 };
 		this.elapsed = 0;
 		this.introElapsed = 0;
@@ -245,6 +253,7 @@ export default class TitleScreenState extends State {
 		this.creditsPhase = "closed";
 		this.creditsElapsed = 0;
 		this.game.music.play(Track.Menu);
+		this.game.sounds.play(SoundName.FastLowWhoosh);
 	}
 
 	/** Stops the menu music when another screen takes over. */
@@ -304,6 +313,12 @@ export default class TitleScreenState extends State {
 		// button clears the selection, so no button is orange until pointed at.
 		if (isMouseOver) {
 			this.selectedIndex = hovered;
+
+			if (hovered >= 0 && hovered !== this.hoveredIndex) {
+				this.game.sounds.play(SoundName.MenuTap);
+			}
+
+			this.hoveredIndex = hovered;
 		}
 
 		if (UP_KEYS.some((key) => input.isKeyPressed(key))) {
@@ -340,15 +355,24 @@ export default class TitleScreenState extends State {
 		if (button.isCredits) {
 			this.creditsPhase = "opening";
 			this.creditsElapsed = 0;
+			this.isOverBack = false;
+			this.game.sounds.play(SoundName.FastLowWhoosh);
 			setCursor(this.game, CursorName.Default);
 			return;
+		}
+
+		if (button.stateName === StateName.AbilitySelect) {
+			this.game.sounds.play(SoundName.Collect5);
 		}
 
 		this.outroElapsed = 0;
 		const stateName = button.stateName;
 
 		this.pendingAction = stateName
-			? () => this.game.stateMachine.change(stateName)
+			? () => {
+					this.game.sounds.play(SoundName.Bonus2);
+					this.game.stateMachine.change(stateName);
+				}
 			: () => {
 					// Browsers only allow this for windows a script opened, such
 					// as the itch.io game frame; elsewhere the tab stays open.
@@ -389,6 +413,11 @@ export default class TitleScreenState extends State {
 		const { input } = this.game;
 		const overBack = isOverButton(input.getMousePosition(), BACK_BUTTON.area);
 
+		if (overBack && !this.isOverBack) {
+			this.game.sounds.play(SoundName.MenuTap);
+		}
+
+		this.isOverBack = overBack;
 		setCursor(this.game, overBack ? CursorName.Pointer : CursorName.Default);
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && overBack) {
@@ -403,6 +432,7 @@ export default class TitleScreenState extends State {
 
 	/** Starts the credits popup's slide back out through the bottom. */
 	closeCredits() {
+		this.game.sounds.play(SoundName.RetroConfirm);
 		this.creditsPhase = "closing";
 		this.creditsElapsed = 0;
 	}

@@ -1,7 +1,7 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { AbilityType, InputDevice, StateName } from "@src/enums.js";
+import { AbilityType, InputDevice, SoundName, StateName } from "@src/enums.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
 /**
@@ -45,6 +45,7 @@ export default class AbilitySelectState extends State {
 				mapIndex: 0,
 			});
 		} else if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+			this.game.sounds.play(SoundName.RetroConfirm);
 			stateMachine.change(StateName.TitleScreen);
 		}
 	}

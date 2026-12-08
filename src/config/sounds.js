@@ -12,7 +12,13 @@ const wavGroups = [];
  *
  * @type {Record<string, number>}
  */
-export const soundGroups = {};
+export const soundGroups = {
+	"bonus-2": 1,
+	"collect-5": 1,
+	"fast-low-whoosh": 1,
+	"menu-tap": 1,
+	"retro-confirm": 1,
+};
 
 /**
  * @param {string} group Sound group.

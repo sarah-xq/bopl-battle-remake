@@ -104,7 +104,13 @@ export const ImageName = {
 	Boulder4: "boulder-4",
 };
 
-export const SoundName = {};
+export const SoundName = {
+	Bonus2: "bonus-2-1",
+	Collect5: "collect-5-1",
+	FastLowWhoosh: "fast-low-whoosh-1",
+	MenuTap: "menu-tap-1",
+	RetroConfirm: "retro-confirm-1",
+};
 
 /**
  * Music sounds, which are also their file names in assets/sounds/.
