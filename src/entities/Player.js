@@ -36,7 +36,13 @@ export default class Player extends GameObject {
 
 	isOnGround = false;
 
-	
+	/**
+	 * The arena this player is in, so its abilities can add projectiles.
+	 * Set by Arena.spawnPlayers().
+	 *
+	 * @type {Arena | undefined}
+	 */
+	arena;
 
 	 /** @type {Platform | null} */
 	boundPlatform = null;

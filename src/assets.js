@@ -104,6 +104,12 @@ export const imageDefinitions = [
 		height: 256,
 	},
 	{
+		name: ImageName.Explosion,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MineExplosion.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
 		name: ImageName.Ray,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/QuantumTransform.png",
 		width: 2048,
