@@ -127,6 +127,7 @@ export const SoundName = {
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
 	Collect5: "collect-5-1",
+	Death: "death-1",
 	FastLowWhoosh: "fast-low-whoosh-1",
 	GrenadeExplosion: "grenade-explosion-1",
 	GrenadeThrow: "grenade-throw-1",
