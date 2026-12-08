@@ -58,6 +58,11 @@ export default class Grenade extends Projectile {
 
 	hasExploded = false;
 
+	/** @returns {boolean} Whether the grenade still has a body to push. */
+	canBeKnockedBack() {
+		return !this.hasExploded && super.canBeKnockedBack();
+	}
+
 	/** @type {Animation<number> | undefined} */
 	explosion;
 

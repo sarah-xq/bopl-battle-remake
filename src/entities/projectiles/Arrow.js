@@ -55,7 +55,7 @@ function hitFraction(start, end, vertices) {
 	return closestFraction;
 }
 
-/** Flies until the tip hits a player or sticks in a platform. */
+/** Hits players, knocks projectiles off course, and sticks in platforms. */
 export default class Arrow extends Projectile {
 	/** @type {{ platform: Platform, offset: Point, angle: number } | undefined} */
 	embedded;
@@ -126,8 +126,14 @@ export default class Arrow extends Projectile {
 		const start = this.previousTip;
 		const end = this.body.position;
 		const arena = this.owner.arena;
-		const targets = arena ? [...arena.platforms, ...arena.players] : [];
-		/** @type {Platform | Player | undefined} */
+		const projectiles =
+			arena?.projectiles.filter(
+				(projectile) => projectile !== this && projectile.canBeKnockedBack(),
+			) ?? [];
+		const targets = arena
+			? [...arena.platforms, ...arena.players, ...projectiles]
+			: [];
+		/** @type {Platform | Player | Projectile | undefined} */
 		let hit;
 		let closestFraction = Infinity;
 		for (const target of targets) {
@@ -159,6 +165,9 @@ export default class Arrow extends Projectile {
 				EMBED_DEPTH,
 			);
 			this.embed(hit, Vector.add(contact, penetration));
+		} else if (hit instanceof Projectile) {
+			this.applyKnockback(hit.body);
+			this.removeBody();
 		} else if (hit) {
 			hit.changeState(PlayerStateName.Death);
 			this.removeBody();
@@ -179,14 +188,7 @@ export default class Arrow extends Projectile {
 	 */
 	embed(platform, position) {
 		const { body } = platform;
-		if (!body.isStatic) {
-			const arrowLength = this.frames[0].height * this.renderScale;
-			const knockback = Vector.mult(
-				this.body.velocity,
-				arrowLength * KNOCKBACK_PER_PIXEL,
-			);
-			Body.setVelocity(body, Vector.add(body.velocity, knockback));
-		}
+		this.applyKnockback(body);
 
 		this.embedded = {
 			platform,
@@ -196,6 +198,22 @@ export default class Arrow extends Projectile {
 		Body.setVelocity(this.body, { x: 0, y: 0 });
 		Body.setStatic(this.body, true);
 		Body.setPosition(this.body, position);
+	}
+
+	/**
+	 * Adds a kick in the direction of flight based on arrow length and speed.
+	 * @param {MatterBody} body The body struck by the arrow.
+	 */
+	applyKnockback(body) {
+		if (body.isStatic) {
+			return;
+		}
+		const arrowLength = this.frames[0].height * this.renderScale;
+		const knockback = Vector.mult(
+			this.body.velocity,
+			arrowLength * KNOCKBACK_PER_PIXEL,
+		);
+		Body.setVelocity(body, Vector.add(body.velocity, knockback));
 	}
 
 	/** Carries the embedded arrow with its platform until it is removed. */
