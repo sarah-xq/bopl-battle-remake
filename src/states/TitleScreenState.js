@@ -1,6 +1,6 @@
+import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { Easing } from "@lib/Easing.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { Track } from "@src/config/music.js";
 import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
@@ -148,6 +148,9 @@ const BACK_BUTTON = {
 };
 
 const CREDITS_HEADING_COLOUR = "#145b88";
+
+/** The screens that keep the menu track playing after the title screen. */
+const MUSIC_STATES = new Set([StateName.Settings, StateName.AbilitySelect]);
 
 /** The same lines the game's original credits screen showed. */
 /** @type {readonly string[]} */
@@ -354,8 +357,9 @@ export default class TitleScreenState extends State {
 			? () => {
 					this.game.sounds.play(SoundName.Bonus2);
 
-					// Settings keeps the menu music running; battles do not.
-					if (stateName !== StateName.Settings) {
+					// Settings and the lobby keep the menu music
+					// running; battles do not.
+					if (!MUSIC_STATES.has(stateName)) {
 						this.game.music.stop();
 					}
 
@@ -571,7 +575,6 @@ export default class TitleScreenState extends State {
 		renderMenuText(context, CREDITS_LINES[1], centreX, panelY + 160, {
 			...CREDITS_LINE_STYLE,
 		});
-
 
 		renderMenuText(context, CREDITS_LINES[2], centreX, panelY + 200, {
 			...CREDITS_LINE_STYLE,

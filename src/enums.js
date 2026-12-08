@@ -130,6 +130,8 @@ export const ImageName = {
 };
 
 export const SoundName = {
+	Accept: "accept-1",
+	AcceptReverse: "accept-reverse-1",
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
 	ArrowImpact: "arrow-impact-1",
@@ -140,6 +142,7 @@ export const SoundName = {
 	GrenadeThrow: "grenade-throw-1",
 	Jump: "jump-1",
 	Land: "land-1",
+	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 };

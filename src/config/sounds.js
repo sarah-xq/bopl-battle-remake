@@ -8,6 +8,8 @@
  * @type {Record<string, number>}
  */
 export const soundGroups = {
+	accept: 1,
+	"accept-reverse": 1,
 	"bonus-2": 1,
 	"bow-shot": 1,
 	"collect-5": 1,
@@ -18,6 +20,7 @@ export const soundGroups = {
 	"arrow-impact": 1,
 	jump: 1,
 	land: 1,
+	"menu-click-loud": 1,
 	"menu-tap": 1,
 	"retro-confirm": 1,
 };
@@ -25,6 +28,8 @@ export const soundGroups = {
 /** The original Bopl file behind each sound name. */
 /** @type {Record<string, string>} */
 const soundFiles = {
+	"accept-1": "Accept.ogg",
+	"accept-reverse-1": "Accept_reverse.ogg",
 	"bonus-2-1": "Bonus 2.ogg",
 	"bow-shot-1": "bow shot.ogg",
 	"collect-5-1": "Collect 5.ogg",
@@ -35,6 +40,7 @@ const soundFiles = {
 	"arrow-impact-1": "Arrow.ogg",
 	"jump-1": "Bubble 1.ogg",
 	"land-1": "bubble4Edit.ogg",
+	"menu-click-loud-1": "menuClick_1_loud.ogg",
 	"menu-tap-1": "Menu Tap.ogg",
 	"retro-confirm-1": "Retro Confirm Button.ogg",
 };
