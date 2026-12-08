@@ -1,4 +1,5 @@
 import { UI_FONT } from "@src/config/game.js";
+import { getLetterSprites } from "@src/services/letterSprites.js";
 
 /**
  * Writes white text in the game's font, with a black outline to keep it
@@ -29,4 +30,43 @@ export const renderOutlinedText = (
 	context.strokeText(text, x, y);
 	context.fillText(text, x, y);
 	context.restore();
+};
+
+/**
+ * Writes a menu label in the title screen's font. Each letter is placed on its
+ * own so the spacing between them matches the reference menu, which plain
+ * canvas letter spacing doesn't handle consistently across browsers.
+ *
+ * @param {CanvasRenderingContext2D} context Rendering context.
+ * @param {string} text What to write, in capitals for the menu.
+ * @param {number} x Centre of the whole label.
+ * @param {number} y Middle of the whole label.
+ * @param {MenuTextStyle} style How big it is, its colour, spacing and stretch.
+ * @returns {number} The label's width, so a button can size itself around it.
+ */
+export const renderMenuText = (
+	context,
+	text,
+	x,
+	y,
+	{ size, fill, letterSpacing = 0, stretch = 1, weight = 0, squish = 1 },
+) => {
+	const sprites = getLetterSprites(text, {
+		size,
+		fill,
+		letterSpacing,
+		stretch,
+		weight,
+		squish,
+	});
+	const width =
+		sprites.reduce((total, sprite) => total + sprite.width, 0) - letterSpacing;
+	let letterX = x - width / 2;
+
+	sprites.forEach((sprite) => {
+		sprite.render(context, letterX, y - sprite.height / 2 + 1);
+		letterX += sprite.width;
+	});
+
+	return width;
 };

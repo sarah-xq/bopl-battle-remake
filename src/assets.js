@@ -1,7 +1,7 @@
 // Central manifest passed to Game while it constructs image, font, and sound services.
 // Add an entry here for every asset in assets/, using a name from enums.js.
 import { getSoundName, getSoundPath, soundGroups } from "./config/sounds.js";
-import { ImageName, MusicName } from "./enums.js";
+import { FontName, ImageName, MusicName } from "./enums.js";
 
 const SOUND_VOLUME = 0.4;
 const MUSIC_VOLUME = 0.3;
@@ -11,7 +11,12 @@ const MUSIC_VOLUME = 0.3;
  *
  * @type {readonly FontDefinition[]}
  */
-export const fontDefinitions = [];
+export const fontDefinitions = [
+	{
+		name: FontName.Menu,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Font/SF_Arch_Rival_Bold.ttf",
+	},
+];
 
 /**
  * Image assets loaded during game initialization.
@@ -19,6 +24,12 @@ export const fontDefinitions = [];
  * @type {readonly ImageDefinition[]}
  */
 export const imageDefinitions = [
+	{
+		name: ImageName.TitleClouds,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Clouds.png",
+		width: 2500,
+		height: 1436,
+	},
 	{
 		name: ImageName.PlayerIdle,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/idle_final.png",

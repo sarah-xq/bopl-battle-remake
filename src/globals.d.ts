@@ -180,4 +180,26 @@ declare global {
 		readonly align?: CanvasTextAlign;
 		readonly baseline?: CanvasTextBaseline;
 	};
+
+	/** How renderMenuText() draws a title screen label. */
+	type MenuTextStyle = {
+		readonly size: number;
+		readonly fill: string;
+		readonly letterSpacing?: number;
+		readonly stretch?: number;
+		readonly weight?: number;
+		readonly squish?: number;
+	};
+
+	/** One title screen button: its label, its pill and its text style. */
+	type MenuButtonStyle = {
+		readonly label: string;
+		readonly area: ButtonArea;
+		readonly fontSize: number;
+		readonly letterSpacing: number;
+		readonly lineWidth: number;
+		readonly stretch: number;
+		readonly weight: number;
+		readonly squish: number;
+	};
 }

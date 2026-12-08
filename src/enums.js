@@ -3,6 +3,7 @@
 /** Game states, from the Game states diagram in the README. */
 export const StateName = {
 	TitleScreen: "title-screen",
+	Settings: "settings",
 	Instructions: "instructions",
 	AbilitySelect: "ability-select",
 	RoundSetup: "round-setup",
@@ -71,10 +72,13 @@ export const CursorName = {
 	Pointer: "pointer",
 };
 
-export const FontName = {};
+export const FontName = {
+	Menu: "Bopl Menu",
+};
 
 /** Sprite sheets, straight from assets/BOPL_HOLY_GRAIL/Assets/Texture2D/. */
 export const ImageName = {
+	TitleClouds: "title-clouds",
 	PlayerIdle: "player-idle",
 	PlayerWalk: "player-walk",
 	PlayerTurn: "player-turn",
@@ -107,4 +111,7 @@ export const SoundName = {};
  *
  * @type {Record<string, string>}
  */
-export const MusicName = {};
+export const MusicName = {
+	FriendshipIntro: "friendship-intro",
+	FriendshipLoop: "friendship-loop",
+};
