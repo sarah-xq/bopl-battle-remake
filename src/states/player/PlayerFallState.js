@@ -60,7 +60,15 @@ export default class PlayerFallState extends PlayerState {
                             this.player.currentFrame = 0;
                         }
                                             
-                        // Player.onCollide sets isOnGround when the player touches a platform.
+                        // Player.onCollide lands the player when a collision starts. One
+                        // already resting on a platform never gets that, so check directly.
+                        if (!this.player.isOnGround) {
+                            const platform = this.player.findTouchingPlatform();
+                            if (platform) {
+                                this.player.land(platform);
+                            }
+                        }
+
                         if (this.player.isOnGround) {
                             this.player.stateMachine.change(PlayerStateName.Idle);
                         }

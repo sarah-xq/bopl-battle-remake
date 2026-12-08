@@ -20,6 +20,8 @@ export default class PlayState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
+		// A click on the menu or during the countdown isn't an ability.
+		this.game.input.clearMouseClicks();
 		this.game.debug.watch(DEBUG_GROUP, {
 			alive: () => props.arena.getAlivePlayers().length,
 			projectiles: () => props.arena.projectiles.length,
