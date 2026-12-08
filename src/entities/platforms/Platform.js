@@ -4,6 +4,9 @@ import GameObject from "../GameObject.js";
 
 const { Body, Composite, Constraint } = matter;
 
+const PLAY_ANCHOR_STIFFNESS = 0.025;
+const PLAY_ANCHOR_DAMPING = 0.55;
+
 /**
  * Base class for every platform players stand on. Subclasses build the Matter
  * body for their shape. Map platforms are tethered to their starting positions.
@@ -43,6 +46,15 @@ export default class Platform extends GameObject {
 			damping: 0.2,
 		});
 		Composite.add(world, this.anchor);
+	}
+
+	/** Firms up the same tether once the platform has swept into place. */
+	settleAnchorForPlay() {
+		// The position has been snapped to the anchor, so discard the sweep's
+		// cached correction before the next physics step.
+		Object.assign(this.body.constraintImpulse, { x: 0, y: 0, angle: 0 });
+		this.anchor.stiffness = PLAY_ANCHOR_STIFFNESS;
+		this.anchor.damping = PLAY_ANCHOR_DAMPING;
 	}
 
 	/** Cancels the gravity Matter adds after the beforeUpdate event. */

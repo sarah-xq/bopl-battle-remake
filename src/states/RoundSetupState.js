@@ -203,6 +203,10 @@ export default class RoundSetupState extends State {
 			Object.assign(body.collisionFilter, originalCollisionFilter);
 		}
 
+		for (const platform of arena.platforms) {
+			platform.settleAnchorForPlay();
+		}
+
 		this.incomingPlatforms = [];
 		arena.spawnPlayers(this.activeProps.players);
 		this.countdown = ROUND_COUNTDOWN;
