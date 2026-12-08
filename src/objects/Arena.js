@@ -103,12 +103,16 @@ export default class Arena {
 	}
 
 	/**
-	 * Runs before every physics step, so players clinging to a platform are
-	 * pulled toward it instead of down.
+	 * Keeps map platforms weightless and pulls clinging players toward the surface.
 	 *
 	 * @returns {void}
 	 */
 	onBeforeUpdate() {
+		this.platforms.forEach((platform) => {
+			if (!platform.shouldCleanUp) {
+				platform.cancelGravity();
+			}
+		});
 		this.players.forEach((player) => {
 			player.applyGravity();
 		});

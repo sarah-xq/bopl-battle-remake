@@ -8,10 +8,9 @@ import {
 import { maps } from "@src/config/maps.js";
 import { StateName } from "@src/enums.js";
 import Arena from "@src/objects/Arena.js";
-import { matter, world } from "@src/services/physics.js";
-import { renderOutlinedText } from "@src/services/text.js";
+import { matter } from "@src/services/physics.js";
 
-const { Body, Composite, Constraint } = matter;
+const { Body } = matter;
 
 const SWEEP_OUT_SECONDS = 0.45;
 const SWEEP_IN_TIMEOUT_SECONDS = 2;
@@ -43,9 +42,7 @@ const SetupState = Object.freeze({
  * @typedef {object} IncomingPlatform
  * @property {MatterBody} body
  * @property {Point} targetPosition
- * @property {number} originalInertia
  * @property {{ mask: number, group: number }} originalCollisionFilter
- * @property {ReturnType<typeof Constraint.create>} constraint
  */
 
 /**
@@ -133,8 +130,7 @@ export default class RoundSetupState extends State {
 	}
 
 	/**
-	 * Builds the next map, moves its platforms above the screen, and attaches
-	 * a constraint from each platform's center to its map position.
+	 * Builds the next map and moves its anchored platforms above the screen.
 	 */
 	startSweepIn() {
 		const { mapIndex } = this.activeProps;
@@ -149,38 +145,21 @@ export default class RoundSetupState extends State {
 			const targetPosition = { x: definition.x, y: definition.y };
 			const bottomOffset = body.bounds.max.y - body.position.y;
 
-			Body.setStatic(body, false);
-
-			const originalInertia = body.inertia;
 			const { mask, group } = body.collisionFilter;
 			const originalCollisionFilter = { mask, group };
 
-			// Let platforms pass through each other and keep their map angles.
+			// Let platforms pass through each other on the way in.
 			body.collisionFilter.mask = 0;
 			body.collisionFilter.group = 0;
-			Body.setInertia(body, Infinity);
 			Body.setPosition(body, {
 				x: targetPosition.x,
 				y: -bottomOffset - OFFSCREEN_MARGIN,
 			});
 
-			const constraint = Constraint.create({
-				bodyA: body,
-				pointA: { x: 0, y: 0 },
-				pointB: targetPosition,
-				length: 0,
-				stiffness: 0.004,
-				damping: 0.2,
-			});
-
-			Composite.add(world, constraint);
-
 			return {
 				body,
 				targetPosition,
-				originalInertia,
 				originalCollisionFilter,
-				constraint,
 			};
 		});
 	}
@@ -192,13 +171,7 @@ export default class RoundSetupState extends State {
 	 * @param {number} dt Seconds since the last update.
 	 */
 	updateSweepIn(arena, dt) {
-		const gravityScale = world.gravity.scale;
-		world.gravity.scale = 0;
-		try {
-			arena.stepPhysics(dt);
-		} finally {
-			world.gravity.scale = gravityScale;
-		}
+		arena.stepPhysics(dt);
 
 		this.phaseElapsed += dt;
 		const allPlatformsSettled = this.incomingPlatforms.every(
@@ -218,26 +191,16 @@ export default class RoundSetupState extends State {
 	}
 
 	/**
-	 * Removes the entrance constraints and restores static platforms at their
-	 * exact map positions before spawning players and starting the countdown.
+	 * Restores platform collisions at their map positions before spawning players.
 	 * @param {Arena} arena The assembled arena.
 	 */
 	loadPlayers(arena) {
 		for (const platform of this.incomingPlatforms) {
-			const {
-				body,
-				targetPosition,
-				originalInertia,
-				originalCollisionFilter,
-				constraint,
-			} = platform;
+			const { body, targetPosition, originalCollisionFilter } = platform;
 
-			Composite.remove(world, constraint);
 			Body.setPosition(body, targetPosition);
 			Body.setVelocity(body, { x: 0, y: 0 });
-			Body.setInertia(body, originalInertia);
 			Object.assign(body.collisionFilter, originalCollisionFilter);
-			Body.setStatic(body, true);
 		}
 
 		this.incomingPlatforms = [];

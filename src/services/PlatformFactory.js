@@ -18,5 +18,8 @@ const platformClasses = {
  * @param {MapPlatform} definition The platform, from the map data.
  * @returns {Platform} The new platform, already in the world.
  */
-export const createPlatform = (game, definition) =>
-	new platformClasses[definition.shape](game, definition);
+export const createPlatform = (game, definition) => {
+	const platform = new platformClasses[definition.shape](game, definition);
+	platform.anchorToMap();
+	return platform;
+};
