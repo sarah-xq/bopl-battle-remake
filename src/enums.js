@@ -132,6 +132,7 @@ export const ImageName = {
 export const SoundName = {
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
+	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
 	Death: "death-1",
 	FastLowWhoosh: "fast-low-whoosh-1",

@@ -1,6 +1,6 @@
 import { projectileSheets } from "@src/config/sprites.js";
 import Platform from "@src/entities/platforms/Platform.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
 
@@ -189,6 +189,7 @@ export default class Arrow extends Projectile {
 	embed(platform, position) {
 		const { body } = platform;
 		this.applyKnockback(body);
+		this.game.sounds.play(SoundName.ArrowImpact);
 
 		this.embedded = {
 			platform,
