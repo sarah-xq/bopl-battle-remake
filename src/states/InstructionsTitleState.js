@@ -1,7 +1,7 @@
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { StateName } from "@src/enums.js";
+import { SoundName, StateName } from "@src/enums.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
 /** Placeholder lines until the controls are final. */
@@ -22,6 +22,7 @@ export default class InstructionsTitleState extends State {
 	 */
 	update(_dt) {
 		if (this.game.input.isKeyPressed(Input.KEYS.ESCAPE)) {
+			this.game.sounds.play(SoundName.RetroConfirm);
 			this.game.stateMachine.change(StateName.TitleScreen);
 		}
 	}

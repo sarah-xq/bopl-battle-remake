@@ -1,52 +1,826 @@
+import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { AbilityType, InputDevice, StateName } from "@src/enums.js";
-import { renderOutlinedText } from "@src/services/text.js";
+import {
+	ABILITY_ICON_FRAMES,
+	ABILITY_LABELS,
+	ABILITY_ORDER,
+	BOPL_IDLE_FRAMES,
+	DEFAULT_ABILITY_SETS,
+	INPUT_ICON_FRAMES,
+	READY_BOPL_FRAME,
+	SELECT_COMPONENT_FRAMES,
+} from "@src/config/abilityIcons.js";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, MAX_PLAYERS } from "@src/config/game.js";
+import {
+	CursorName,
+	ImageName,
+	InputDevice,
+	SoundName,
+	StateName,
+} from "@src/enums.js";
+import { isOverButton } from "@src/services/button.js";
+import { setCursor } from "@src/services/cursor.js";
+import { renderMenuBackground } from "@src/services/menuBackground.js";
+import { renderMenuText } from "@src/services/text.js";
+
+const CARD_WIDTH = 238;
+const CARD_HEIGHT = 520;
+const CARD_Y = 118;
+const CARD_BOTTOM = CARD_Y + CARD_HEIGHT;
+const CARD_RADIUS = 30;
+const COLUMN_GAP = 26;
+const COLUMN_TOTAL = MAX_PLAYERS * CARD_WIDTH + (MAX_PLAYERS - 1) * COLUMN_GAP;
+const COLUMN_START = (CANVAS_WIDTH - COLUMN_TOTAL) / 2;
+
+const JOIN_SIZE = 186;
+const JOIN_Y = CARD_BOTTOM - JOIN_SIZE;
+const JOIN_RADIUS = 34;
+
+const INPUT_HEADER_Y = 62;
+const INPUT_HEADER_RADIUS = 58;
+const INPUT_LABEL = { x: -105, y: 33, width: 150 };
+const INPUT_MOUSE = { x: 57, y: 22, height: 76 };
+
+const HEADER_Y = CARD_Y + 24;
+const TEAM_TOP = CARD_Y + 42;
+const TEAM_HEIGHT = 50;
+const TEAM_WIDTH = 160;
+
+const SLOT_RADIUS = 42;
+const SLOT_ICON_SIZE = 104;
+const SLOT_CENTRES = [CARD_Y + 144, CARD_Y + 238, CARD_Y + 332];
+const ARROW_HIT_WIDTH = 40;
+const ARROW_HIT_HEIGHT = 64;
+const ARROW_CENTRE = 52;
+const SLOT_HIT_SIZE = 92;
+
+const CHECK_RADIUS = 32;
+const CHECK_HIT_SIZE = 72;
+
+const START_AREA = {
+	x: CANVAS_WIDTH / 2 - 110,
+	y: 40,
+	width: 220,
+	height: 64,
+};
+
+const INTRO_STAGGER = 0.06;
+const INTRO_DURATION = 0.38;
+const INTRO_TOTAL = INTRO_STAGGER * (MAX_PLAYERS - 1) + INTRO_DURATION;
+const INTRO_DISTANCE = 55;
+
+const JOIN_DURATION = 0.4;
+const READY_DURATION = 0.4;
+const HOVER_DURATION = 0.15;
+const START_DURATION = 0.25;
+const START_VISIBLE = START_DURATION * 0.5;
+
+const OUTRO_STAGGER = 0.04;
+const OUTRO_DURATION = 0.38;
+const OUTRO_TOTAL = OUTRO_STAGGER * (MAX_PLAYERS - 1) + OUTRO_DURATION;
+
+const ABILITY_POP_DURATION = 0.14;
+
+const BLUE = { fill: "#1898e8", border: "#105890", text: "#155f94" };
+const TAN = { fill: "#e1b36a", border: "#a97a39", text: "#5d3a0d" };
+const ORANGE = { fill: "#ff9b22", border: "#c97400", text: "#fff8ee" };
+const CARD_FILL = "#1e97df";
+const CARD_BORDER = "#0f527d";
+const CARD_TEXT = "#0d4a73";
+const WELL_FILL = "rgba(8, 59, 91, 0.1)";
+const WELL_BORDER = "#0f527d";
+const START_FILL = "#1c82bd";
+const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
+
+/** The colour each player slot uses in the arena. */
+const PLAYER_COLOURS = ["#e84a5f", "#3a86ff", "#ffd23f", "#5ad45a"];
+
+/** Tinted copies of the black component sprites, keyed by frame and colour. */
+/** @type {Map<string, HTMLCanvasElement>} */
+const tintedSprites = new Map();
 
 /**
- * Placeholder line-up until players can join and pick for themselves.
+ * Draws a black component sprite in a solid colour while keeping its alpha.
  *
- * @type {readonly PlayerSlot[]}
+ * @param {CanvasRenderingContext2D} context Rendering context.
+ * @param {HTMLImageElement} image Source sheet.
+ * @param {SpriteFrameDefinition} frame Frame within the sheet.
+ * @param {string} colour Fill colour.
+ * @param {number} x Destination left edge.
+ * @param {number} y Destination top edge.
+ * @param {number} width Destination width.
+ * @param {number} height Destination height.
+ * @returns {void}
  */
-const DEFAULT_PLAYERS = [
-	{
-		index: 0,
-		colour: "#e84a5f",
-		inputDevice: InputDevice.Keyboard,
-		abilities: [AbilityType.Grenade, AbilityType.Bow, AbilityType.Rock],
-	},
-	{
-		index: 1,
-		colour: "#3a86ff",
-		inputDevice: InputDevice.Gamepad,
-		gamepadIndex: 0,
-		abilities: [AbilityType.Ray, AbilityType.DeathLaser, AbilityType.RockThrow],
-	},
+const drawTinted = (context, image, frame, colour, x, y, width, height) => {
+	if (!image.complete || image.naturalWidth === 0) {
+		return;
+	}
+
+	const key = `${image.src}|${frame.x},${frame.y},${frame.width},${frame.height}|${colour}`;
+	let sprite = tintedSprites.get(key);
+
+	if (!sprite) {
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.ceil(frame.width);
+		canvas.height = Math.ceil(frame.height);
+		const tintContext = canvas.getContext("2d");
+
+		if (!tintContext) {
+			return;
+		}
+
+		tintContext.drawImage(
+			image,
+			frame.x,
+			frame.y,
+			frame.width,
+			frame.height,
+			0,
+			0,
+			frame.width,
+			frame.height,
+		);
+		tintContext.globalCompositeOperation = "source-in";
+		tintContext.fillStyle = colour;
+		tintContext.fillRect(0, 0, frame.width, frame.height);
+		sprite = canvas;
+		tintedSprites.set(key, sprite);
+	}
+
+	context.drawImage(sprite, x, y, width, height);
+};
+
+/**
+ * @param {number} index Slot from 0 to MAX_PLAYERS - 1.
+ * @returns {number} Left edge of the card's column.
+ */
+const columnX = (index) => COLUMN_START + index * (CARD_WIDTH + COLUMN_GAP);
+
+/**
+ * @param {number} index Slot from 0 to MAX_PLAYERS - 1.
+ * @returns {number} Centre of the column.
+ */
+const columnCentre = (index) => columnX(index) + CARD_WIDTH / 2;
+
+/**
+ * The join button's clickable area before its player joins.
+ *
+ * @param {number} index Slot.
+ * @returns {ButtonArea} Area of the join button.
+ */
+const joinArea = (index) => ({
+	x: columnCentre(index) - JOIN_SIZE / 2,
+	y: JOIN_Y,
+	width: JOIN_SIZE,
+	height: JOIN_SIZE,
+});
+
+/**
+ * The whole team row, which previews TEAM in the header when hovered.
+ *
+ * @param {number} index Slot.
+ * @returns {ButtonArea} Area of the team row.
+ */
+const teamArea = (index) => ({
+	x: columnCentre(index) - TEAM_WIDTH / 2,
+	y: TEAM_TOP,
+	width: TEAM_WIDTH,
+	height: TEAM_HEIGHT,
+});
+
+/**
+ * One ability row's left arrow, right arrow or icon area.
+ *
+ * @param {number} slot Slot.
+ * @param {number} row Ability row from 0 to 2.
+ * @param {-1 | 0 | 1} part -1 left arrow, 1 right arrow, 0 icon.
+ * @returns {ButtonArea} Area of that control.
+ */
+const abilityArea = (slot, row, part) => {
+	const centreY = SLOT_CENTRES[row];
+
+	if (part === 0) {
+		return {
+			x: columnCentre(slot) - SLOT_HIT_SIZE / 2,
+			y: centreY - SLOT_HIT_SIZE / 2,
+			width: SLOT_HIT_SIZE,
+			height: SLOT_HIT_SIZE,
+		};
+	}
+
+	return {
+		x:
+			part < 0
+				? columnX(slot) + ARROW_CENTRE - ARROW_HIT_WIDTH / 2
+				: columnX(slot) + CARD_WIDTH - ARROW_CENTRE - ARROW_HIT_WIDTH / 2,
+		y: centreY - ARROW_HIT_HEIGHT / 2,
+		width: ARROW_HIT_WIDTH,
+		height: ARROW_HIT_HEIGHT,
+	};
+};
+
+/**
+ * A card's full width at one ability row's height, so the row's arrows stay
+ * visible wherever the pointer is inside the card at that level.
+ *
+ * @param {number} slot Slot.
+ * @param {number} row Ability row from 0 to 2.
+ * @returns {ButtonArea} Area of the whole row.
+ */
+const abilityRowArea = (slot, row) => ({
+	x: columnX(slot),
+	y: SLOT_CENTRES[row] - SLOT_HIT_SIZE / 2,
+	width: CARD_WIDTH,
+	height: SLOT_HIT_SIZE,
+});
+
+/**
+ * The circular check button at the bottom of a joined card.
+ *
+ * @param {number} index Slot.
+ * @returns {ButtonArea} Area of the check button.
+ */
+const readyArea = (index) => ({
+	x: columnCentre(index) - CHECK_HIT_SIZE / 2,
+	y: CARD_BOTTOM - CHECK_HIT_SIZE / 2,
+	width: CHECK_HIT_SIZE,
+	height: CHECK_HIT_SIZE,
+});
+
+/**
+ * A ready player's compact card sits in the same slot as their join button.
+ *
+ * @param {number} index Slot.
+ * @returns {ButtonArea} Area of the ready card.
+ */
+const readyCardArea = (index) => joinArea(index);
+
+/**
+ * @param {string} colour Hex colour.
+ * @returns {[number, number, number]} Its red, green and blue channels.
+ */
+const hexToRgb = (colour) => [
+	Number.parseInt(colour.slice(1, 3), 16),
+	Number.parseInt(colour.slice(3, 5), 16),
+	Number.parseInt(colour.slice(5, 7), 16),
 ];
 
 /**
- * Where players join, choose their colour, and pick their abilities.
+ * @param {string} from Hex colour at 0.
+ * @param {string} to Hex colour at 1.
+ * @param {number} amount Blend amount from 0 to 1.
+ * @returns {string} The blended CSS colour.
+ */
+const mixColour = (from, to, amount) => {
+	const a = hexToRgb(from);
+	const b = hexToRgb(to);
+	const clamped = Math.min(1, Math.max(0, amount));
+
+	return `rgb(${Math.round(a[0] + (b[0] - a[0]) * clamped)}, ${Math.round(
+		a[1] + (b[1] - a[1]) * clamped,
+	)}, ${Math.round(a[2] + (b[2] - a[2]) * clamped)})`;
+};
+
+/**
+ * One player's in-progress join card.
  *
- * TODO: let each player join with their own keyboard or gamepad and pick.
+ * @typedef {object} AbilitySelectSlot
+ * @property {number} index
+ * @property {boolean} joined
+ * @property {boolean} ready
+ * @property {AbilityTypeName[]} abilities
+ * @property {number} joinElapsed
+ * @property {number} readyElapsed
+ * @property {number} hoverAmount
+ */
+
+/**
+ * A control under the mouse.
+ *
+ * @typedef {{ type: "join"; slot: number }
+ *   | { type: "ready"; slot: number }
+ *   | { type: "unready"; slot: number }
+ *   | { type: "team"; slot: number }
+ *   | { type: "ability"; slot: number; row: number; direction: -1 | 0 | 1 }
+ *   | { type: "start" }} SelectControl
+ */
+
+/**
+ * @param {SelectControl} control Control to identify.
+ * @returns {string} Stable key, used to tell when the pointer moves controls.
+ */
+const controlKey = (control) => {
+	if (control.type === "ability") {
+		return `ability:${control.slot}:${control.row}:${control.direction}`;
+	}
+
+	if ("slot" in control) {
+		return `${control.type}:${control.slot}`;
+	}
+
+	return control.type;
+};
+
+/**
+ * The lobby for up to four local players. A player's card grows out of their
+ * join box, the header previews what is hovered, and readied players collapse
+ * into compact faces while START waits at the top.
  */
 export default class AbilitySelectState extends State {
+	/** Seconds the background has been drifting. */
+	elapsed = 0;
+
+	/** Seconds since the join buttons started appearing. */
+	introElapsed = 0;
+
+	/** Seconds since a start or back action began. */
+	outroElapsed = 0;
+
+	/** Seconds since START began appearing. */
+	startElapsed = 0;
+
+	/** Runs once every control has slid off the bottom. */
+	/** @type {(() => void) | undefined} */
+	pendingAction;
+
+	/** @type {AbilitySelectSlot[]} */
+	slots = [];
+
+	/** Seconds left on each ability icon's swap pop, by slot and row. */
+	/** @type {number[][]} */
+	abilityPops = [];
+
+	/** @type {SelectControl | null} */
+	hoveredControl = null;
+
+	/** Key of hoveredControl, so Menu Tap only plays on a new control. */
+	hoveredControlKey = "";
+
+	/** Starts a fresh lobby every time the screen is entered. */
+	enter() {
+		this.elapsed = 0;
+		this.introElapsed = 0;
+		this.outroElapsed = 0;
+		this.startElapsed = 0;
+		this.pendingAction = undefined;
+		this.hoveredControl = null;
+		this.hoveredControlKey = "";
+		this.slots = Array.from({ length: MAX_PLAYERS }, (_, index) => ({
+			index,
+			joined: false,
+			ready: false,
+			abilities: [...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0])],
+			joinElapsed: 0,
+			readyElapsed: 0,
+			hoverAmount: 0,
+		}));
+		this.abilityPops = Array.from({ length: MAX_PLAYERS }, () => [0, 0, 0]);
+		setCursor(this.game, CursorName.None);
+	}
+
+	/** The next state should get the normal cursor back. */
+	exit() {
+		setCursor(this.game, CursorName.Default);
+		super.exit();
+	}
+
 	/**
-	 * @param {number} _dt Elapsed seconds.
+	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
 	 */
-	update(_dt) {
-		const { input, stateMachine } = this.game;
+	update(dt) {
+		this.elapsed += dt;
+		this.introElapsed = Math.min(this.introElapsed + dt, INTRO_TOTAL);
 
-		if (input.isKeyPressed(Input.KEYS.ENTER)) {
-			stateMachine.change(StateName.RoundSetup, {
-				players: DEFAULT_PLAYERS,
-				scores: DEFAULT_PLAYERS.map(() => 0),
-				mapIndex: 0,
-			});
-		} else if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
-			stateMachine.change(StateName.TitleScreen);
+		this.abilityPops.forEach((pops) => {
+			for (let row = 0; row < pops.length; row += 1) {
+				pops[row] = Math.max(0, pops[row] - dt);
+			}
+		});
+
+		this.slots.forEach((slot) => {
+			if (slot.joined) {
+				slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
+			}
+
+			if (slot.ready) {
+				slot.readyElapsed = Math.min(slot.readyElapsed + dt, READY_DURATION);
+			}
+
+			const isHovered =
+				this.hoveredControl?.type === "join" &&
+				this.hoveredControl.slot === slot.index;
+			const target = isHovered && !this.pendingAction ? 1 : 0;
+			const step = dt / HOVER_DURATION;
+
+			slot.hoverAmount =
+				target > slot.hoverAmount
+					? Math.min(target, slot.hoverAmount + step)
+					: Math.max(target, slot.hoverAmount - step);
+		});
+
+		const showStart = this.areAllJoinedReady() && !this.pendingAction;
+		this.startElapsed = Math.min(
+			Math.max(this.startElapsed + (showStart ? dt : -dt), 0),
+			START_DURATION,
+		);
+
+		if (this.pendingAction) {
+			this.outroElapsed += dt;
+
+			if (this.outroElapsed >= OUTRO_TOTAL) {
+				const action = this.pendingAction;
+				this.pendingAction = undefined;
+				action();
+				return;
+			}
+
+			setCursor(this.game, CursorName.None);
+			return;
 		}
+
+		if (
+			this.introElapsed < INTRO_TOTAL ||
+			this.slots.some((slot) => slot.joined && slot.joinElapsed < JOIN_DURATION)
+		) {
+			this.hoveredControl = null;
+			this.hoveredControlKey = "";
+			setCursor(this.game, CursorName.None);
+			return;
+		}
+
+		const { input } = this.game;
+
+		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+			this.game.sounds.play(SoundName.RetroConfirm);
+			this.beginOutro(() =>
+				this.game.stateMachine.change(StateName.TitleScreen),
+			);
+			return;
+		}
+
+		const mouse = input.getMousePosition();
+		const control = this.controlAt(mouse);
+		const key = control ? controlKey(control) : "";
+
+		if (control && key !== this.hoveredControlKey) {
+			this.game.sounds.play(SoundName.MenuTap);
+		}
+
+		this.hoveredControl = control;
+		this.hoveredControlKey = key;
+		setCursor(this.game, CursorName.None);
+
+		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && control) {
+			this.activate(control);
+		}
+	}
+
+	/**
+	 * @param {Point} mouse Mouse position.
+	 * @returns {SelectControl | null} The control under the mouse, if any.
+	 */
+	controlAt(mouse) {
+		if (
+			this.startElapsed >= START_VISIBLE &&
+			this.areAllJoinedReady() &&
+			isOverButton(mouse, START_AREA)
+		) {
+			return { type: "start" };
+		}
+
+		for (const slot of this.slots) {
+			if (!slot.joined) {
+				if (isOverButton(mouse, joinArea(slot.index))) {
+					return { type: "join", slot: slot.index };
+				}
+
+				continue;
+			}
+
+			if (slot.ready) {
+				if (
+					slot.readyElapsed >= READY_DURATION &&
+					isOverButton(mouse, readyCardArea(slot.index))
+				) {
+					return { type: "unready", slot: slot.index };
+				}
+
+				continue;
+			}
+
+			if (isOverButton(mouse, readyArea(slot.index))) {
+				return { type: "ready", slot: slot.index };
+			}
+
+			if (isOverButton(mouse, teamArea(slot.index))) {
+				return { type: "team", slot: slot.index };
+			}
+
+			for (let row = 0; row < slot.abilities.length; row += 1) {
+				if (!isOverButton(mouse, abilityRowArea(slot.index, row))) {
+					continue;
+				}
+
+				if (isOverButton(mouse, abilityArea(slot.index, row, -1))) {
+					return { type: "ability", slot: slot.index, row, direction: -1 };
+				}
+
+				if (isOverButton(mouse, abilityArea(slot.index, row, 1))) {
+					return { type: "ability", slot: slot.index, row, direction: 1 };
+				}
+
+				return { type: "ability", slot: slot.index, row, direction: 0 };
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param {SelectControl} control The clicked control.
+	 * @returns {void}
+	 */
+	activate(control) {
+		if (control.type === "start") {
+			this.game.sounds.play(SoundName.RetroConfirm);
+			this.beginOutro(() =>
+				this.game.stateMachine.change(
+					StateName.RoundSetup,
+					this.buildMatchProps(),
+				),
+			);
+			return;
+		}
+
+		const slot = this.slots[control.slot];
+
+		if (!slot) {
+			return;
+		}
+
+		if (control.type === "join") {
+			if (slot.joined) {
+				return;
+			}
+
+			slot.joined = true;
+			slot.joinElapsed = 0;
+			slot.readyElapsed = 0;
+			this.hoveredControl = null;
+			this.hoveredControlKey = "";
+			this.game.sounds.play(SoundName.FastLowWhoosh);
+			this.game.sounds.play(SoundName.Collect5);
+			return;
+		}
+
+		if (control.type === "ready") {
+			slot.ready = true;
+			slot.readyElapsed = 0;
+			this.hoveredControl = null;
+			this.hoveredControlKey = "";
+			this.game.sounds.play(SoundName.Collect5);
+			return;
+		}
+
+		if (control.type === "unready") {
+			slot.ready = false;
+			slot.readyElapsed = 0;
+			slot.joinElapsed = 0;
+			this.hoveredControl = null;
+			this.hoveredControlKey = "";
+			this.game.sounds.play(SoundName.MenuTap);
+			return;
+		}
+
+		if (control.type === "team") {
+			return;
+		}
+
+		if (
+			control.direction === 0 &&
+			!isOverButton(
+				this.game.input.getMousePosition(),
+				abilityArea(control.slot, control.row, 0),
+			)
+		) {
+			return;
+		}
+
+		this.cycleAbility(control.slot, control.row, control.direction);
+	}
+
+	/**
+	 * Moves one of a player's three abilities through the fixed pool.
+	 *
+	 * @param {number} slot Slot.
+	 * @param {number} row Ability row from 0 to 2.
+	 * @param {-1 | 0 | 1} direction -1 back, 1 forward, 0 icon click (forward).
+	 * @returns {void}
+	 */
+	cycleAbility(slot, row, direction) {
+		const player = this.slots[slot];
+
+		if (!player || player.ready) {
+			return;
+		}
+
+		const step = direction === 0 ? 1 : direction;
+		const current = ABILITY_ORDER.indexOf(player.abilities[row]);
+		const next = (current + step + ABILITY_ORDER.length) % ABILITY_ORDER.length;
+
+		player.abilities[row] = ABILITY_ORDER[next];
+		this.abilityPops[slot][row] = ABILITY_POP_DURATION;
+		this.game.sounds.play(SoundName.MenuTap);
+	}
+
+	/**
+	 * @returns {boolean} Whether at least one player joined and all joined players are ready.
+	 */
+	areAllJoinedReady() {
+		const joined = this.slots.filter((slot) => slot.joined);
+
+		return joined.length > 0 && joined.every((slot) => slot.ready);
+	}
+
+	/**
+	 * Builds the match data from whichever slots joined.
+	 *
+	 * @returns {MatchProps} The players, their scores and the first map.
+	 */
+	buildMatchProps() {
+		const players = this.slots
+			.filter((slot) => slot.joined)
+			.map((slot) => ({
+				index: slot.index,
+				colour: PLAYER_COLOURS[slot.index],
+				inputDevice:
+					slot.index === 0 ? InputDevice.Keyboard : InputDevice.Gamepad,
+				...(slot.index > 0 ? { gamepadIndex: slot.index - 1 } : {}),
+				abilities: [...slot.abilities],
+			}));
+
+		return {
+			players,
+			scores: players.map(() => 0),
+			mapIndex: 0,
+		};
+	}
+
+	/**
+	 * Starts the screen's exit animation, then runs the action.
+	 *
+	 * @param {() => void} action What happens once the controls are gone.
+	 * @returns {void}
+	 */
+	beginOutro(action) {
+		this.pendingAction = action;
+		this.outroElapsed = 0;
+		this.hoveredControl = null;
+		this.hoveredControlKey = "";
+		setCursor(this.game, CursorName.None);
+	}
+
+	/**
+	 * How far one slot's join button or card has moved during the screen intro
+	 * or outro, and how visible it is.
+	 *
+	 * @param {number} index Slot.
+	 * @param {number} baseY Resting top edge of the control.
+	 * @returns {{ y: number; alpha: number }} Offset and opacity.
+	 */
+	elementOffset(index, baseY) {
+		if (this.pendingAction) {
+			const delay = index * OUTRO_STAGGER;
+			const progress = Easing.easeInQuad(
+				Math.min(Math.max(this.outroElapsed - delay, 0), OUTRO_DURATION),
+				0,
+				1,
+				OUTRO_DURATION,
+			);
+
+			return {
+				y: progress * (CANVAS_HEIGHT + 80 - baseY),
+				alpha: 1 - progress,
+			};
+		}
+
+		const delay = index * INTRO_STAGGER;
+		const progress = Easing.easeOutQuad(
+			Math.min(Math.max(this.introElapsed - delay, 0), INTRO_DURATION),
+			0,
+			1,
+			INTRO_DURATION,
+		);
+
+		return { y: -(1 - progress) * INTRO_DISTANCE, alpha: progress };
+	}
+
+	/**
+	 * @returns {number} How visible the ready cards and START pill are during the outro.
+	 */
+	outroFade() {
+		if (!this.pendingAction) {
+			return 1;
+		}
+
+		return Math.max(0, 1 - this.outroElapsed / OUTRO_DURATION);
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Slot whose card is joining.
+	 * @returns {number} 0 before it appears, 1 once it has settled.
+	 */
+	joinProgress(slot) {
+		return Easing.easeOutQuad(
+			Math.min(slot.joinElapsed, JOIN_DURATION),
+			0,
+			1,
+			JOIN_DURATION,
+		);
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Ready slot.
+	 * @returns {number} 0 at the click, 1 once its compact chip has arrived.
+	 */
+	readyProgress(slot) {
+		return Easing.easeInOutQuad(
+			Math.min(slot.readyElapsed, READY_DURATION),
+			0,
+			1,
+			READY_DURATION,
+		);
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Card to label.
+	 * @returns {string} What the card's header previews.
+	 */
+	headerText(slot) {
+		if (slot.ready) {
+			return "READY!";
+		}
+
+		const control = this.hoveredControl;
+
+		if (control?.type === "ability" && control.slot === slot.index) {
+			return ABILITY_LABELS[slot.abilities[control.row]];
+		}
+
+		if (control?.type === "team" && control.slot === slot.index) {
+			return "TEAM";
+		}
+
+		return "COLOR";
+	}
+
+	/**
+	 * @param {number} slot Slot.
+	 * @param {number} row Ability row.
+	 * @param {-1 | 0 | 1} part Which control.
+	 * @returns {boolean} Whether that control is under the mouse.
+	 */
+	isHovered(slot, row, part) {
+		return (
+			this.hoveredControl?.type === "ability" &&
+			this.hoveredControl.slot === slot &&
+			this.hoveredControl.row === row &&
+			this.hoveredControl.direction === part
+		);
+	}
+
+	/**
+	 * @param {number} slot Slot whose check button may be hovered.
+	 * @returns {boolean} Whether the check button is under the mouse.
+	 */
+	isCheckHovered(slot) {
+		return (
+			this.hoveredControl?.type === "ready" && this.hoveredControl.slot === slot
+		);
+	}
+
+	/**
+	 * @param {number} slot Slot whose team row may be hovered.
+	 * @returns {boolean} Whether the team row is under the mouse.
+	 */
+	isTeamHovered(slot) {
+		return (
+			this.hoveredControl?.type === "team" && this.hoveredControl.slot === slot
+		);
+	}
+
+	/**
+	 * @param {number} slot Slot whose ready card may be hovered.
+	 * @returns {boolean} Whether the ready card is under the mouse.
+	 */
+	isReadyCardHovered(slot) {
+		return (
+			this.hoveredControl?.type === "unready" &&
+			this.hoveredControl.slot === slot
+		);
 	}
 
 	/**
@@ -54,27 +828,742 @@ export default class AbilitySelectState extends State {
 	 * @returns {void}
 	 */
 	render(context) {
-		renderOutlinedText(context, "Choose Abilities", CANVAS_WIDTH / 2, 120, {
-			size: 64,
-			lineWidth: 6,
-		});
-
-		DEFAULT_PLAYERS.forEach(({ index, abilities }) => {
-			renderOutlinedText(
-				context,
-				`Player ${index + 1}: ${abilities.join(", ")}`,
-				CANVAS_WIDTH / 2,
-				280 + index * 50,
-				{ size: 24, lineWidth: 3 },
-			);
-		});
-
-		renderOutlinedText(
+		renderMenuBackground(
 			context,
-			"Enter to start, Escape to go back",
-			CANVAS_WIDTH / 2,
-			CANVAS_HEIGHT - 40,
-			{ size: 18, lineWidth: 3 },
+			this.game.images.get(ImageName.TitleClouds),
+			this.elapsed,
 		);
+
+		this.slots.forEach((slot) => {
+			if (slot.ready) {
+				if (slot.readyElapsed < READY_DURATION) {
+					this.renderCard(context, slot);
+				}
+
+				this.renderReadyCard(context, slot);
+			} else if (slot.joined) {
+				this.renderCard(context, slot);
+			} else {
+				this.renderJoinButton(context, slot);
+			}
+		});
+
+		if (this.startElapsed > 0) {
+			this.renderStart(context);
+		}
+
+		renderMenuText(context, "LOCAL GAME", 1155, 42, {
+			size: 27,
+			fill: "#155f94",
+			letterSpacing: 3.5,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+
+		this.renderHint(context);
+		this.renderPointer(context);
+	}
+
+	/**
+	 * Draws the empty slot's clickable join square.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Empty slot.
+	 * @returns {void}
+	 */
+	renderJoinButton(context, slot) {
+		const element = this.elementOffset(slot.index, JOIN_Y);
+
+		if (element.alpha <= 0) {
+			return;
+		}
+
+		const area = joinArea(slot.index);
+		const hover = slot.hoverAmount;
+		const fill =
+			hover < 0.5
+				? mixColour(BLUE.fill, TAN.fill, hover * 2)
+				: mixColour(TAN.fill, ORANGE.fill, (hover - 0.5) * 2);
+		const border =
+			hover < 0.5
+				? mixColour(BLUE.border, TAN.border, hover * 2)
+				: mixColour(TAN.border, ORANGE.border, (hover - 0.5) * 2);
+		const text = hover > 0.55 ? ORANGE.text : BLUE.text;
+		const x = area.x;
+		const y = area.y + element.y;
+
+		context.save();
+		context.globalAlpha = element.alpha;
+		context.beginPath();
+		context.roundRect(x, y, JOIN_SIZE, JOIN_SIZE, JOIN_RADIUS);
+		context.fillStyle = fill;
+		context.fill();
+		context.lineWidth = 6;
+		context.lineJoin = "round";
+		context.strokeStyle = border;
+		context.stroke();
+
+		renderMenuText(context, "CLICK TO", area.x + JOIN_SIZE / 2, y + 70, {
+			size: 26,
+			fill: text,
+			letterSpacing: 2,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+		renderMenuText(context, "JOIN!", area.x + JOIN_SIZE / 2, y + 108, {
+			size: 26,
+			fill: text,
+			letterSpacing: 2,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+		context.restore();
+	}
+
+	/**
+	 * Draws a joined player's card. The card drops in from the top cloud and
+	 * shrinks away when the player readies.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	renderCard(context, slot) {
+		const join = this.joinProgress(slot);
+		const element = this.elementOffset(slot.index, CARD_Y);
+		const readyFade = slot.ready
+			? Math.max(0, 1 - slot.readyElapsed / 0.15)
+			: 1;
+		const alpha = element.alpha * readyFade;
+
+		if (alpha <= 0) {
+			return;
+		}
+
+		const x = columnX(slot.index);
+		const slide = element.y - (1 - join) * (CARD_BOTTOM + 60);
+
+		context.save();
+		context.globalAlpha = alpha;
+		context.translate(0, slide);
+
+		this.drawInputHeader(context, slot);
+
+		context.beginPath();
+		context.roundRect(x, CARD_Y, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS);
+		context.fillStyle = CARD_FILL;
+		context.fill();
+		context.lineWidth = slot.ready ? 6 : 5;
+		context.lineJoin = "round";
+		context.strokeStyle = CARD_BORDER;
+		context.stroke();
+
+		context.save();
+		context.beginPath();
+		context.roundRect(x, CARD_Y, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS);
+		context.clip();
+		this.drawCardContent(context, slot);
+		context.restore();
+
+		this.drawCheck(context, slot);
+
+		context.restore();
+	}
+
+	/**
+	 * Draws the card's header, team row, ability slots and avatar.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawCardContent(context, slot) {
+		const centreX = columnCentre(slot.index);
+
+		renderMenuText(context, this.headerText(slot), centreX, HEADER_Y, {
+			size: 18,
+			fill: CARD_TEXT,
+			letterSpacing: 2,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+
+		this.drawTeamRow(context, slot);
+		slot.abilities.forEach((ability, row) => {
+			this.drawAbilityRow(context, slot, ability, row);
+		});
+		this.drawAvatar(context, slot);
+	}
+
+	/**
+	 * The team selector row: three silhouettes with arrows. Teams are not in
+	 * the current match rules, so this row previews TEAM but does not change it.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawTeamRow(context, slot) {
+		const width = TEAM_WIDTH;
+		const x = columnCentre(slot.index) - width / 2;
+		const hovered = this.isTeamHovered(slot.index);
+
+		context.save();
+		context.beginPath();
+		context.roundRect(x, TEAM_TOP, width, TEAM_HEIGHT, TEAM_HEIGHT / 2);
+		context.fillStyle = CARD_FILL;
+		context.fill();
+		context.lineWidth = 5;
+		context.lineJoin = "round";
+		context.strokeStyle = CARD_BORDER;
+		context.stroke();
+		context.restore();
+
+		const groupX = x + width / 2;
+		const groupY = TEAM_TOP + TEAM_HEIGHT / 2;
+		const components = this.game.images.get(ImageName.SelectComponents);
+
+		if (components) {
+			const frame = SELECT_COMPONENT_FRAMES.team;
+			const teamWidth = 104;
+			const teamHeight = teamWidth * (frame.height / frame.width);
+
+			drawTinted(
+				context,
+				components.image,
+				frame,
+				CARD_BORDER,
+				groupX - teamWidth / 2,
+				groupY - teamHeight / 2,
+				teamWidth,
+				teamHeight,
+			);
+		}
+
+		if (!hovered) {
+			return;
+		}
+
+		const mouse = this.game.input.getMousePosition();
+		const leftX = x + 12;
+		const rightX = x + width - 12;
+		const leftHovered =
+			Math.abs(mouse.x - leftX) <= 18 && Math.abs(mouse.y - groupY) <= 25;
+		const rightHovered =
+			Math.abs(mouse.x - rightX) <= 18 && Math.abs(mouse.y - groupY) <= 25;
+
+		this.drawChevron(context, leftX, groupY, -1, leftHovered);
+		this.drawChevron(context, rightX, groupY, 1, rightHovered);
+	}
+
+	/**
+	 * Draws one ability row with its arrows, circular icon well and icon.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @param {AbilityTypeName} ability Ability shown in this row.
+	 * @param {number} row Row from 0 to 2.
+	 * @returns {void}
+	 */
+	drawAbilityRow(context, slot, ability, row) {
+		const x = columnX(slot.index);
+		const centreX = columnCentre(slot.index);
+		const centreY = SLOT_CENTRES[row];
+		const rowHovered =
+			this.hoveredControl?.type === "ability" &&
+			this.hoveredControl.slot === slot.index &&
+			this.hoveredControl.row === row;
+
+		context.save();
+		context.beginPath();
+		context.arc(centreX, centreY, SLOT_RADIUS, 0, Math.PI * 2);
+		context.fillStyle = WELL_FILL;
+		context.fill();
+		context.lineWidth = 4;
+		context.strokeStyle = WELL_BORDER;
+		context.stroke();
+		context.restore();
+
+		const pop = this.abilityPops[slot.index][row] / ABILITY_POP_DURATION;
+		this.drawAbilityIcon(
+			context,
+			ability,
+			centreX,
+			centreY,
+			SLOT_ICON_SIZE * (1 + pop * 0.1),
+		);
+
+		if (rowHovered) {
+			this.drawChevron(
+				context,
+				x + ARROW_CENTRE,
+				centreY,
+				-1,
+				this.isHovered(slot.index, row, -1),
+			);
+			this.drawChevron(
+				context,
+				x + CARD_WIDTH - ARROW_CENTRE,
+				centreY,
+				1,
+				this.isHovered(slot.index, row, 1),
+			);
+			return;
+		}
+
+		this.drawAbilityKey(context, x + 20, centreY, row);
+	}
+
+	/**
+	 * Draws the small keyboard-key cluster that marks an ability row. Each row
+	 * has its own cluster, and the cycle arrows replace it while hovered.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} x Left edge of the icon.
+	 * @param {number} centreY Row centre.
+	 * @param {number} row Ability row from 0 to 2.
+	 * @returns {void}
+	 */
+	drawAbilityKey(context, x, centreY, row) {
+		const graphic = this.game.images.get(ImageName.SelectComponents);
+		const frame = SELECT_COMPONENT_FRAMES.abilityKeys[row];
+
+		if (!graphic || !frame) {
+			return;
+		}
+
+		const width = 32;
+		const height = width * (frame.height / frame.width);
+
+		drawTinted(
+			context,
+			graphic.image,
+			frame,
+			CARD_BORDER,
+			x,
+			centreY - height / 2,
+			width,
+			height,
+		);
+	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} x Arrow centre.
+	 * @param {number} y Arrow centre.
+	 * @param {-1 | 1} direction -1 points left, 1 points right.
+	 * @param {boolean} isHovered Whether the pointer is over this arrow.
+	 * @returns {void}
+	 */
+	drawChevron(context, x, y, direction, isHovered) {
+		const graphic = this.game.images.get(ImageName.SelectComponents);
+		const frame = SELECT_COMPONENT_FRAMES.arrow;
+
+		if (!graphic) {
+			return;
+		}
+
+		const width = 24;
+		const height = 42;
+
+		context.save();
+		context.translate(x, y);
+
+		if (direction > 0) {
+			context.scale(-1, 1);
+		}
+
+		drawTinted(
+			context,
+			graphic.image,
+			frame,
+			isHovered ? "#ffffff" : CARD_BORDER,
+			-width / 2,
+			-height / 2,
+			width,
+			height,
+		);
+		context.restore();
+	}
+
+	/**
+	 * Crops one ability icon from the sheet and fits it in a square.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilityTypeName} ability Ability to draw.
+	 * @param {number} centreX Destination centre.
+	 * @param {number} centreY Destination centre.
+	 * @param {number} size Longest side in pixels.
+	 * @returns {void}
+	 */
+	drawAbilityIcon(context, ability, centreX, centreY, size) {
+		const frame = ABILITY_ICON_FRAMES[ability];
+		const graphic = this.game.images.get(ImageName.AbilityIcons);
+
+		if (!frame || !graphic) {
+			return;
+		}
+
+		const scale = Math.min(size / frame.width, size / frame.height);
+		const width = frame.width * scale;
+		const height = frame.height * scale;
+
+		context.drawImage(
+			graphic.image,
+			frame.x,
+			frame.y,
+			frame.width,
+			frame.height,
+			centreX - width / 2,
+			centreY - height / 2,
+			width,
+			height,
+		);
+	}
+
+	/**
+	 * Draws the blue input badge above a card with the keyboard-and-mouse art
+	 * from MouseIndicators.png. The circle is drawn behind the card so its lower
+	 * arc is covered by the card's top edge, and the input art sits across it.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawInputHeader(context, slot) {
+		const centreX = columnCentre(slot.index);
+		const graphic = this.game.images.get(ImageName.InputIcons);
+
+		context.save();
+		context.beginPath();
+		context.arc(centreX, INPUT_HEADER_Y, INPUT_HEADER_RADIUS, 0, Math.PI * 2);
+		context.fillStyle = CARD_FILL;
+		context.fill();
+		context.lineWidth = 5;
+		context.strokeStyle = CARD_BORDER;
+		context.stroke();
+		context.restore();
+
+		if (!graphic) {
+			return;
+		}
+
+		if (slot.index > 0) {
+			const controller = INPUT_ICON_FRAMES.controller;
+			const height = 58;
+			const width = height * (controller.width / controller.height);
+
+			context.drawImage(
+				graphic.image,
+				controller.x,
+				controller.y,
+				controller.width,
+				controller.height,
+				centreX - width / 2,
+				INPUT_HEADER_Y - height / 2,
+				width,
+				height,
+			);
+			return;
+		}
+
+		const label = INPUT_ICON_FRAMES.keyboard;
+		const labelHeight = INPUT_LABEL.width * (label.height / label.width);
+
+		context.drawImage(
+			graphic.image,
+			label.x,
+			label.y,
+			label.width,
+			label.height,
+			centreX + INPUT_LABEL.x,
+			INPUT_LABEL.y,
+			INPUT_LABEL.width,
+			labelHeight,
+		);
+
+		const mouse = INPUT_ICON_FRAMES.mouse;
+		const mouseWidth = INPUT_MOUSE.height * (mouse.width / mouse.height);
+
+		context.drawImage(
+			graphic.image,
+			mouse.x,
+			mouse.y,
+			mouse.width,
+			mouse.height,
+			centreX + INPUT_MOUSE.x,
+			INPUT_MOUSE.y,
+			mouseWidth,
+			INPUT_MOUSE.height,
+		);
+	}
+
+	/**
+	 * @returns {SpriteFrameDefinition} The current Bopl idle frame.
+	 */
+	idleFrame() {
+		return BOPL_IDLE_FRAMES[
+			Math.floor(this.elapsed * 7) % BOPL_IDLE_FRAMES.length
+		];
+	}
+
+	/**
+	 * Draws the grass-and-rock ground capsule with the smaller Bopl idle sprite
+	 * sitting on top of it.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawAvatar(context, slot) {
+		const centreX = columnCentre(slot.index);
+		const bopl = this.game.images.get(ImageName.PlayerIdle);
+		const frame = this.idleFrame();
+		const ground = this.game.images.get(ImageName.MediumCapsule);
+		const groundTop = CARD_BOTTOM - 86;
+
+		if (ground) {
+			const groundWidth = 230;
+			const groundHeight =
+				groundWidth * (ground.image.height / ground.image.width);
+
+			context.drawImage(
+				ground.image,
+				centreX - groundWidth / 2,
+				groundTop,
+				groundWidth,
+				groundHeight,
+			);
+		}
+
+		if (bopl) {
+			const boplWidth = 94;
+			const boplHeight = boplWidth * (frame.height / frame.width);
+
+			context.drawImage(
+				bopl.image,
+				frame.x,
+				frame.y,
+				frame.width,
+				frame.height,
+				centreX - boplWidth / 2,
+				groundTop - boplHeight + 6,
+				boplWidth,
+				boplHeight,
+			);
+		}
+	}
+
+	/**
+	 * Draws the readiness check over the bottom edge of the card.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawCheck(context, slot) {
+		const centreX = columnCentre(slot.index);
+		const isHovered = this.isCheckHovered(slot.index);
+		const graphic = this.game.images.get(ImageName.SelectComponents);
+		const frame = SELECT_COMPONENT_FRAMES.check;
+		const scale = isHovered ? 1.12 : 1;
+
+		context.save();
+		context.translate(centreX, CARD_BOTTOM);
+		context.scale(scale, scale);
+
+		context.beginPath();
+		context.arc(0, 0, CHECK_RADIUS, 0, Math.PI * 2);
+		context.fillStyle = isHovered ? "#29d6f2" : CARD_FILL;
+		context.fill();
+		context.lineWidth = 5;
+		context.strokeStyle = CARD_BORDER;
+		context.stroke();
+
+		if (graphic) {
+			context.save();
+
+			if (!isHovered) {
+				context.filter = "invert(1)";
+			}
+
+			context.drawImage(
+				graphic.image,
+				frame.x,
+				frame.y,
+				frame.width,
+				frame.height,
+				-22,
+				-16,
+				44,
+				34,
+			);
+			context.restore();
+		}
+
+		context.restore();
+	}
+
+	/**
+	 * Draws the compact READY! card in the player's original join slot. It is a
+	 * big cropped Bopl idle face with READY! above it, like the reference.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Ready slot.
+	 * @returns {void}
+	 */
+	renderReadyCard(context, slot) {
+		const progress = this.readyProgress(slot);
+		const alpha = this.outroFade() * progress;
+
+		if (alpha <= 0) {
+			return;
+		}
+
+		const area = readyCardArea(slot.index);
+		const centreX = area.x + area.width / 2;
+		const hovered = this.isReadyCardHovered(slot.index);
+		const graphic = this.game.images.get(ImageName.EmotingCharacters);
+		const frame = READY_BOPL_FRAME;
+		const slide = (1 - progress) * -(area.y + area.height + 80);
+
+		context.save();
+		context.globalAlpha = alpha;
+		context.translate(0, slide);
+
+		context.beginPath();
+		context.roundRect(area.x, area.y, area.width, area.height, CARD_RADIUS);
+		context.fillStyle = CARD_FILL;
+		context.fill();
+
+		context.save();
+		context.clip();
+
+		if (graphic) {
+			const faceWidth = area.width + 34;
+			const faceHeight = faceWidth * (frame.height / frame.width);
+
+			context.drawImage(
+				graphic.image,
+				frame.x,
+				frame.y,
+				frame.width,
+				frame.height,
+				centreX - faceWidth / 2,
+				area.y + 52,
+				faceWidth,
+				faceHeight,
+			);
+		}
+
+		context.restore();
+
+		context.lineWidth = hovered ? 7 : 6;
+		context.lineJoin = "round";
+		context.strokeStyle = CARD_BORDER;
+		context.beginPath();
+		context.roundRect(area.x, area.y, area.width, area.height, CARD_RADIUS);
+		context.stroke();
+
+		renderMenuText(context, "READY!", centreX, area.y + 28, {
+			size: 23,
+			fill: CARD_TEXT,
+			letterSpacing: 2,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+		context.restore();
+	}
+
+	/**
+	 * Draws the START! pill at the top once every joined player is ready.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderStart(context) {
+		const progress = Easing.easeOutQuad(
+			Math.min(this.startElapsed, START_DURATION),
+			0,
+			1,
+			START_DURATION,
+		);
+		const alpha = this.outroFade() * progress;
+		const hovered = this.hoveredControl?.type === "start";
+		const fill = hovered ? "#27a8e2" : START_FILL;
+		const centreX = START_AREA.x + START_AREA.width / 2;
+		const centreY = START_AREA.y + START_AREA.height / 2 + (1 - progress) * -24;
+
+		context.save();
+		context.globalAlpha = alpha;
+		context.translate(centreX, centreY);
+		context.scale(0.85 + progress * 0.15, 0.85 + progress * 0.15);
+		context.beginPath();
+		context.roundRect(
+			-START_AREA.width / 2,
+			-START_AREA.height / 2,
+			START_AREA.width,
+			START_AREA.height,
+			START_AREA.height / 2,
+		);
+		context.fillStyle = fill;
+		context.fill();
+		context.lineWidth = 6;
+		context.strokeStyle = CARD_BORDER;
+		context.stroke();
+
+		renderMenuText(context, "START!", 0, 2, {
+			size: 30,
+			fill: CARD_TEXT,
+			letterSpacing: 3,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+		context.restore();
+	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderHint(context) {
+		context.save();
+		context.beginPath();
+		context.roundRect(1094, 674, 162, 30, 15);
+		context.fillStyle = HINT_PLATE;
+		context.fill();
+		context.restore();
+
+		renderMenuText(context, "ESC TO GO BACK", 1175, 689, {
+			size: 13,
+			fill: "#e1f4ff",
+			letterSpacing: 1.2,
+			stretch: 1,
+			weight: 0,
+			squish: 0.92,
+		});
+	}
+
+	/**
+	 * Draws the Bopl pointer that replaces the browser cursor on this screen.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderPointer(context) {
+		const { x, y } = this.game.input.getMousePosition();
+		const graphic = this.game.images.get(ImageName.Cursor);
+
+		if (!graphic) {
+			return;
+		}
+
+		context.drawImage(graphic.image, x - 2, y - 2, 28, 28);
 	}
 }

@@ -18,11 +18,14 @@ declare global {
 	>;
 
 	/**
-	 * A piece of music: one file that plays from the start, then repeats from
-	 * loopStart to loopEnd, in seconds. They default to the whole file.
+	 * A piece of music: an optional intro that plays once, then a file that
+	 * repeats from loopStart to loopEnd, in seconds. They default to the whole
+	 * file.
 	 */
 	type MusicTrack = {
 		readonly sound: string;
+		/** A file played once before `sound` starts looping. */
+		readonly intro?: string;
 		readonly loopStart?: number;
 		readonly loopEnd?: number;
 	};

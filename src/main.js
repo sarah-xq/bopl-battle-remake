@@ -36,6 +36,7 @@ import InstructionsTitleState from "./states/InstructionsTitleState.js";
 import PlayState from "./states/PlayState.js";
 import RoundEndState from "./states/RoundEndState.js";
 import RoundSetupState from "./states/RoundSetupState.js";
+import SettingsState from "./states/SettingsState.js";
 import TitleScreenState from "./states/TitleScreenState.js";
 
 const game = new Game(
@@ -46,6 +47,7 @@ const game = new Game(
 );
 
 game.addState(StateName.TitleScreen, TitleScreenState);
+game.addState(StateName.Settings, SettingsState);
 game.addState(StateName.Instructions, InstructionsTitleState);
 game.addState(StateName.AbilitySelect, AbilitySelectState);
 game.addState(StateName.RoundSetup, RoundSetupState);

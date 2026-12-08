@@ -1,17 +1,31 @@
 // Central manifest passed to Game while it constructs image, font, and sound services.
 // Add an entry here for every asset in assets/, using a name from enums.js.
 import { getSoundName, getSoundPath, soundGroups } from "./config/sounds.js";
-import { ImageName, MusicName } from "./enums.js";
+import { FontName, ImageName, MusicName } from "./enums.js";
 
 const SOUND_VOLUME = 0.4;
 const MUSIC_VOLUME = 0.3;
+
+/** Music files, straight from the extracted Bopl audio folder. */
+/** @type {Record<string, string>} */
+const MUSIC_FILES = {
+	[MusicName.FriendshipIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_LoopIntro-06262021.ogg",
+	[MusicName.FriendshipLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_Loop-06262021.ogg",
+};
 
 /**
  * Font assets loaded during game initialization.
  *
  * @type {readonly FontDefinition[]}
  */
-export const fontDefinitions = [];
+export const fontDefinitions = [
+	{
+		name: FontName.Menu,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Font/SF_Arch_Rival_Bold.ttf",
+	},
+];
 
 /**
  * Image assets loaded during game initialization.
@@ -20,6 +34,58 @@ export const fontDefinitions = [];
  */
 export const imageDefinitions = [
 	{
+		name: ImageName.TitleClouds,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Clouds.png",
+		width: 2500,
+		height: 1436,
+	},
+	{
+		name: ImageName.AbilityIcons,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/AbilityIconsSheet.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
+		name: ImageName.BoplPortrait,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MidSelectCharacters2.png",
+		width: 2024,
+		height: 1024,
+	},
+	{
+		name: ImageName.SelectGrass,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/AnimatedGrass.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.InputIcons,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MouseIndicators.png",
+		width: 1024,
+		height: 512,
+	},
+	{
+		name: ImageName.SelectComponents,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/charSelect_Components.png",
+		width: 1869,
+		height: 1086,
+	},
+	{
+		name: ImageName.EmotingCharacters,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/emotingCharacters.png",
+		width: 1229,
+		height: 614,
+	},
+	{
+		name: ImageName.MediumCapsule,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MediumCapsule.png",
+		width: 1024,
+		height: 684,
+	},
+	{
+		name: ImageName.Cursor,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/cursor2_small.png",
+		width: 32,
+		height: 32,
 		name: ImageName.Sky,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Sky3Clean.png",
 		width: 4096,
@@ -217,7 +283,7 @@ export const soundDefinitions = [
 	),
 	...Object.values(MusicName).map((name) => ({
 		name,
-		path: `./assets/sounds/${name}.ogg`,
+		path: MUSIC_FILES[name],
 		volume: MUSIC_VOLUME,
 	})),
 ];
