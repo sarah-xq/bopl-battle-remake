@@ -13,4 +13,11 @@ export default class Projectile extends GameObject {
 		super(game, body);
 		this.owner = owner;
 	}
+
+	/**
+	 * @param {GameObject} _other The object this projectile touched.
+	 * @param {MatterPair} _pair Matter's details of the collision.
+	 * @returns {void}
+	 */
+	onCollide(_other, _pair) {}
 }

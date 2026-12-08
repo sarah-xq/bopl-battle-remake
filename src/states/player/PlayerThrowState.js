@@ -5,6 +5,11 @@ import PlayerGrenadeState from "./PlayerGrenadeState.js";
 import PlayerRayState from "./PlayerRayState.js";
 import PlayerState from "./PlayerState.js";
 import ThrowState from "./ThrowState.js";
+import { matter } from "@src/services/physics.js";
+
+const { Body } = matter;
+
+
 
 /**
  * Runs whichever throw power the activated ability asked for, then returns
@@ -35,7 +40,11 @@ export default class PlayerThrowState extends PlayerState {
 	 */
 	enter(props) {
 		super.enter(props);
-		this.throwStates.change(props.throwStateName);
+		this.throwStates.change(props.throwStateName, props);
+		
+	
+
+
 	}
 
 	/**
@@ -54,7 +63,7 @@ export default class PlayerThrowState extends PlayerState {
 	 * @returns {void}
 	 */
 	update(dt) {
-		super.update(dt);
+		
 		this.throwStates.update(dt);
 
 		const power = this.throwStates.currentState;
@@ -62,7 +71,22 @@ export default class PlayerThrowState extends PlayerState {
 		if (power instanceof ThrowState && power.isFinished) {
 			this.returnToLocomotion();
 		}
+
+		
+
+		if (!this.player.isOnGround) {
+			Body.applyForce(this.player.body, this.player.body.position, {
+			x: 0,
+			y: -0.0005,
+		});
+
+		}
+		
+
+		
 	}
+
+	
 
 	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.

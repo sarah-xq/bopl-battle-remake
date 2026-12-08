@@ -50,6 +50,9 @@ export default class PlayerFallState extends PlayerState {
         
                     update(dt) {
                         super.update(dt);
+                        if (this.player.stateMachine.currentState !== this) {
+                            return;
+                        }
                         if (this.animation === this.turnAnimation && this.animation.isDone()) {
                             this.player.loadSheet(FALLSHEET);
                             this.animation = this.loopAnimation;

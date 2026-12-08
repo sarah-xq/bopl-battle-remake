@@ -2,13 +2,14 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
-import { PlayerStateName } from "@src/enums.js";
+import { AbilityType, PlayerStateName, ThrowStateName } from "@src/enums.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 
 import {PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
+const ABILITY_BUTTONS = [Input.MOUSE.LEFT, Input.MOUSE.RIGHT, Input.MOUSE.MIDDLE];
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -22,7 +23,9 @@ export default class PlayerState extends State {
 	/** @type {Animation<number> | undefined} */
 	animation;
 	inputDirection = 0;
-
+	movementLock = false;
+	/** @type {number | null} */
+	currentAbilityUsed = null;
 	
 	
 
@@ -37,6 +40,7 @@ export default class PlayerState extends State {
 	constructor(game, player) {
 		super(game);
 		this.player = player;
+
 	}
 
 	/**
@@ -63,25 +67,98 @@ export default class PlayerState extends State {
 
 		this.inputDirection = this.getInputDirection();
 
-		this.handleHorizontalMovement(dt);
-		this.handleInput();
 
+
+		
+		const activeState = this.player.stateMachine.currentState;
+		this.handleHorizontalMovement(dt);
+		if (this.player.stateMachine.currentState !== activeState) {
+			return;
+		}
+		this.handleInput();
 		this.timer.update(dt);
+
+
 	}
 
 	/**
-             * @returns {void}
-             */
-            handleInput() {
-                const input = this.game.input;
+	 * @returns {void}
+	 */
+	handleInput() {
+		const input = this.game.input;
+			
+			if (!this.movementLock) {
 
-                if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
-                    this.player.stateMachine.change(PlayerStateName.Jump);
-                    return;
-                }
+				if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
+				this.player.stateMachine.change(PlayerStateName.Jump);
+				return;
+			}
 
-            
-            }
+		}
+
+		
+
+
+		if (!this.movementLock) {
+			for (let slot = 0; slot < ABILITY_BUTTONS.length; slot += 1) {
+				const mouseButton = ABILITY_BUTTONS[slot];
+				if (
+					this.player.abilities[slot]?.type === AbilityType.Bow &&
+					input.isMouseButtonPressed(mouseButton) &&
+					input.isMouseButtonHeld(mouseButton)
+				) {
+					this.player.changeState(PlayerStateName.Throw, {
+						throwStateName: ThrowStateName.Bow,
+						mouseButton,
+					});
+					return;
+				}
+			}
+		}
+
+		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && this.player) {
+			
+			const ability = this.getStateName(0);
+		
+
+			if (ability){
+
+				
+				this.player.stateMachine.change(ability, this.getThrowStateName(this.player.abilities[0].type));
+				this.currentAbilityUsed =  0;
+
+			}
+			
+		}
+
+	
+	}
+
+	getStateName(abilityNumber) {
+		switch (this.player.abilities[abilityNumber].type) {
+			case "grenade":
+				return PlayerStateName.Throw;
+	
+		}
+	}
+
+	/**
+	 * Accelerates toward walk or run speed while A or D is held, brakes harder
+	 * when reversing, and slows to a stop when neither is held.
+	 *
+	 * @param {AbilityTypeName} ability The ability for which to get the throw state name.
+	 */
+	getThrowStateName(ability) {
+		switch (ability) {
+			case "grenade":
+				return {throwStateName: ThrowStateName.Grenade};
+			case "ray":
+				return {throwStateName: ThrowStateName.Ray};
+			case "bow":
+				return {throwStateName: ThrowStateName.Bow};
+			
+		}
+	}
 
 	/**
 	 * Accelerates toward walk or run speed while A or D is held, brakes harder
@@ -91,8 +168,11 @@ export default class PlayerState extends State {
 	 * @returns {void}
 	 */
 	handleHorizontalMovement(dt) {
-		const input = this.game.input;
-		const velocity = PLAYER_MOVE_SPEED;
+
+		if (this.movementLock) {
+			
+			return;
+		}
 
 		const direction = this.getInputDirection();
 
@@ -108,10 +188,7 @@ export default class PlayerState extends State {
 
 		}
 
-		if (direction === 0)  {
-			
 	
-		}
 			
 	}
 
@@ -129,7 +206,10 @@ export default class PlayerState extends State {
 	 * @returns {void}
 	 */
 	returnToLocomotion() {
-		this.player.changeState(PlayerStateName.Idle);
+		this.player.changeState(PlayerStateName.Fall
+
+
+		);
 	}
 
 	/**
