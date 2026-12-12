@@ -1,4 +1,6 @@
+import Animation from "@lib/Animation.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
+import { projectileSheets } from "@src/config/sprites.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
 
@@ -10,24 +12,29 @@ export const BeamMode = Object.freeze({
 	Shrink: -1,
 });
 
-/** Grow is green and shrink is pink, on the beam and on the aim guide. */
+/** The ring where the beam hits: green for grow, pink for shrink. */
 export const BEAM_COLOURS = Object.freeze({
 	[BeamMode.Grow]: "#6dff4f",
 	[BeamMode.Shrink]: "#ff4fd2",
 });
 
-// Pixels per second. Fast, but a shot can still be seen and dodged.
-const BEAM_SPEED = 900;
+// Pixels per second: across the whole arena in about a third of a second.
+const BEAM_SPEED = 4000;
 
-// Half the beam's width, in pixels.
+// Half the width of what the beam can hit, in pixels.
 const BEAM_RADIUS = 5;
 
 // The beam moves this far at a time, in pixels, checking for hits on each
 // one, so it can't skip through a thin platform or a shrunk player.
-const SUB_STEP = BEAM_RADIUS;
+const SUB_STEP = 8;
 
-// How long the glowing streak behind the head is, in pixels.
-const TRAIL_LENGTH = 80;
+const SHEET = projectileSheets.rayBeam;
+// Seconds per frame of the streak's crackle.
+const FRAME_INTERVAL = 0.03;
+// How long and how thick the streak is drawn, in pixels. The art is 532 by
+// about 24; it's squashed lengthwise so it trails behind the head.
+const STREAK_LENGTH = 220;
+const STREAK_THICKNESS = 16;
 
 // How far past the arena's edges the beam goes before it's gone, in pixels.
 const OFF_SCREEN_MARGIN = 50;
@@ -93,6 +100,11 @@ export default class Beam extends Projectile {
 		this.direction = { ...direction };
 		this.mode = mode;
 		this.colour = BEAM_COLOURS[mode];
+		this.loadSheet(SHEET);
+		this.crackle = new Animation(
+			SHEET.frames.map((_, index) => index),
+			FRAME_INTERVAL,
+		);
 	}
 
 	/**
@@ -110,6 +122,9 @@ export default class Beam extends Projectile {
 			}
 			return;
 		}
+
+		this.crackle.update(dt);
+		this.currentFrame = this.crackle.getCurrentFrame();
 
 		const targets = Composite.allBodies(world).filter((body) =>
 			this.canHit(body),
@@ -207,7 +222,7 @@ export default class Beam extends Projectile {
 	}
 
 	/**
-	 * Draws the glowing streak, or the ring where it hit.
+	 * Draws the crackling streak, or the ring where it hit.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
@@ -221,44 +236,29 @@ export default class Beam extends Projectile {
 	}
 
 	/**
+	 * Draws the streak pointing along the flight, its front end on the head.
+	 * It's never longer than the distance flown, so it doesn't poke out
+	 * behind the gun.
+	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
 	renderStreak(context) {
-		const head = this.body.position;
-		const length = Math.min(this.travelled, TRAIL_LENGTH);
-		const tail = {
-			x: head.x - this.direction.x * length,
-			y: head.y - this.direction.y * length,
-		};
+		const frame = this.frames[this.currentFrame];
+		const sprite = this.sprites[this.currentFrame];
+		const length = Math.min(this.travelled, STREAK_LENGTH);
 
-		context.save();
-		context.lineCap = "round";
-		context.shadowColor = this.colour;
-		context.shadowBlur = 12;
-
-		if (length > 0) {
-			const gradient = context.createLinearGradient(
-				tail.x,
-				tail.y,
-				head.x,
-				head.y,
-			);
-			gradient.addColorStop(0, "rgba(255, 255, 255, 0)");
-			gradient.addColorStop(1, this.colour);
-
-			context.strokeStyle = gradient;
-			context.lineWidth = BEAM_RADIUS * 2;
-			context.beginPath();
-			context.moveTo(tail.x, tail.y);
-			context.lineTo(head.x, head.y);
-			context.stroke();
+		if (!frame || !sprite || length <= 0) {
+			return;
 		}
 
-		context.fillStyle = "#ffffff";
-		context.beginPath();
-		context.arc(head.x, head.y, BEAM_RADIUS * 0.8, 0, Math.PI * 2);
-		context.fill();
+		const { x, y } = this.body.position;
+
+		context.save();
+		context.translate(x, y);
+		context.rotate(Math.atan2(this.direction.y, this.direction.x));
+		context.scale(length / frame.width, STREAK_THICKNESS / frame.height);
+		sprite.render(context, -frame.width, -frame.height / 2);
 		context.restore();
 	}
 

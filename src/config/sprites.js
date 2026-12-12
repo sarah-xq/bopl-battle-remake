@@ -446,6 +446,20 @@ export const projectileSheets = {
 		pixelsPerUnit: 45,
 		frames: [frame(76, 72, 101, 112, -49, -62)],
 	},
+	/**
+	 * Shrink + Grow Ray: the beam's crackling streak, looped. Pointing right,
+	 * pivot in the middle. 4 frames from XGunRaycastFlare.png.
+	 */
+	rayBeam: {
+		image: ImageName.RayBeam,
+		pixelsPerUnit: 100,
+		frames: [
+			frame(0, 0, 532, 24),
+			frame(0, 23, 532, 24),
+			frame(0, 47, 532, 21),
+			frame(0, 68, 532, 24),
+		],
+	},
 	/** Arrow. 1 frames from BowTransform.png. */
 	arrow: {
 		image: ImageName.Bow,

@@ -10,6 +10,7 @@
 export const soundGroups = {
 	accept: 1,
 	"accept-reverse": 1,
+	bite: 1,
 	"bonus-2": 1,
 	"bow-shot": 1,
 	"collect-5": 1,
@@ -23,6 +24,7 @@ export const soundGroups = {
 	"menu-click-loud": 1,
 	"menu-tap": 1,
 	"retro-confirm": 1,
+	"ray-shot": 1,
 };
 
 /** The original Bopl file behind each sound name. */
@@ -43,6 +45,8 @@ const soundFiles = {
 	"menu-click-loud-1": "menuClick_1_loud.ogg",
 	"menu-tap-1": "Menu Tap.ogg",
 	"retro-confirm-1": "Retro Confirm Button.ogg",
+	"bite-1": "Single_bite.ogg",
+	"ray-shot-1": "Warp Zap 4.ogg",
 };
 
 /**

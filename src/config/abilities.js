@@ -12,9 +12,14 @@ export const abilityDefinitions = {
 		throwStateName: ThrowStateName.Grenade,
 		cooldown: 2,
 	},
-	ray: {
+	"grow-ray": {
 		stateName: PlayerStateName.Throw,
-		throwStateName: ThrowStateName.Ray,
+		throwStateName: ThrowStateName.GrowRay,
+		cooldown: 2,
+	},
+	"shrink-ray": {
+		stateName: PlayerStateName.Throw,
+		throwStateName: ThrowStateName.ShrinkRay,
 		cooldown: 2,
 	},
 	bow: {

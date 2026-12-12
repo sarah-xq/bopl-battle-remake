@@ -3,6 +3,7 @@ import { ThrowStateName } from "@src/enums.js";
 import PlayerBowState from "./PlayerBowState.js";
 import PlayerGrenadeState from "./PlayerGrenadeState.js";
 import PlayerRayState from "./PlayerRayState.js";
+import { BeamMode } from "@src/entities/projectiles/Beam.js";
 import PlayerState from "./PlayerState.js";
 import ThrowState from "./ThrowState.js";
 import { matter } from "@src/services/physics.js";
@@ -30,7 +31,14 @@ export default class PlayerThrowState extends PlayerState {
 			ThrowStateName.Grenade,
 			new PlayerGrenadeState(game, player),
 		);
-		this.throwStates.add(ThrowStateName.Ray, new PlayerRayState(game, player));
+		this.throwStates.add(
+			ThrowStateName.GrowRay,
+			new PlayerRayState(game, player, BeamMode.Grow),
+		);
+		this.throwStates.add(
+			ThrowStateName.ShrinkRay,
+			new PlayerRayState(game, player, BeamMode.Shrink),
+		);
 		this.throwStates.add(ThrowStateName.Bow, new PlayerBowState(game, player));
 	}
 

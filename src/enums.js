@@ -29,14 +29,16 @@ export const PlayerStateName = {
 /** Throw powers, run inside PlayerThrowState. */
 export const ThrowStateName = {
 	Grenade: "grenade",
-	Ray: "ray",
+	GrowRay: "grow-ray",
+	ShrinkRay: "shrink-ray",
 	Bow: "bow",
 };
 
 /** @type {AbilityTypes} */
 export const AbilityType = {
 	Grenade: "grenade",
-	Ray: "ray",
+	GrowRay: "grow-ray",
+	ShrinkRay: "shrink-ray",
 	Bow: "bow",
 	DeathLaser: "death-laser",
 	Rock: "rock",
@@ -110,6 +112,7 @@ export const ImageName = {
 	Grenade: "grenade",
 	Explosion: "explosion",
 	Ray: "ray",
+	RayBeam: "ray-beam",
 	Eat: "eat",
 	Bow: "bow",
 	LaserAir: "laser-air",
@@ -134,6 +137,7 @@ export const SoundName = {
 	Accept: "accept-1",
 	AcceptReverse: "accept-reverse-1",
 	Bonus2: "bonus-2-1",
+	Bite: "bite-1",
 	BowShot: "bow-shot-1",
 	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
@@ -146,6 +150,7 @@ export const SoundName = {
 	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
+	RayShot: "ray-shot-1",
 };
 
 /**

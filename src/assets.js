@@ -212,6 +212,12 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
+		name: ImageName.RayBeam,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/XGunRaycastFlare.png",
+		width: 532,
+		height: 95,
+	},
+	{
 		name: ImageName.Eat,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bite.png",
 		width: 512,
