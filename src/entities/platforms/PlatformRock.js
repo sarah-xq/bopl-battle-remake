@@ -18,7 +18,11 @@ export default class PlatformRock extends CirclePlatform {
 
 	/** @param {GameServices} game @param {Point} position */
 	constructor(game, position) {
-		super(game, { ...position, shape: PlatformShape.Circle, radius: ROCK_RADIUS });
+		super(game, {
+			...position,
+			shape: PlatformShape.Circle,
+			radius: ROCK_RADIUS,
+		});
 		this.solidMask = this.body.collisionFilter.mask;
 		this.body.collisionFilter.mask = 0;
 	}
@@ -32,7 +36,10 @@ export default class PlatformRock extends CirclePlatform {
 	launch(aim) {
 		Body.setStatic(this.body, false);
 		this.body.collisionFilter.mask = this.solidMask;
-		Body.setVelocity(this.body, Vector.mult(Vector.normalise(aim), LAUNCH_SPEED));
+		Body.setVelocity(
+			this.body,
+			Vector.mult(Vector.normalise(aim), LAUNCH_SPEED),
+		);
 	}
 
 	// The static held body has zero gravity. The launched body uses world gravity.

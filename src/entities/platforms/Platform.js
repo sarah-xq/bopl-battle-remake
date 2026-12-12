@@ -88,7 +88,10 @@ export default class Platform extends GameObject {
 		super.removeBody();
 	}
 
-	/** Resizes the body around its centre while preserving rotation locks. */
+	/**
+	 * Resizes the body around its centre while preserving rotation locks.
+	 * @param {number} scale Size relative to the original platform.
+	 */
 	resizeTo(scale) {
 		const ratio = scale / this.scale;
 		const rotationLocked = this.body.inertia === Infinity;
@@ -178,7 +181,7 @@ export default class Platform extends GameObject {
 
 	/** @param {CanvasRenderingContext2D} context */
 	render(context) {
-		const { body, sprite: sprite } = this;
+		const { body, sprite } = this;
 		if (!sprite?.image.naturalWidth) {
 			super.render(context);
 			this.renderPaint(context);
@@ -236,11 +239,7 @@ export default class Platform extends GameObject {
 		context.translate(position.x, position.y);
 		context.rotate(angle);
 		context.scale(this.scale, this.scale);
-		context.drawImage(
-			this.paintCanvas,
-			-this.paintReach.x,
-			-this.paintReach.y,
-		);
+		context.drawImage(this.paintCanvas, -this.paintReach.x, -this.paintReach.y);
 		context.restore();
 	}
 }

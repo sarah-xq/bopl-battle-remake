@@ -23,9 +23,10 @@ const MIN_PLATFORM_SIZE = 0.25;
  *
  * Owner: Jimmy Rashed (Rock Throw).
  * @see src/entities/platforms/PlatformRock.js
+ * @extends {PlayerState<RockThrowProps>}
  */
 export default class PlayerRockThrowState extends PlayerState {
-	/** @param {{ sourcePlatform: Platform, mouseButton: number }} props */
+	/** @param {RockThrowProps} props */
 	enter(props) {
 		super.enter(props);
 		const { player } = this;
@@ -33,9 +34,10 @@ export default class PlayerRockThrowState extends PlayerState {
 		this.mouseButton = props.mouseButton ?? Input.MOUSE.LEFT;
 		this.releaseQueued = false;
 		this.aim = { x: player.facingRight ? 1 : -1, y: 0 };
-		this.up = player.isOnGround && player.surfaceNormal
-			? { ...player.surfaceNormal }
-			: { x: 0, y: -1 };
+		this.up =
+			player.isOnGround && player.surfaceNormal
+				? { ...player.surfaceNormal }
+				: { x: 0, y: -1 };
 		this.carvePoint = {
 			x: position.x - this.up.x * circleRadius,
 			y: position.y - this.up.y * circleRadius,
@@ -48,7 +50,11 @@ export default class PlayerRockThrowState extends PlayerState {
 
 		this.heldRock = new PlatformRock(this.game, this.carvePoint);
 		player.arena.platforms.push(this.heldRock);
-		this.animation = new Animation(FRAMES.slice(0, HOLD_FRAME + 1), FRAME_INTERVAL, 1);
+		this.animation = new Animation(
+			FRAMES.slice(0, HOLD_FRAME + 1),
+			FRAME_INTERVAL,
+			1,
+		);
 		player.loadSheet(SHEET);
 		player.currentFrame = 0;
 		this.movementLock = true;
@@ -64,7 +70,10 @@ export default class PlayerRockThrowState extends PlayerState {
 		}
 
 		for (const player of this.player.arena.players) {
-			if (player.boundPlatform === platform && !player.touchesPlatform(platform)) {
+			if (
+				player.boundPlatform === platform &&
+				!player.touchesPlatform(platform)
+			) {
 				player.boundPlatform = null;
 				player.isOnGround = false;
 				player.gravityDirection = null;
@@ -74,17 +83,22 @@ export default class PlayerRockThrowState extends PlayerState {
 		}
 	}
 
+	/** @param {number} dt Seconds since the previous update. */
 	update(dt) {
 		this.clearAbilityPresses();
 		const { input } = this.game;
-		if (this.heldRock && (
-			input.isMouseButtonReleased(this.mouseButton) ||
-			!input.isMouseButtonHeld(this.mouseButton)
-		)) {
+		if (
+			this.heldRock &&
+			(input.isMouseButtonReleased(this.mouseButton) ||
+				!input.isMouseButtonHeld(this.mouseButton))
+		) {
 			this.releaseQueued = true;
 		}
 
-		if (this.player.boundPlatform && !this.player.touchesPlatform(this.player.boundPlatform)) {
+		if (
+			this.player.boundPlatform &&
+			!this.player.touchesPlatform(this.player.boundPlatform)
+		) {
 			this.player.isOnGround = false;
 			this.player.boundPlatform = null;
 			this.player.gravityDirection = null;
@@ -95,23 +109,30 @@ export default class PlayerRockThrowState extends PlayerState {
 		if (!this.heldRock) {
 			if (this.animation.isDone()) {
 				const { player } = this;
-				const nextState = player.isOnGround && player.boundPlatform
-					? PlayerStateName.Idle
-					: PlayerStateName.Fall;
+				const nextState =
+					player.isOnGround && player.boundPlatform
+						? PlayerStateName.Idle
+						: PlayerStateName.Fall;
 				player.changeState(nextState);
 			}
 			return;
 		}
 
 		const { position, circleRadius } = this.player.body;
-		const reach = circleRadius + this.heldRock.body.circleRadius + HAND_CLEARANCE;
+		const reach =
+			circleRadius + this.heldRock.body.circleRadius + HAND_CLEARANCE;
 		const liftFrame = Math.max(LIFT_START_FRAME, this.player.currentFrame);
 		const progress = Math.min(
-			1, (liftFrame - LIFT_START_FRAME) / (OVERHEAD_FRAME - LIFT_START_FRAME),
+			1,
+			(liftFrame - LIFT_START_FRAME) / (OVERHEAD_FRAME - LIFT_START_FRAME),
 		);
 		const rockPosition = {
-			x: this.carvePoint.x + (position.x + this.up.x * reach - this.carvePoint.x) * progress,
-			y: this.carvePoint.y + (position.y + this.up.y * reach - this.carvePoint.y) * progress,
+			x:
+				this.carvePoint.x +
+				(position.x + this.up.x * reach - this.carvePoint.x) * progress,
+			y:
+				this.carvePoint.y +
+				(position.y + this.up.y * reach - this.carvePoint.y) * progress,
 		};
 		this.heldRock.holdAt(rockPosition);
 
@@ -133,7 +154,9 @@ export default class PlayerRockThrowState extends PlayerState {
 				this.heldRock.launch(this.aim);
 				this.heldRock = null;
 				this.animation = new Animation(
-					FRAMES.slice(HOLD_FRAME + 1, THROW_END_FRAME + 1), FRAME_INTERVAL, 1,
+					FRAMES.slice(HOLD_FRAME + 1, THROW_END_FRAME + 1),
+					FRAME_INTERVAL,
+					1,
 				);
 				this.player.currentFrame = this.animation.getCurrentFrame();
 			}

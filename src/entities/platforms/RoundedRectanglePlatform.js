@@ -1,7 +1,7 @@
 import { getPlatformSize, platformSprites } from "@src/config/platforms.js";
+import Rectangle from "@src/objects/Rectangle.js";
 import { matter } from "@src/services/physics.js";
 import Platform from "./Platform.js";
-import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies } = matter;
 
@@ -68,7 +68,10 @@ export default class RoundedRectanglePlatform extends Platform {
 	get innerRectangle() {
 		const { x, y } = this.body.position;
 		return Rectangle.fromCenter(
-			x, y, this.innerWidth * this.scale, this.innerHeight * this.scale,
+			x,
+			y,
+			this.innerWidth * this.scale,
+			this.innerHeight * this.scale,
 		);
 	}
 

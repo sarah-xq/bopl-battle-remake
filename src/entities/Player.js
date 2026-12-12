@@ -400,18 +400,25 @@ export default class Player extends GameObject {
 		);
 
 		return (
-			this.arena?.platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
-			null
+			this.arena?.platforms.find((platform) =>
+				this.touchesPlatform(platform, probe),
+			) ?? null
 		);
 	}
 
-	/** Finds the platform at the player's feet for Rock Throw. */
+	/**
+	 * Finds the platform at the player's feet for Rock Throw.
+	 * @returns {Platform | null}
+	 */
 	findRockThrowSource() {
 		const platforms = this.arena?.platforms ?? [];
 		const { boundPlatform, body } = this;
 		const radius = body.circleRadius ?? 0;
-		if (this.isOnGround && platforms.includes(boundPlatform) &&
-			this.touchesPlatform(boundPlatform)) {
+		if (
+			this.isOnGround &&
+			platforms.includes(boundPlatform) &&
+			this.touchesPlatform(boundPlatform)
+		) {
 			return boundPlatform;
 		}
 
@@ -420,18 +427,31 @@ export default class Player extends GameObject {
 			body.position.y + radius,
 			CONTACT_TOLERANCE,
 		);
-		return platforms.find((platform) => this.touchesPlatform(platform, probe)) ?? null;
+		return (
+			platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
+			null
+		);
 	}
 
-	/** Checks one platform without depending on the order of arena contacts. */
-	touchesPlatform(platform, probe = Bodies.circle(
-		this.body.position.x,
-		this.body.position.y,
-		(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
-	)) {
-		return !platform.shouldCleanUp &&
+	/**
+	 * Checks one platform without depending on the order of arena contacts.
+	 * @param {Platform} platform
+	 * @param {MatterBody} [probe]
+	 * @returns {boolean}
+	 */
+	touchesPlatform(
+		platform,
+		probe = Bodies.circle(
+			this.body.position.x,
+			this.body.position.y,
+			(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
+		),
+	) {
+		return (
+			!platform.shouldCleanUp &&
 			platform.body.collisionFilter.mask !== 0 &&
-			Query.collides(probe, [platform.body]).length > 0;
+			Query.collides(probe, [platform.body]).length > 0
+		);
 	}
 	
 }

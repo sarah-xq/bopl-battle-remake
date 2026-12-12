@@ -49,7 +49,7 @@ export default class Ability {
 	/**
 	 * Starts the cooldown and switches the owner into the ability's state.
 	 *
-	 * @param {Record<string, unknown>} [props] Extra transition data, like the mouse button that fired it.
+	 * @param {{ mouseButton?: number }} [props] The mouse button that fired it.
 	 * @returns {boolean} Whether the ability was used.
 	 */
 	activate(props = {}) {
@@ -62,7 +62,9 @@ export default class Ability {
 			if (!sourcePlatform) {
 				return false;
 			}
-			props = { ...props, sourcePlatform };
+			/** @type {RockThrowProps} */
+			const rockThrowProps = { ...props, sourcePlatform };
+			props = rockThrowProps;
 		}
 
 		this.cooldownRemaining = this.definition.cooldown;
