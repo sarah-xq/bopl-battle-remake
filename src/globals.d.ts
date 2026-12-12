@@ -46,6 +46,10 @@ declare global {
 		angularSpeed: number;
 		mass: number;
 		inertia: number;
+		density: number;
+		restitution: number;
+		friction: number;
+		frictionAir: number;
 		isStatic: boolean;
 		isSensor: boolean;
 		bounds: { min: Point; max: Point };

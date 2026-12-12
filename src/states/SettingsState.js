@@ -354,7 +354,6 @@ export default class SettingsState extends State {
 		});
 
 		this.renderSave(context, this.buttonOffset(ROWS.length));
-
 	}
 
 	/**

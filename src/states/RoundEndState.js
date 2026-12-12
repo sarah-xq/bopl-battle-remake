@@ -206,7 +206,9 @@ export default class RoundEndState extends State {
 		} else {
 			sprites.winner.render(
 				context,
-				WINNER_CENTRE_X - (WINNER_FRAME.width * WINNER_SCALE) / 2 + slide.winner,
+				WINNER_CENTRE_X -
+					(WINNER_FRAME.width * WINNER_SCALE) / 2 +
+					slide.winner,
 				WINNER_BOTTOM - WINNER_FRAME.height * WINNER_SCALE,
 				WINNER_SCALE,
 			);
@@ -242,7 +244,9 @@ export default class RoundEndState extends State {
 
 			sprite?.render(
 				context,
-				DRAW_CENTRES_X[index] - (frame.width * DRAW_SCALE) / 2 + this.slide.winner,
+				DRAW_CENTRES_X[index] -
+					(frame.width * DRAW_SCALE) / 2 +
+					this.slide.winner,
 				DRAW_BOTTOM - frame.height * DRAW_SCALE,
 				DRAW_SCALE,
 			);

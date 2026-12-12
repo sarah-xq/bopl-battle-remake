@@ -26,11 +26,21 @@ const MIN_PLATFORM_SIZE = 0.25;
  * @extends {PlayerState<RockThrowProps>}
  */
 export default class PlayerRockThrowState extends PlayerState {
+	mouseButton = Input.MOUSE.LEFT;
+	aim = { x: 1, y: 0 };
+	up = { x: 0, y: -1 };
+	carvePoint = { x: 0, y: 0 };
+
 	/** @param {RockThrowProps} props */
 	enter(props) {
 		super.enter(props);
 		const { player } = this;
+		const { arena } = player;
+		if (!arena) {
+			throw new Error("Rock Throw requires a player in an arena.");
+		}
 		const { position, circleRadius } = player.body;
+		const radius = circleRadius ?? 0;
 		this.mouseButton = props.mouseButton ?? Input.MOUSE.LEFT;
 		this.releaseQueued = false;
 		this.aim = { x: player.facingRight ? 1 : -1, y: 0 };
@@ -39,8 +49,8 @@ export default class PlayerRockThrowState extends PlayerState {
 				? { ...player.surfaceNormal }
 				: { x: 0, y: -1 };
 		this.carvePoint = {
-			x: position.x - this.up.x * circleRadius,
-			y: position.y - this.up.y * circleRadius,
+			x: position.x - this.up.x * radius,
+			y: position.y - this.up.y * radius,
 		};
 		this.carvePlatform(props.sourcePlatform);
 		if (player.boundPlatform === props.sourcePlatform) {
@@ -49,7 +59,7 @@ export default class PlayerRockThrowState extends PlayerState {
 		}
 
 		this.heldRock = new PlatformRock(this.game, this.carvePoint);
-		player.arena.platforms.push(this.heldRock);
+		arena.platforms.push(this.heldRock);
 		this.animation = new Animation(
 			FRAMES.slice(0, HOLD_FRAME + 1),
 			FRAME_INTERVAL,
@@ -69,7 +79,7 @@ export default class PlayerRockThrowState extends PlayerState {
 			platform.resizeTo(nextScale);
 		}
 
-		for (const player of this.player.arena.players) {
+		for (const player of this.player.arena?.players ?? []) {
 			if (
 				player.boundPlatform === platform &&
 				!player.touchesPlatform(platform)
@@ -85,6 +95,10 @@ export default class PlayerRockThrowState extends PlayerState {
 
 	/** @param {number} dt Seconds since the previous update. */
 	update(dt) {
+		const { animation } = this;
+		if (!animation) {
+			return;
+		}
 		this.clearAbilityPresses();
 		const { input } = this.game;
 		if (
@@ -104,10 +118,10 @@ export default class PlayerRockThrowState extends PlayerState {
 			this.player.gravityDirection = null;
 		}
 
-		this.animation.update(dt);
-		this.player.currentFrame = this.animation.getCurrentFrame();
+		animation.update(dt);
+		this.player.currentFrame = animation.getCurrentFrame();
 		if (!this.heldRock) {
-			if (this.animation.isDone()) {
+			if (animation.isDone()) {
 				const { player } = this;
 				const nextState =
 					player.isOnGround && player.boundPlatform
@@ -120,7 +134,9 @@ export default class PlayerRockThrowState extends PlayerState {
 
 		const { position, circleRadius } = this.player.body;
 		const reach =
-			circleRadius + this.heldRock.body.circleRadius + HAND_CLEARANCE;
+			(circleRadius ?? 0) +
+			(this.heldRock.body.circleRadius ?? 0) +
+			HAND_CLEARANCE;
 		const liftFrame = Math.max(LIFT_START_FRAME, this.player.currentFrame);
 		const progress = Math.min(
 			1,
@@ -145,7 +161,7 @@ export default class PlayerRockThrowState extends PlayerState {
 		}
 
 		if (this.player.currentFrame === HOLD_FRAME) {
-			this.animation.pause();
+			animation.pause();
 			if (this.releaseQueued) {
 				const aimAlongSurface = this.aim.y * this.up.x - this.aim.x * this.up.y;
 				if (aimAlongSurface !== 0) {
