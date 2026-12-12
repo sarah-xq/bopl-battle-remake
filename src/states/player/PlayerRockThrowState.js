@@ -2,6 +2,7 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
+import { PlayerStateName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
 
@@ -75,7 +76,11 @@ export default class PlayerRockThrowState extends PlayerState {
 
 	update(dt) {
 		this.clearAbilityPresses();
-		if (!this.game.input.isMouseButtonHeld(this.mouseButton)) {
+		const { input } = this.game;
+		if (this.heldRock && (
+			input.isMouseButtonReleased(this.mouseButton) ||
+			!input.isMouseButtonHeld(this.mouseButton)
+		)) {
 			this.releaseQueued = true;
 		}
 
@@ -89,7 +94,11 @@ export default class PlayerRockThrowState extends PlayerState {
 		this.player.currentFrame = this.animation.getCurrentFrame();
 		if (!this.heldRock) {
 			if (this.animation.isDone()) {
-				this.returnToLocomotion();
+				const { player } = this;
+				const nextState = player.isOnGround && player.boundPlatform
+					? PlayerStateName.Idle
+					: PlayerStateName.Fall;
+				player.changeState(nextState);
 			}
 			return;
 		}
@@ -134,6 +143,8 @@ export default class PlayerRockThrowState extends PlayerState {
 	exit() {
 		this.heldRock?.removeBody();
 		this.heldRock = null;
+		this.animation = undefined;
+		this.releaseQueued = false;
 		this.movementLock = false;
 		this.player.gravityDirection = null;
 		super.exit();
