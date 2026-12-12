@@ -1,6 +1,7 @@
 import Sprite from "@lib/Sprite.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
+import PlatformRock from "@src/entities/platforms/PlatformRock.js";
 import { EventName, ImageName, InputDevice } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
@@ -109,6 +110,13 @@ export default class Arena {
 
 		this.players = [];
 		this.projectiles = [];
+		this.platforms = this.platforms.filter((platform) => {
+			if (platform instanceof PlatformRock) {
+				platform.removeBody();
+				return false;
+			}
+			return true;
+		});
 	}
 
 	/**
