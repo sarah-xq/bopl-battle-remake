@@ -1,3 +1,5 @@
+import { AbilityType } from "@src/enums.js";
+
 /**
  * One of the abilities a player picked. It owns its cooldown, and activating
  * it switches its owner into the ability's state.
@@ -53,6 +55,14 @@ export default class Ability {
 	activate(props = {}) {
 		if (!this.canUse()) {
 			return false;
+		}
+
+		if (this.type === AbilityType.RockThrow) {
+			const sourcePlatform = this.owner.findRockThrowSource();
+			if (!sourcePlatform) {
+				return false;
+			}
+			props = { ...props, sourcePlatform };
 		}
 
 		this.cooldownRemaining = this.definition.cooldown;

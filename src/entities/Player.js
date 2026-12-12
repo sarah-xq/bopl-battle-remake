@@ -403,9 +403,39 @@ export default class Player extends GameObject {
 			this.arena?.platforms.find(
 				(platform) =>
 					!platform.shouldCleanUp &&
+					platform.body.collisionFilter.mask !== 0 &&
 					Query.collides(probe, [platform.body]).length > 0,
 			) ?? null
 		);
+	}
+
+	/** Finds the platform at the player's feet for Rock Throw. */
+	findRockThrowSource() {
+		const platforms = this.arena?.platforms ?? [];
+		const { boundPlatform, body } = this;
+		const radius = body.circleRadius ?? 0;
+		if (this.isOnGround && platforms.includes(boundPlatform) &&
+			this.touchesPlatform(boundPlatform)) {
+			return boundPlatform;
+		}
+
+		const probe = Bodies.circle(
+			body.position.x,
+			body.position.y + radius,
+			CONTACT_TOLERANCE,
+		);
+		return platforms.find((platform) => this.touchesPlatform(platform, probe)) ?? null;
+	}
+
+	/** Checks one platform without depending on the order of arena contacts. */
+	touchesPlatform(platform, probe = Bodies.circle(
+		this.body.position.x,
+		this.body.position.y,
+		(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
+	)) {
+		return !platform.shouldCleanUp &&
+			platform.body.collisionFilter.mask !== 0 &&
+			Query.collides(probe, [platform.body]).length > 0;
 	}
 	
 }
