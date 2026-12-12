@@ -1,4 +1,10 @@
+import { PlatformShape } from "@src/enums.js";
+import { matter } from "@src/services/physics.js";
 import CirclePlatform from "./CirclePlatform.js";
+
+const { Body, Vector } = matter;
+const ROCK_RADIUS = 24;
+const LAUNCH_SPEED = 13;
 
 /**
  * The circular rock carved out of a platform by Rock Throw. Once thrown, it's
@@ -7,4 +13,41 @@ import CirclePlatform from "./CirclePlatform.js";
  * Owner: Jimmy Rashed (Rock Throw).
  * @see src/states/player/PlayerRockThrowState.js
  */
-export default class PlatformRock extends CirclePlatform {}
+export default class PlatformRock extends CirclePlatform {
+	placeholderColour = "#786555";
+
+	/** @param {GameServices} game @param {Point} position */
+	constructor(game, position) {
+		super(game, {
+			...position,
+			shape: PlatformShape.Circle,
+			radius: ROCK_RADIUS,
+		});
+		this.solidMask = this.body.collisionFilter.mask;
+		this.body.collisionFilter.mask = 0;
+	}
+
+	/** @param {Point} position */
+	holdAt(position) {
+		Body.setPosition(this.body, position);
+	}
+
+	/** @param {Point} aim */
+	launch(aim) {
+		Body.setStatic(this.body, false);
+		this.body.collisionFilter.mask = this.solidMask;
+		Body.setVelocity(
+			this.body,
+			Vector.mult(Vector.normalise(aim), LAUNCH_SPEED),
+		);
+	}
+
+	// The static held body has zero gravity. The launched body uses world gravity.
+	cancelGravity() {}
+
+	update() {
+		if (!this.body.isStatic && this.didFallOutOfBounds()) {
+			this.removeBody();
+		}
+	}
+}

@@ -1,7 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { playerSheets } from "@src/config/sprites.js";
-import PlayerGroundedState from "./PlayerGroundedState.js";
 import { PlayerStateName } from "@src/enums.js";
+import PlayerGroundedState from "./PlayerGroundedState.js";
 
 const SHEET = playerSheets.idle;
 
@@ -35,20 +35,17 @@ export default class PlayerIdleState extends PlayerGroundedState {
 		this.player.currentFrame = 0;
 	}
 
-    update(dt) {
-        super.update(dt);
+	/** @param {number} dt Seconds since the previous update. */
+	update(dt) {
+		super.update(dt);
 
-        // A jump or fall may have already taken over this frame.
-        if (this.player.stateMachine.currentState !== this) {
-            return;
-        }
+		// A jump or fall may have already taken over this frame.
+		if (this.player.stateMachine.currentState !== this) {
+			return;
+		}
 
-        if (this.inputDirection !== 0) {
-            this.player.stateMachine.change(PlayerStateName.Walk);
-        }
-    }
-
-
-
-
+		if (this.inputDirection !== 0) {
+			this.player.stateMachine.change(PlayerStateName.Walk);
+		}
+	}
 }

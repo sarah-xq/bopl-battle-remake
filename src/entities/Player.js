@@ -5,8 +5,10 @@ import {
 	ABILITY_ICON_FRAMES,
 	SELECT_COMPONENT_FRAMES,
 } from "@src/config/abilityIcons.js";
+import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
+import Rectangle from "@src/objects/Rectangle.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
@@ -15,12 +17,11 @@ import PlayerIdleState from "@src/states/player/PlayerIdleState.js";
 import PlayerJumpState from "@src/states/player/PlayerJumpState.js";
 import PlayerRockState from "@src/states/player/PlayerRockState.js";
 import PlayerRockThrowState from "@src/states/player/PlayerRockThrowState.js";
+import PlayerState from "@src/states/player/PlayerState.js";
 import PlayerThrowState from "@src/states/player/PlayerThrowState.js";
 import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
-import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
-import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies, Query } = matter;
 
@@ -119,7 +120,7 @@ export default class Player extends GameObject {
 	 */
 	arena;
 
-	 /** @type {Platform | null} */
+	/** @type {Platform | null} */
 	boundPlatform = null;
 
 	/**
@@ -139,9 +140,6 @@ export default class Player extends GameObject {
 	/** @type {Point | null} Where the walking trail last left a blob. Null starts a new trail. */
 	lastTrailPoint = null;
 
-	
-	
-
 	artBodyUnits = PLAYER_BODY_UNITS;
 
 	/**
@@ -153,7 +151,6 @@ export default class Player extends GameObject {
 	get renderScale() {
 		return super.renderScale * (PLAYER_ART_RADIUS / PLAYER_RADIUS);
 	}
-	
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -169,8 +166,6 @@ export default class Player extends GameObject {
 				// Blobs slide and squish rather than roll.
 				inertia: Number.POSITIVE_INFINITY,
 			}),
-			
-			
 		);
 
 		this.slot = slot;
@@ -233,8 +228,6 @@ export default class Player extends GameObject {
 		if (!this.isDead && this.didFallOutOfBounds()) {
 			this.changeState(PlayerStateName.Death);
 		}
-
-		 
 	}
 
 	/**
@@ -296,8 +289,20 @@ export default class Player extends GameObject {
 			const x = centre.x + offset.x;
 			const y = centre.y + offset.y;
 
-			context.drawImage(fill, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
-			context.drawImage(ring, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
+			context.drawImage(
+				fill,
+				x - BADGE_SIZE / 2,
+				y - BADGE_SIZE / 2,
+				BADGE_SIZE,
+				BADGE_SIZE,
+			);
+			context.drawImage(
+				ring,
+				x - BADGE_SIZE / 2,
+				y - BADGE_SIZE / 2,
+				BADGE_SIZE,
+				BADGE_SIZE,
+			);
 			context.drawImage(
 				icons.image,
 				frame.x,
@@ -328,42 +333,48 @@ export default class Player extends GameObject {
 		const strength = Math.hypot(gravity.x, gravity.y);
 		const scale = this.body.mass * gravity.scale;
 
-		this.body.force.x += scale * (this.gravityDirection.x * strength - gravity.x);
-		this.body.force.y += scale * (this.gravityDirection.y * strength - gravity.y);
+		this.body.force.x +=
+			scale * (this.gravityDirection.x * strength - gravity.x);
+		this.body.force.y +=
+			scale * (this.gravityDirection.y * strength - gravity.y);
 	}
 
+	/** @param {CanvasRenderingContext2D} context */
 	renderDebug(context) {
 		super.renderDebug(context);
 
-			const isGrounded = this.stateMachine.currentState instanceof PlayerWalkState || this.stateMachine.currentState instanceof PlayerIdleState;
+		const isGrounded =
+			this.stateMachine.currentState instanceof PlayerWalkState ||
+			this.stateMachine.currentState instanceof PlayerIdleState;
 
-			// The surface normal: from the anchor inside the platform out through the player.
-			if (this.surfaceAnchor && isGrounded) {
-				
-				const p1 = this.surfaceAnchor;
-				const p2 = this.body.position;
+		// The surface normal: from the anchor inside the platform out through the player.
+		if (this.surfaceAnchor && isGrounded) {
+			const p1 = this.surfaceAnchor;
+			const p2 = this.body.position;
 
-				context.strokeStyle = "red";
-				context.lineWidth = 2;
+			context.strokeStyle = "red";
+			context.lineWidth = 2;
 
-				 context.beginPath();      
-                 context.moveTo(p1.x, p1.y);  
-				context.lineTo(p2.x, p2.y); 
-				context.stroke();        
-
-				
-	
-			}
+			context.beginPath();
+			context.moveTo(p1.x, p1.y);
+			context.lineTo(p2.x, p2.y);
+			context.stroke();
 		}
-		
-	
+	}
 
+	/**
+	 * @param {GameObject} other
+	 * @param {MatterPair} pair
+	 */
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
 			this.land(other);
 		}
 
-		this.stateMachine.currentState.onCollide?.(other, pair);
+		const state = this.stateMachine.currentState;
+		if (state instanceof PlayerState) {
+			state.onCollide(other, pair);
+		}
 	}
 
 	/**
@@ -390,22 +401,68 @@ export default class Player extends GameObject {
 	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
 	 */
 	findTouchingPlatform() {
-		const { position, circleRadius = 0 } = this.body;
+		const { position, circleRadius } = this.body;
 		// A slightly bigger circle than the body, so resting exactly on the
 		// surface counts as touching it.
 		const probe = Bodies.circle(
 			position.x,
 			position.y,
-			circleRadius + CONTACT_TOLERANCE,
+			(circleRadius ?? 0) + CONTACT_TOLERANCE,
 		);
 
 		return (
-			this.arena?.platforms.find(
-				(platform) =>
-					!platform.shouldCleanUp &&
-					Query.collides(probe, [platform.body]).length > 0,
+			this.arena?.platforms.find((platform) =>
+				this.touchesPlatform(platform, probe),
 			) ?? null
 		);
 	}
-	
+
+	/**
+	 * Finds the platform at the player's feet for Rock Throw.
+	 * @returns {Platform | null}
+	 */
+	findRockThrowSource() {
+		const platforms = this.arena?.platforms ?? [];
+		const { boundPlatform, body } = this;
+		const radius = body.circleRadius ?? 0;
+		if (
+			this.isOnGround &&
+			boundPlatform &&
+			platforms.includes(boundPlatform) &&
+			this.touchesPlatform(boundPlatform)
+		) {
+			return boundPlatform;
+		}
+
+		const probe = Bodies.circle(
+			body.position.x,
+			body.position.y + radius,
+			CONTACT_TOLERANCE,
+		);
+		return (
+			platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
+			null
+		);
+	}
+
+	/**
+	 * Checks one platform without depending on the order of arena contacts.
+	 * @param {Platform} platform
+	 * @param {MatterBody} [probe]
+	 * @returns {boolean}
+	 */
+	touchesPlatform(
+		platform,
+		probe = Bodies.circle(
+			this.body.position.x,
+			this.body.position.y,
+			(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
+		),
+	) {
+		return (
+			!platform.shouldCleanUp &&
+			platform.body.collisionFilter.mask !== 0 &&
+			Query.collides(probe, [platform.body]).length > 0
+		);
+	}
 }

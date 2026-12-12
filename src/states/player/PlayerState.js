@@ -2,20 +2,24 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
+import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 import {
 	AbilityType,
 	InputDevice,
 	PlayerStateName,
 	ThrowStateName,
 } from "@src/enums.js";
-import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 
-import {PHYSICS_STEP } from "@src/objects/Arena.js";
+import { PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
 // The ability in each slot: slot 0 on left click, slot 1 on middle click, slot 2 on right click.
-const ABILITY_BUTTONS = [Input.MOUSE.LEFT, Input.MOUSE.MIDDLE, Input.MOUSE.RIGHT];
+const ABILITY_BUTTONS = [
+	Input.MOUSE.LEFT,
+	Input.MOUSE.MIDDLE,
+	Input.MOUSE.RIGHT,
+];
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -32,10 +36,6 @@ export default class PlayerState extends State {
 	movementLock = false;
 	/** @type {number | null} */
 	currentAbilityUsed = null;
-	
-	
-
-	
 
 	timer = new Timer();
 
@@ -46,7 +46,6 @@ export default class PlayerState extends State {
 	constructor(game, player) {
 		super(game);
 		this.player = player;
-
 	}
 
 	/**
@@ -83,9 +82,6 @@ export default class PlayerState extends State {
 
 		this.inputDirection = this.getInputDirection();
 
-
-
-		
 		const activeState = this.player.stateMachine.currentState;
 		this.handleHorizontalMovement(dt);
 		if (this.player.stateMachine.currentState !== activeState) {
@@ -93,8 +89,6 @@ export default class PlayerState extends State {
 		}
 		this.handleInput();
 		this.timer.update(dt);
-
-
 	}
 
 	/**
@@ -157,9 +151,7 @@ export default class PlayerState extends State {
 	 * @returns {void}
 	 */
 	handleHorizontalMovement(dt) {
-
 		if (this.movementLock) {
-			
 			return;
 		}
 
@@ -169,16 +161,10 @@ export default class PlayerState extends State {
 			this.player.facingRight = direction > 0;
 
 			Body.setVelocity(this.player.body, {
-			x: direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000),
-			y: this.player.body.velocity.y,
+				x: direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000),
+				y: this.player.body.velocity.y,
 			});
-
-			
-
 		}
-
-	
-			
 	}
 
 	/**
@@ -195,10 +181,7 @@ export default class PlayerState extends State {
 	 * @returns {void}
 	 */
 	returnToLocomotion() {
-		this.player.changeState(PlayerStateName.Fall
-
-
-		);
+		this.player.changeState(PlayerStateName.Fall);
 	}
 
 	/**
@@ -229,6 +212,4 @@ export default class PlayerState extends State {
 
 		return 0;
 	}
-
-	
 }

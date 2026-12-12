@@ -69,7 +69,7 @@ export default class PlayerGrenadeState extends ThrowState {
 	/**
 	 * Picks the ground or air throw and plays its wind-up.
 	 *
-	 * @param {unknown} [props] Transition data.
+	 * @param {Pick<ThrowProps, "mouseButton">} [props] Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {

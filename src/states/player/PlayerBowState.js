@@ -86,7 +86,13 @@ export default class PlayerBowState extends ThrowState {
 
 		this.game.sounds.play(SoundName.BowShot);
 		arena.addProjectile(
-			Arrow.launch(this.game, this.player, body.position, this.aim, this.charge),
+			Arrow.launch(
+				this.game,
+				this.player,
+				body.position,
+				this.aim,
+				this.charge,
+			),
 		);
 		if (!isOnGround) {
 			Body.setVelocity(body, {

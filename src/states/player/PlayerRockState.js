@@ -77,8 +77,8 @@ export default class PlayerRockState extends PlayerState {
 		// players with its edge instead of sinking into them.
 		Body.scale(
 			body,
-			ROCK_RADIUS / body.circleRadius,
-			ROCK_RADIUS / body.circleRadius,
+			ROCK_RADIUS / (body.circleRadius ?? PLAYER_RADIUS),
+			ROCK_RADIUS / (body.circleRadius ?? PLAYER_RADIUS),
 		);
 		player.loadSheet(SHEET);
 		// Draw the ball exactly as wide as its body, so art and collider agree.
@@ -97,7 +97,7 @@ export default class PlayerRockState extends PlayerState {
 		body.friction = 0.05;
 		body.frictionAir = 0.004;
 		// A ball rolls, so let impacts spin it instead of holding the blob's angle.
-		Body.setInertia(body, (body.mass * body.circleRadius ** 2) / 2);
+		Body.setInertia(body, (body.mass * ROCK_RADIUS ** 2) / 2);
 	}
 
 	/**
@@ -111,7 +111,7 @@ export default class PlayerRockState extends PlayerState {
 
 		player.isInvulnerable = false;
 		player.artBodyUnits = this.playerArtBodyUnits;
-		const scale = this.playerRadius / body.circleRadius;
+		const scale = this.playerRadius / (body.circleRadius ?? ROCK_RADIUS);
 		Body.scale(body, scale, scale);
 		Body.setDensity(body, this.bodySettings.density);
 		body.restitution = this.bodySettings.restitution;
@@ -206,7 +206,9 @@ export default class PlayerRockState extends PlayerState {
 		const platforms = new Set(
 			(player.arena?.platforms ?? []).map((platform) => platform.body),
 		);
-		const touching = engine.pairs.list.some((pair) => {
+		/** @type {MatterPair[]} */
+		const pairs = engine.pairs.list;
+		const touching = pairs.some((pair) => {
 			if (!pair.isActive) {
 				return false;
 			}
