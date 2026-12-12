@@ -1,3 +1,4 @@
+import { getPlatformSize, platformSprites } from "@src/config/platforms.js";
 import { matter } from "@src/services/physics.js";
 import Platform from "./Platform.js";
 
@@ -6,7 +7,8 @@ const { Bodies } = matter;
 const DEFAULT_RADIUS = 50;
 
 /**
- * A round platform.
+ * A round platform. With a sprite from config/platforms.js its radius comes
+ * from the art, unless the map gives one.
  */
 export default class CirclePlatform extends Platform {
 	/**
@@ -14,7 +16,10 @@ export default class CirclePlatform extends Platform {
 	 * @param {MapPlatform} definition Where the platform sits, from the map data.
 	 */
 	constructor(game, definition) {
-		const { x, y, radius = DEFAULT_RADIUS, angle = 0 } = definition;
+		const { x, y, angle = 0, image } = definition;
+		const art =
+			image && platformSprites[image] ? getPlatformSize(image) : undefined;
+		const radius = definition.radius ?? (art ? art.width / 2 : DEFAULT_RADIUS);
 
 		super(
 			game,

@@ -14,6 +14,14 @@ export default class Projectile extends GameObject {
 		this.owner = owner;
 	}
 
+	/** Resolves projectile movement after one fixed physics step. */
+	afterPhysicsStep() {}
+
+	/** @returns {boolean} Whether an impact can redirect this projectile. */
+	canBeKnockedBack() {
+		return !this.body.isStatic && !this.shouldCleanUp && !this.isDead;
+	}
+
 	/**
 	 * @param {GameObject} _other The object this projectile touched.
 	 * @param {MatterPair} _pair Matter's details of the collision.

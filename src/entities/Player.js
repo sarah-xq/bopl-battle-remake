@@ -1,6 +1,11 @@
 import StateMachine from "@lib/StateMachine.js";
 import { abilityDefinitions } from "@src/config/abilities.js";
-import { PlayerStateName } from "@src/enums.js";
+
+import {
+	ABILITY_ICON_FRAMES,
+	SELECT_COMPONENT_FRAMES,
+} from "@src/config/abilityIcons.js";
+import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
@@ -18,13 +23,17 @@ import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
 import Rectangle from "@src/objects/Rectangle.js";
 
-const { Bodies } = matter;
+const { Bodies, Query } = matter;
+
+// How close, in pixels, the player's edge must be to a platform to count as
+// standing on it when no new collision says so.
+const CONTACT_TOLERANCE = 2;
 
 // The physics body. Smaller than the art, so the art sinks a little into
 // whatever the player stands on instead of floating on top of it.
 export const PLAYER_RADIUS = 14;
 // How big the art is drawn, as the radius of the body it was sized for.
-const PLAYER_ART_RADIUS = 20;
+export const PLAYER_ART_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
 
 // The states an eat can interrupt with the bite animation.
@@ -36,12 +45,78 @@ const LOCOMOTION_STATES = [
 	PlayerStateName.Eat,
 ];
 
+// The ability icons floating above a player's head, the way Bopl shows them:
+// each icon sits on the circular badge from charSelect_Components.png.
+const ICON_SIZE = 20;
+const BADGE_SIZE = 30;
+const BADGE_FILL = "#20a0e0";
+const BADGE_RING = "#006080";
+
+/**
+ * Where the three badges float, as offsets from the player's centre in pixels:
+ * the middle one highest, the outer two lower and further out, as in Bopl.
+ */
+const BADGE_OFFSETS = [
+	{ x: -37, y: -35 },
+	{ x: 0, y: -67 },
+	{ x: 37, y: -35 },
+];
+
+/** Tinted copies of the badge circles, so each colour is built once. */
+const tintedBadges = new Map();
+
+/**
+ * Fills one of charSelect_Components' silhouettes with a colour.
+ *
+ * @param {CanvasImageSource} image The loaded sheet.
+ * @param {SpriteFrameDefinition} frame The silhouette's frame.
+ * @param {string} colour Fill colour.
+ * @returns {HTMLCanvasElement} The tinted frame.
+ */
+function tintedBadge(image, frame, colour) {
+	const key = `${colour}:${frame.x},${frame.y}`;
+	const cached = tintedBadges.get(key);
+
+	if (cached) {
+		return cached;
+	}
+
+	const canvas = document.createElement("canvas");
+	canvas.width = frame.width;
+	canvas.height = frame.height;
+	const context = canvas.getContext("2d");
+
+	if (context) {
+		context.drawImage(
+			image,
+			frame.x,
+			frame.y,
+			frame.width,
+			frame.height,
+			0,
+			0,
+			frame.width,
+			frame.height,
+		);
+		context.globalCompositeOperation = "source-in";
+		context.fillStyle = colour;
+		context.fillRect(0, 0, frame.width, frame.height);
+	}
+
+	tintedBadges.set(key, canvas);
+
+	return canvas;
+}
+
 /**
  * One blob in the arena. Its state machine decides what it's doing, and it
  * carries the abilities its player picked in AbilitySelectState.
  */
 export default class Player extends GameObject {
 	isOnGround = false;
+
+	/** Set while a state makes this player immune to damage. */
+	isInvulnerable = false;
 
 	/**
 	 * The arena this player is in, so its abilities can add projectiles.
@@ -67,6 +142,9 @@ export default class Player extends GameObject {
 
 	/** @type {Point | null} The point the surface normal is measured from. */
 	surfaceAnchor = null;
+
+	/** @type {Point | null} Where the walking trail last left a blob. Null starts a new trail. */
+	lastTrailPoint = null;
 
 	
 	
@@ -194,6 +272,73 @@ export default class Player extends GameObject {
 	 */
 	render(context) {
 		this.stateMachine.render(context);
+		this.renderAbilityIcons(context);
+	}
+
+	/**
+	 * Draws the player's three abilities in a small arc above their head, as
+	 * Bopl does. A rock has no hands to use them with, so they go away while
+	 * transformed.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderAbilityIcons(context) {
+		const icons = this.game.images.get(ImageName.AbilityIcons);
+		const components = this.game.images.get(ImageName.SelectComponents);
+
+		if (
+			!icons?.image.naturalWidth ||
+			!components?.image.naturalWidth ||
+			this.isDead
+		) {
+			return;
+		}
+
+		if (this.stateMachine.currentState instanceof PlayerRockState) {
+			return;
+		}
+
+		const fill = tintedBadge(
+			components.image,
+			SELECT_COMPONENT_FRAMES.circleFill,
+			BADGE_FILL,
+		);
+		const ring = tintedBadge(
+			components.image,
+			SELECT_COMPONENT_FRAMES.circleRing,
+			BADGE_RING,
+		);
+		const centre = this.body.position;
+
+		this.abilities.forEach((ability, index) => {
+			const frame = ABILITY_ICON_FRAMES[ability.type];
+
+			if (!frame) {
+				return;
+			}
+
+			const scale = Math.min(ICON_SIZE / frame.width, ICON_SIZE / frame.height);
+			const width = frame.width * scale;
+			const height = frame.height * scale;
+			const offset = BADGE_OFFSETS[index] ?? { x: 0, y: 0 };
+			const x = centre.x + offset.x;
+			const y = centre.y + offset.y;
+
+			context.drawImage(fill, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
+			context.drawImage(ring, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
+			context.drawImage(
+				icons.image,
+				frame.x,
+				frame.y,
+				frame.width,
+				frame.height,
+				x - width / 2,
+				y - height / 2,
+				width,
+				height,
+			);
+		});
 	}
 
 	/**
@@ -244,9 +389,52 @@ export default class Player extends GameObject {
 
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
-			this.isOnGround = true;			
-			this.boundPlatform = other;
+			this.land(other);
 		}
+
+		this.stateMachine.currentState.onCollide?.(other, pair);
+	}
+
+	/**
+	 * Puts the player on a platform. Plays the landing sound only if the
+	 * player was in the air: touching another platform while grounded isn't
+	 * a landing.
+	 *
+	 * @param {Platform} platform The platform the player is now on.
+	 * @returns {void}
+	 */
+	land(platform) {
+		if (!this.isOnGround) {
+			this.game.sounds.play(SoundName.Land);
+		}
+		this.isOnGround = true;
+		this.boundPlatform = platform;
+	}
+
+	/**
+	 * Which platform the player is touching right now, if any. Matter only
+	 * reports a collision when it starts, so a player already resting on a
+	 * platform when it began falling would otherwise never land.
+	 *
+	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
+	 */
+	findTouchingPlatform() {
+		const { position, circleRadius = 0 } = this.body;
+		// A slightly bigger circle than the body, so resting exactly on the
+		// surface counts as touching it.
+		const probe = Bodies.circle(
+			position.x,
+			position.y,
+			circleRadius + CONTACT_TOLERANCE,
+		);
+
+		return (
+			this.arena?.platforms.find(
+				(platform) =>
+					!platform.shouldCleanUp &&
+					Query.collides(probe, [platform.body]).length > 0,
+			) ?? null
+		);
 	}
 	
 }

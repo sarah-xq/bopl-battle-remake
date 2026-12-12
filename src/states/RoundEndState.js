@@ -1,24 +1,80 @@
+import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
+import Sprite from "@lib/Sprite.js";
 import State from "@lib/State.js";
+import Timer from "@lib/Timer.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { StateName } from "@src/enums.js";
+import { ImageName, StateName } from "@src/enums.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
+// Where each piece of art sits in its image, in pixels from the top-left,
+// from Bopl's sprite data (which counts up from the bottom, so the y values
+// are flipped here).
+const TRIANGLE_FRAME = { x: 0, y: 87, width: 3990, height: 1323 };
+const WINNER_FRAME = { x: 57, y: 17, width: 2892, height: 2020 };
+const DRAW_FRAMES = [
+	{ x: 0, y: 88, width: 1320, height: 1472 },
+	{ x: 1235, y: 1528, width: 813, height: 1299 },
+	{ x: 4, y: 1580, width: 1228, height: 1169 },
+	{ x: 110, y: 2811, width: 1102, height: 1030 },
+];
+const BANNER_FRAME = { x: 778, y: 542, width: 1200, height: 469 };
+
+// The blue triangle spans a little more than the screen, its base on the
+// bottom edge, so its point sits right of centre.
+const TRIANGLE_SCALE = 1400 / TRIANGLE_FRAME.width;
+const TRIANGLE_X = -60;
+// The winner leans over the triangle's point, its bottom just off screen.
+const WINNER_SCALE = 0.21;
+const WINNER_CENTRE_X = 790;
+const WINNER_BOTTOM = CANVAS_HEIGHT + 30;
+// The sad bopls of a draw stand in a row across the triangle.
+const DRAW_SCALE = 0.17;
+const DRAW_CENTRES_X = [420, 640, 860, 1080];
+const DRAW_BOTTOM = CANVAS_HEIGHT + 10;
+// The score pills stack down the top left.
+const BANNER_SCALE = 0.2;
+const BANNER_X = 50;
+const BANNER_Y = 190;
+const BANNER_GAP = 14;
+
+// How the screen slides in from the right: each piece starts a screen to
+// the right and eases into place, one after another.
+const SLIDE_DURATION = 0.55;
+const SLIDE_STAGGER = 0.12;
+const DIM_ALPHA = 0.3;
+
 /**
- * Shows who won the round and the match leaderboard over the arena, then
- * moves on to the next round or back to the main menu.
+ * Shows who won the round over the arena, the way Bopl does: the blue
+ * triangle slides in from the right carrying the winner, or the sad bopls of
+ * a draw, followed by the title and everyone's score. Then it moves on to the
+ * next round or back to the main menu.
  *
  * @extends {State<RoundEndProps>}
  */
 export default class RoundEndState extends State {
 	/** @type {Arena | undefined} */
 	arena;
+
 	/**
 	 * Round wins including this round.
 	 *
 	 * @type {readonly number[]}
 	 */
 	scores = [];
+
+	timer = new Timer();
+
+	/**
+	 * How far right of its place each piece still is, in pixels. Tweened to 0.
+	 */
+	slide = { triangle: 0, winner: 0, title: 0, scores: 0 };
+
+	/** How dark the arena behind is, from 0 to DIM_ALPHA. */
+	dim = { alpha: 0 };
+
+	/** @type {Record<string, Sprite> | undefined} */
+	sprites;
 
 	/**
 	 * @param {RoundEndProps} props The round that just ended.
@@ -30,6 +86,59 @@ export default class RoundEndState extends State {
 		this.scores = props.scores.map((score, index) =>
 			props.winners.includes(index) ? score + 1 : score,
 		);
+		this.sprites ??= this.loadSprites();
+		this.slideIn();
+	}
+
+	/**
+	 * Cuts the screen's art out of its images.
+	 *
+	 * @returns {Record<string, Sprite>} The triangle, winner, banner and each draw bopl.
+	 */
+	loadSprites() {
+		const { images } = this.game;
+		/**
+		 * @param {string} name An ImageName.
+		 * @param {{ x: number, y: number, width: number, height: number }} frame Where the art is.
+		 * @returns {Sprite}
+		 */
+		const cut = (name, { x, y, width, height }) =>
+			new Sprite(images.get(name), x, y, width, height);
+
+		return {
+			triangle: cut(ImageName.WinnerTriangle, TRIANGLE_FRAME),
+			winner: cut(ImageName.WinnerBopl, WINNER_FRAME),
+			banner: cut(ImageName.ScoreBanner, BANNER_FRAME),
+			...Object.fromEntries(
+				DRAW_FRAMES.map((frame, index) => [
+					`draw${index}`,
+					cut(ImageName.DrawBopls, frame),
+				]),
+			),
+		};
+	}
+
+	/**
+	 * Puts every piece a screen to the right, then eases each into place in
+	 * turn, and dims the arena behind.
+	 *
+	 * @returns {void}
+	 */
+	slideIn() {
+		this.timer.cancelAll();
+		this.dim.alpha = 0;
+		this.timer.tween(this.dim, { alpha: DIM_ALPHA }, SLIDE_DURATION);
+
+		/** @type {(keyof RoundEndState["slide"])[]} */
+		const order = ["triangle", "winner", "title", "scores"];
+		order.forEach((piece, index) => {
+			this.slide[piece] = CANVAS_WIDTH;
+			this.timer.after(index * SLIDE_STAGGER, () => {
+				this.timer.tween(this.slide, { [piece]: 0 }, SLIDE_DURATION, {
+					easing: Easing.easeOutQuad,
+				});
+			});
+		});
 	}
 
 	/**
@@ -38,16 +147,19 @@ export default class RoundEndState extends State {
 	 * @returns {void}
 	 */
 	exit() {
+		this.timer.cancelAll();
 		this.arena?.destroy();
 		this.arena = undefined;
 		super.exit();
 	}
 
 	/**
-	 * @param {number} _dt Elapsed seconds.
+	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
 	 */
-	update(_dt) {
+	update(dt) {
+		this.timer.update(dt);
+
 		const { input, stateMachine } = this.game;
 		const { players, mapIndex } = this.activeProps;
 
@@ -71,36 +183,108 @@ export default class RoundEndState extends State {
 	 * @returns {void}
 	 */
 	render(context) {
-		if (!this.props) {
+		if (!this.props || !this.sprites) {
 			return;
 		}
 
-		const { arena, players, winners } = this.props;
-		const title =
-			winners.length === 0 ? "Draw!" : `Player ${winners[0] + 1} wins!`;
+		const { arena, winners } = this.props;
+		const { sprites, slide } = this;
 
 		arena.render(context);
-		renderOutlinedText(context, title, CANVAS_WIDTH / 2, 160, {
+		context.fillStyle = `rgba(0, 0, 0, ${this.dim.alpha})`;
+		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+		sprites.triangle.render(
+			context,
+			TRIANGLE_X + slide.triangle,
+			CANVAS_HEIGHT - TRIANGLE_FRAME.height * TRIANGLE_SCALE,
+			TRIANGLE_SCALE,
+		);
+
+		if (winners.length === 0) {
+			this.renderDrawBopls(context);
+		} else {
+			sprites.winner.render(
+				context,
+				WINNER_CENTRE_X - (WINNER_FRAME.width * WINNER_SCALE) / 2 + slide.winner,
+				WINNER_BOTTOM - WINNER_FRAME.height * WINNER_SCALE,
+				WINNER_SCALE,
+			);
+		}
+
+		const title =
+			winners.length === 0 ? "Draw!" : `Player ${winners[0] + 1} wins!`;
+		renderOutlinedText(context, title, CANVAS_WIDTH / 2 + slide.title, 110, {
 			size: 80,
 			lineWidth: 8,
 		});
 
-		players.forEach(({ index }) => {
-			renderOutlinedText(
-				context,
-				`Player ${index + 1}: ${this.scores[index]}`,
-				CANVAS_WIDTH / 2,
-				280 + index * 50,
-				{ size: 32, lineWidth: 4 },
-			);
-		});
+		this.renderScores(context);
 
 		renderOutlinedText(
 			context,
 			"Enter for the next round, Escape for the main menu",
-			CANVAS_WIDTH / 2,
-			CANVAS_HEIGHT - 40,
+			CANVAS_WIDTH / 2 + slide.triangle,
+			CANVAS_HEIGHT - 24,
 			{ size: 18, lineWidth: 3 },
 		);
+	}
+
+	/**
+	 * Draws the four sad bopls of a draw in a row, standing on the bottom edge.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderDrawBopls(context) {
+		DRAW_FRAMES.forEach((frame, index) => {
+			const sprite = this.sprites?.[`draw${index}`];
+
+			sprite?.render(
+				context,
+				DRAW_CENTRES_X[index] - (frame.width * DRAW_SCALE) / 2 + this.slide.winner,
+				DRAW_BOTTOM - frame.height * DRAW_SCALE,
+				DRAW_SCALE,
+			);
+		});
+	}
+
+	/**
+	 * Draws one rounded banner per player, filled with their colour, with
+	 * their round wins.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderScores(context) {
+		if (!this.props || !this.sprites) {
+			return;
+		}
+
+		const width = BANNER_FRAME.width * BANNER_SCALE;
+		const height = BANNER_FRAME.height * BANNER_SCALE;
+		const x = BANNER_X + this.slide.scores;
+
+		this.props.players.forEach(({ index, colour }, row) => {
+			const y = BANNER_Y + row * (height + BANNER_GAP);
+
+			// The banner art is only an outline, so fill its inside first.
+			context.save();
+			context.fillStyle = colour;
+			context.beginPath();
+			context.roundRect(x + 3, y + 3, width - 6, height - 6, height / 2);
+			context.fill();
+			context.restore();
+
+			this.sprites?.banner.render(context, x, y, BANNER_SCALE);
+
+			renderOutlinedText(
+				context,
+				`Player ${index + 1}: ${this.scores[index]}`,
+				x + width / 2,
+				y + height / 2,
+				{ size: 30, lineWidth: 4 },
+			);
+		});
 	}
 }

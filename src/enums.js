@@ -3,10 +3,12 @@
 /** Game states, from the Game states diagram in the README. */
 export const StateName = {
 	TitleScreen: "title-screen",
+	Settings: "settings",
 	Instructions: "instructions",
 	AbilitySelect: "ability-select",
 	RoundSetup: "round-setup",
 	Play: "play",
+	PostGame: "post-game",
 	RoundEnd: "round-end",
 };
 
@@ -51,6 +53,8 @@ export const PlatformShape = {
 export const InputDevice = {
 	Keyboard: "keyboard",
 	Gamepad: "gamepad",
+	/** No input at all: the demo's dummy player. */
+	None: "none",
 };
 
 /**
@@ -69,13 +73,28 @@ export const EventName = {
 /** Values for the canvas's CSS cursor. */
 export const CursorName = {
 	Default: "default",
+	None: "none",
 	Pointer: "pointer",
 };
 
-export const FontName = {};
+export const FontName = {
+	Menu: "Bopl Menu",
+};
 
 /** Sprite sheets, straight from assets/BOPL_HOLY_GRAIL/Assets/Texture2D/. */
 export const ImageName = {
+	TitleClouds: "title-clouds",
+	AbilityIcons: "ability-icons",
+	BoplPortrait: "bopl-portrait",
+	SelectGrass: "select-grass",
+	SelectComponents: "select-components",
+	EmotingCharacters: "emoting-characters",
+	MediumCapsule: "medium-capsule",
+	Cursor: "cursor",
+	InputIcons: "input-icons",
+	Sky: "sky",
+	CloudySky: "cloudy-sky",
+	Water: "water",
 	PlayerIdle: "player-idle",
 	PlayerWalk: "player-walk",
 	PlayerTurn: "player-turn",
@@ -83,6 +102,8 @@ export const ImageName = {
 	PlayerFallLoop: "player-fall-loop",
 	PlayerLand: "player-land",
 	PlayerDeath: "player-death",
+	SlimeTrail: "slime-trail",
+	DeathBackground: "death-background",
 	GrenadeThrowAir: "grenade-throw-air",
 	GrenadeThrowGround: "grenade-throw-ground",
 	GrenadeThrowUp: "grenade-throw-up",
@@ -100,16 +121,39 @@ export const ImageName = {
 	Boulder2: "boulder-2",
 	Boulder3: "boulder-3",
 	Boulder4: "boulder-4",
+	WinnerTriangle: "winner-triangle",
+	WinnerBopl: "winner-bopl",
+	DrawBopls: "draw-bopls",
+	ScoreBanner: "score-banner",
 	PlatformLong: "platform-long",
 	PlatformBlock: "platform-block",
 	PlatformCircle: "platform-circle",
 };
 
-export const SoundName = {};
+export const SoundName = {
+	Accept: "accept-1",
+	AcceptReverse: "accept-reverse-1",
+	Bonus2: "bonus-2-1",
+	BowShot: "bow-shot-1",
+	ArrowImpact: "arrow-impact-1",
+	Collect5: "collect-5-1",
+	Death: "death-1",
+	FastLowWhoosh: "fast-low-whoosh-1",
+	GrenadeExplosion: "grenade-explosion-1",
+	GrenadeThrow: "grenade-throw-1",
+	Jump: "jump-1",
+	Land: "land-1",
+	MenuClickLoud: "menu-click-loud-1",
+	MenuTap: "menu-tap-1",
+	RetroConfirm: "retro-confirm-1",
+};
 
 /**
- * Music sounds, which are also their file names in assets/sounds/.
+ * Music identifiers; their files live in the extracted Bopl audio folder.
  *
  * @type {Record<string, string>}
  */
-export const MusicName = {};
+export const MusicName = {
+	FriendshipIntro: "friendship-intro",
+	FriendshipLoop: "friendship-loop",
+};

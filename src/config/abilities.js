@@ -23,6 +23,6 @@ export const abilityDefinitions = {
 		cooldown: 2,
 	},
 	"death-laser": { stateName: PlayerStateName.DeathLaser, cooldown: 4 },
-	rock: { stateName: PlayerStateName.Rock, cooldown: 4 },
+	rock: { stateName: PlayerStateName.Rock, cooldown: 2 },
 	"rock-throw": { stateName: PlayerStateName.RockThrow, cooldown: 3 },
 };

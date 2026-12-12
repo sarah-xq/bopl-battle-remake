@@ -1,7 +1,7 @@
 import Animation from "@lib/Animation.js";
 import { DebugSettings } from "@src/config/game.js";
 import { effectSheets, projectileSheets } from "@src/config/sprites.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
 
@@ -57,6 +57,11 @@ export default class Grenade extends Projectile {
 	fuse = FUSE_TIME;
 
 	hasExploded = false;
+
+	/** @returns {boolean} Whether the grenade still has a body to push. */
+	canBeKnockedBack() {
+		return !this.hasExploded && super.canBeKnockedBack();
+	}
 
 	/** @type {Animation<number> | undefined} */
 	explosion;
@@ -188,18 +193,23 @@ export default class Grenade extends Projectile {
 	 */
 	explode() {
 		this.hasExploded = true;
+		this.game.sounds.play(SoundName.GrenadeExplosion);
 		const centre = { ...this.body.position };
 		Composite.remove(world, this.body);
 
 		this.owner.arena?.players.forEach((player) => {
 			const reach = BLAST_RADIUS + (player.body.circleRadius ?? 0);
 
-			if (!player.isDead && this.distanceTo(centre, player.body) <= reach) {
+			if (
+				!player.isDead &&
+				!player.isInvulnerable &&
+				this.distanceTo(centre, player.body) <= reach
+			) {
 				player.changeState(PlayerStateName.Death);
 			}
 		});
 
-		// Static bodies, like platforms, stay put.
+		// Apply knockback to dynamic bodies, including anchored platforms.
 		Composite.allBodies(world).forEach((/** @type {MatterBody} */ body) => {
 			if (!body.isStatic) {
 				this.knockBack(centre, body);
