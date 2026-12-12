@@ -17,6 +17,7 @@ export const PlayerStateName = {
 	Jump: "jump",
 	Fall: "fall",
 	Death: "death",
+	Eat: "eat",
 	Throw: "throw",
 	DeathLaser: "death-laser",
 	Rock: "rock",

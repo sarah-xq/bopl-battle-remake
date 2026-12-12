@@ -53,6 +53,25 @@ export default class RoundedRectanglePlatform extends Platform {
 		);
 	}
 
+	/**
+	 * Keeps the rounded corners and the inner rectangle the player clings to
+	 * in step with the body when the Shrink + Grow Ray resizes it.
+	 *
+	 * @param {number} ratio New size over the size before.
+	 * @returns {void}
+	 */
+	onBodyScaled(ratio) {
+		const { innerRectangle } = this;
+
+		this.cornerRadius *= ratio;
+		this.innerRectangle = Rectangle.fromCenter(
+			innerRectangle.centerX,
+			innerRectangle.centerY,
+			innerRectangle.width * ratio,
+			innerRectangle.height * ratio,
+		);
+	}
+
 	renderDebug(context) {
 		super.renderDebug(context);
 		this.innerRectangle.render(context, "blue");

@@ -5,6 +5,7 @@ import Ability from "@src/objects/Ability.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
+import PlayerEatState from "@src/states/player/PlayerEatState.js";
 import PlayerFallState from "@src/states/player/PlayerFallState.js";
 import PlayerIdleState from "@src/states/player/PlayerIdleState.js";
 import PlayerJumpState from "@src/states/player/PlayerJumpState.js";
@@ -26,14 +27,20 @@ export const PLAYER_RADIUS = 14;
 const PLAYER_ART_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
 
+// The states an eat can interrupt with the bite animation.
+const LOCOMOTION_STATES = [
+	PlayerStateName.Idle,
+	PlayerStateName.Walk,
+	PlayerStateName.Jump,
+	PlayerStateName.Fall,
+	PlayerStateName.Eat,
+];
+
 /**
  * One blob in the arena. Its state machine decides what it's doing, and it
  * carries the abilities its player picked in AbilitySelectState.
  */
 export default class Player extends GameObject {
-	/** Size tier for the Shrink + Grow Ray: 0 is normal, below shrunk, above grown. */
-	sizeTier = 0;
-
 	isOnGround = false;
 
 	/**
@@ -116,6 +123,7 @@ export default class Player extends GameObject {
 		stateMachine.add(PlayerStateName.Jump, new PlayerJumpState(game, this));
 		stateMachine.add(PlayerStateName.Fall, new PlayerFallState(game, this));
 		stateMachine.add(PlayerStateName.Death, new PlayerDeathState(game, this));
+		stateMachine.add(PlayerStateName.Eat, new PlayerEatState(game, this));
 		stateMachine.add(PlayerStateName.Throw, new PlayerThrowState(game, this));
 		stateMachine.add(
 			PlayerStateName.DeathLaser,
@@ -137,6 +145,27 @@ export default class Player extends GameObject {
 	 */
 	changeState(stateName, props) {
 		this.stateMachine.change(stateName, props);
+	}
+
+	/**
+	 * Eats a player at least two size tiers smaller (Arena checks that). The
+	 * victim is eliminated, and this player plays the bite unless it's busy
+	 * with an ability, which carries on.
+	 *
+	 * @param {Player} victim The smaller player.
+	 * @returns {void}
+	 */
+	eat(victim) {
+		victim.changeState(PlayerStateName.Death);
+
+		const state = this.stateMachine.currentState;
+		const isMoving = LOCOMOTION_STATES.some(
+			(name) => this.stateMachine.states.get(name) === state,
+		);
+
+		if (isMoving) {
+			this.changeState(PlayerStateName.Eat, { victim });
+		}
 	}
 
 	/**
