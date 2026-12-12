@@ -400,12 +400,8 @@ export default class Player extends GameObject {
 		);
 
 		return (
-			this.arena?.platforms.find(
-				(platform) =>
-					!platform.shouldCleanUp &&
-					platform.body.collisionFilter.mask !== 0 &&
-					Query.collides(probe, [platform.body]).length > 0,
-			) ?? null
+			this.arena?.platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
+			null
 		);
 	}
 

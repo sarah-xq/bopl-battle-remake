@@ -141,7 +141,9 @@ export default class Arrow extends Projectile {
 				(target === this.owner && !this.canHitOwner) ||
 				target.isDead ||
 				target.isInvulnerable ||
-				target.shouldCleanUp
+				target.shouldCleanUp ||
+				// The swept test uses vertices directly and bypasses Matter's filters.
+				(target instanceof Platform && target.body.collisionFilter.mask === 0)
 			) {
 				continue;
 			}

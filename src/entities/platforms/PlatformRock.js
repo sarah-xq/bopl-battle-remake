@@ -2,7 +2,7 @@ import { PlatformShape } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import CirclePlatform from "./CirclePlatform.js";
 
-const { Body } = matter;
+const { Body, Vector } = matter;
 const ROCK_RADIUS = 24;
 const LAUNCH_SPEED = 13;
 
@@ -32,13 +32,10 @@ export default class PlatformRock extends CirclePlatform {
 	launch(aim) {
 		Body.setStatic(this.body, false);
 		this.body.collisionFilter.mask = this.solidMask;
-		Body.setVelocity(this.body, {
-			x: aim.x * LAUNCH_SPEED,
-			y: aim.y * LAUNCH_SPEED,
-		});
+		Body.setVelocity(this.body, Vector.mult(Vector.normalise(aim), LAUNCH_SPEED));
 	}
 
-	// The held body stays in place. On release, world gravity takes over.
+	// The static held body has zero gravity. The launched body uses world gravity.
 	cancelGravity() {}
 
 	update() {
