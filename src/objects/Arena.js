@@ -62,6 +62,8 @@ export default class Arena {
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
+				// Most objects replace update(), so resizes from the Shrink + Grow Ray play here.
+				object.updateSize(dt);
 				object.update(dt);
 			},
 		);

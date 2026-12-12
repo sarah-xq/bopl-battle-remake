@@ -2,7 +2,6 @@ import Animation from "@lib/Animation.js";
 import Input from "@lib/Input.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import Beam, { BEAM_COLOURS, BeamMode } from "@src/entities/projectiles/Beam.js";
-import { AbilityType } from "@src/enums.js";
 import ThrowState from "./ThrowState.js";
 
 const SHEET = abilitySheets.ray;
@@ -141,14 +140,14 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * Fires the beam from the muzzle along the aim, and starts the ray's
-	 * cooldown.
+	 * Fires the beam from the muzzle along the aim. Ability.activate() has
+	 * already started the cooldown.
 	 *
 	 * @returns {void}
 	 */
 	launchProjectile() {
 		this.hasFired = true;
-		const { arena, abilities } = this.player;
+		const { arena } = this.player;
 
 		if (!arena) {
 			return;
@@ -163,11 +162,6 @@ export default class PlayerRayState extends ThrowState {
 				this.mode,
 			),
 		);
-
-		const ability = abilities.find(({ type }) => type === AbilityType.Ray);
-		if (ability) {
-			ability.cooldownRemaining = ability.definition.cooldown;
-		}
 	}
 
 	/**
