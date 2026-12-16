@@ -2,6 +2,7 @@ import { projectileSheets } from "@src/config/sprites.js";
 import Platform from "@src/entities/platforms/Platform.js";
 import { PlayerStateName, SoundName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import Projectile from "./Projectile.js";
 
 const { Bodies, Body, Vector, Vertices } = matter;
@@ -105,6 +106,11 @@ export default class Arrow extends Projectile {
 	/** @returns {number} Art scale in arena pixels per sprite pixel. */
 	get renderScale() {
 		return ART_SCALE;
+	}
+
+	/** @param {GameSprite} sprite The arrow's sprite. */
+	spriteSource(sprite) {
+		return recolourPlayerImage(sprite.graphic.image, this.owner.slot.colour);
 	}
 
 	/** Rotates the upward-pointing art to follow the arrow's flight. */
