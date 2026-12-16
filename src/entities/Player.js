@@ -150,6 +150,14 @@ export default class Player extends GameObject {
 	 */
 	gravityScale = 1;
 
+	/**
+	 * Seconds left of an ability's brake: PlayerThrowState slows the player
+	 * down while it's above 0, so a throw from a jump hangs in the air
+	 * instead of carrying on up. A recoil sets it to 0, so the kick isn't
+	 * braked away.
+	 */
+	verticalBrakeTime = 0;
+
 	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
 	surfaceNormal = null;
 

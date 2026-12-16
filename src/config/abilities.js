@@ -10,7 +10,7 @@ export const abilityDefinitions = {
 	grenade: {
 		stateName: PlayerStateName.Throw,
 		throwStateName: ThrowStateName.Grenade,
-		cooldown: 2,
+		cooldown: 4,
 	},
 	"grow-ray": {
 		stateName: PlayerStateName.Throw,

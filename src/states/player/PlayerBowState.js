@@ -90,6 +90,8 @@ export default class PlayerBowState extends ThrowState {
 			),
 		);
 		if (!isOnGround) {
+			// The kick isn't braked away if the shot comes straight after entering.
+			this.player.verticalBrakeTime = 0;
 			Body.setVelocity(body, {
 				x: body.velocity.x - this.aim.x * AIR_RECOIL_SPEED,
 				y: body.velocity.y - this.aim.y * AIR_RECOIL_SPEED,

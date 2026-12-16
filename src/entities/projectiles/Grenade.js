@@ -26,7 +26,7 @@ export const GRENADE_RADIUS = 18;
 // Seconds from pulling the pin to the explosion. The fuse starts burning as
 // soon as the player starts holding the grenade (see PlayerGrenadeState), so
 // holding too long blows it up in their hand.
-export const FUSE_TIME = 1.75;
+export const FUSE_TIME = 3;
 
 // How far the explosion reaches from the grenade's centre, in pixels.
 export const BLAST_RADIUS = 80;

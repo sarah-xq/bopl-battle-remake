@@ -21,10 +21,6 @@ const LAST_FRAME = SHEET.frames.length - 1;
 // player already had, so they drift back while turning back into the blob.
 const RECOIL_SPEED = 4;
 
-// The share of gravity left while the player is the gun, off a platform:
-// they hang in the air to aim, and the recoil carries them further.
-const GRAVITY_SCALE = 0.15;
-
 /**
  * Where the tip of the gun's antenna is in each gun frame, in art pixels from
  * the frame's pivot, measured off QuantumTransform.png. The beam leaves from
@@ -43,8 +39,8 @@ const MUZZLES = {
  * ability's button is held, and fires a Beam (a laser) when it's let go,
  * then turns back. The Grow Ray and
  * the Shrink Ray are separate abilities, each with its own copy of this
- * state. Floats in very low gravity the whole time (GRAVITY_SCALE), in
- * place of PlayerThrowState's usual lift.
+ * state. Floats in very low gravity while aiming, and a little more once
+ * fired, so the recoil carries the player further.
  *
  * Owner: Caio Nunes (Shrink + Grow Ray).
  * @see src/entities/projectiles/Beam.js
@@ -52,8 +48,8 @@ const MUZZLES = {
 export default class PlayerRayState extends ThrowState {
 	hasFired = false;
 
-	/** Sets its own low gravity, so PlayerThrowState's lift stays off. */
-	usesAirLift = false;
+	/** After firing, a little less gravity than other throws, for the recoil. */
+	releasedGravityScale = 0.15;
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -78,18 +74,7 @@ export default class PlayerRayState extends ThrowState {
 		this.player.loadSheet(SHEET);
 		this.player.currentFrame = 0;
 		this.updateAim();
-		this.player.gravityScale = GRAVITY_SCALE;
 		this.game.sounds.play(SoundName.RayReload);
-	}
-
-	/**
-	 * Gives the player their normal gravity back, however the state ends.
-	 *
-	 * @returns {void}
-	 */
-	exit() {
-		this.player.gravityScale = 1;
-		super.exit();
 	}
 
 	/**
@@ -171,6 +156,8 @@ export default class PlayerRayState extends ThrowState {
 	 */
 	recoil() {
 		const { body } = this.player;
+		// The kick isn't braked away if the shot comes straight after entering.
+		this.player.verticalBrakeTime = 0;
 
 		Body.setVelocity(body, {
 			x: body.velocity.x - this.aim.x * RECOIL_SPEED,
