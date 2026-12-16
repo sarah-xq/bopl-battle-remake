@@ -23,8 +23,10 @@ export const GRENADE_ART_UNITS = 84 / 45;
  */
 export const GRENADE_RADIUS = 18;
 
-// Seconds from the throw to the explosion. Fixed, so a throw always plays the same.
-const FUSE_TIME = 1.75;
+// Seconds from pulling the pin to the explosion. The fuse starts burning as
+// soon as the player starts holding the grenade (see PlayerGrenadeState), so
+// holding too long blows it up in their hand.
+export const FUSE_TIME = 1.75;
 
 // How far the explosion reaches from the grenade's centre, in pixels.
 export const BLAST_RADIUS = 80;
@@ -73,9 +75,10 @@ export default class Grenade extends Projectile {
 	 * @param {Player} owner The player throwing it.
 	 * @param {Point} position Where it leaves the hand.
 	 * @param {Point} velocity Pixels per physics step.
+	 * @param {number} [fuse] Seconds left on the fuse; less than FUSE_TIME if it was held.
 	 * @returns {Grenade} The thrown grenade.
 	 */
-	static throw(game, owner, position, velocity) {
+	static throw(game, owner, position, velocity, fuse = FUSE_TIME) {
 		const body = Bodies.circle(position.x, position.y, GRENADE_RADIUS, {
 			restitution: 0.6,
 			friction: 0.05,
@@ -93,16 +96,18 @@ export default class Grenade extends Projectile {
 		Body.setVelocity(body, velocity);
 		Body.setAngularVelocity(body, velocity.x >= 0 ? SPIN : -SPIN);
 
-		return new Grenade(game, body, owner);
+		return new Grenade(game, body, owner, fuse);
 	}
 
 	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {MatterBody} body The grenade's body, a circle of GRENADE_RADIUS.
 	 * @param {Player} owner The player who threw it.
+	 * @param {number} [fuse] Seconds until it explodes.
 	 */
-	constructor(game, body, owner) {
+	constructor(game, body, owner, fuse = FUSE_TIME) {
 		super(game, body, owner);
+		this.fuse = Math.max(0, fuse);
 		this.loadSheet(projectileSheets.grenade);
 	}
 
