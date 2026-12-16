@@ -1,10 +1,11 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
 import { isOverButton } from "@src/services/button.js";
-import { setCursor } from "@src/services/cursor.js";
+import { renderCursor, setCursor } from "@src/services/cursor.js";
 import { renderMenuBackground } from "@src/services/menuBackground.js";
 import { renderMenuText } from "@src/services/text.js";
 
@@ -148,7 +149,7 @@ export default class SettingsState extends State {
 		this.pendingAction = undefined;
 		this.hoveredRow = -1;
 		this.hoveredControl = null;
-		setCursor(this.game, CursorName.Default);
+		setCursor(this.game, CursorName.None);
 		this.game.sounds.play(SoundName.FastLowWhoosh);
 	}
 
@@ -181,13 +182,16 @@ export default class SettingsState extends State {
 		}
 
 		if (this.introElapsed < INTRO_TOTAL) {
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
-		const { input } = this.game;
+		const { controller, input } = this.game;
 
-		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		if (
+			input.isKeyPressed(Input.KEYS.ESCAPE) ||
+			controller.isAnyButtonPressed(GamepadButton.B)
+		) {
 			this.leave();
 			return;
 		}
@@ -207,7 +211,7 @@ export default class SettingsState extends State {
 		}
 
 		this.hoveredControl = control;
-		setCursor(this.game, control ? CursorName.Pointer : CursorName.Default);
+		setCursor(this.game, CursorName.None);
 
 		if (!input.isMouseButtonPressed(Input.MOUSE.LEFT)) {
 			return;
@@ -286,7 +290,7 @@ export default class SettingsState extends State {
 		this.outroElapsed = 0;
 		this.pendingAction = () =>
 			this.game.stateMachine.change(StateName.TitleScreen);
-		setCursor(this.game, CursorName.Default);
+		setCursor(this.game, CursorName.None);
 	}
 
 	/**
@@ -355,6 +359,7 @@ export default class SettingsState extends State {
 
 		this.renderSave(context, this.buttonOffset(ROWS.length));
 
+		renderCursor(this.game, context);
 	}
 
 	/**

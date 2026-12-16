@@ -91,6 +91,8 @@ export const imageDefinitions = [
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/cursor2_small.png",
 		width: 32,
 		height: 32,
+	},
+	{
 		name: ImageName.Sky,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/Sky3Clean.png",
 		width: 4096,

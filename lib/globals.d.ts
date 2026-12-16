@@ -1,4 +1,5 @@
 import type Canvas from "./Canvas.js";
+import type Controller from "./Controller.js";
 import type Debug from "./Debug.js";
 import type Fonts from "./Fonts.js";
 import type Images from "./Images.js";
@@ -34,6 +35,7 @@ declare global {
 		readonly canvas: Canvas;
 		readonly context: CanvasRenderingContext2D;
 		readonly input: Input;
+		readonly controller: Controller;
 		readonly particles: ParticleSystem;
 		readonly screenShake: ScreenShake;
 		readonly fonts: Fonts;

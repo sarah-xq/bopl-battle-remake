@@ -45,6 +45,11 @@ declare global {
 		speed: number;
 		angularSpeed: number;
 		mass: number;
+		inertia: number;
+		density: number;
+		restitution: number;
+		friction: number;
+		frictionAir: number;
 		isStatic: boolean;
 		isSensor: boolean;
 		bounds: { min: Point; max: Point };
@@ -140,11 +145,14 @@ declare global {
 	type PlayerSlot = {
 		readonly index: number;
 		readonly colour: string;
-		/** An InputDevice. */
-		readonly inputDevice: string;
-		readonly gamepadIndex?: number;
 		readonly abilities: readonly AbilityTypeName[];
-	};
+	} & (
+		| { readonly inputDevice: "gamepad"; readonly gamepadIndex: number }
+		| {
+				readonly inputDevice: "keyboard" | "none";
+				readonly gamepadIndex?: never;
+		  }
+	);
 
 	/** What carries over from round to round in a match. */
 	type MatchProps = {
@@ -169,8 +177,14 @@ declare global {
 	type ThrowProps = {
 		/** A ThrowStateName. */
 		readonly throwStateName: string;
-		/** Mouse button that activated the power. */
-		readonly mouseButton?: number;
+		/** Ability slot that activated the power. */
+		readonly abilitySlot?: number;
+	};
+
+	/** The supporting platform and ability slot used by Rock Throw. */
+	type RockThrowProps = {
+		readonly sourcePlatform: Platform;
+		readonly abilitySlot?: number;
 	};
 
 	/** Where a clickable button sits on screen. */

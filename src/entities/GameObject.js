@@ -203,7 +203,11 @@ export default class GameObject {
 	 * @param {boolean} [facingRight] Whether to draw the sprite without mirroring.
 	 * @returns {void}
 	 */
-	renderFrame(context, angle = this.body.angle, facingRight = this.facingRight) {
+	renderFrame(
+		context,
+		angle = this.body.angle,
+		facingRight = this.facingRight,
+	) {
 		const frame = this.frames[this.currentFrame];
 
 		if (frame) {
@@ -216,6 +220,8 @@ export default class GameObject {
 				context,
 				frame.offset.x,
 				frame.offset.y,
+				1,
+				this.spriteSource(this.sprites[this.currentFrame]),
 			);
 			context.restore();
 		} else {
@@ -225,6 +231,14 @@ export default class GameObject {
 		if (DebugSettings.isEnabled) {
 			this.renderDebug(context);
 		}
+	}
+
+	/**
+	 * @param {GameSprite} sprite The frame being rendered.
+	 * @returns {CanvasImageSource}
+	 */
+	spriteSource(sprite) {
+		return sprite.graphic.image;
 	}
 
 	/**
@@ -250,7 +264,6 @@ export default class GameObject {
 		context.lineWidth = 2;
 		context.strokeStyle = "blue";
 		context.stroke();
-
 	}
 
 	/**
@@ -264,7 +277,7 @@ export default class GameObject {
 		this.body.vertices.forEach(({ x, y }) => {
 			context.lineTo(x, y);
 		});
-		
+
 		context.closePath();
 	}
 

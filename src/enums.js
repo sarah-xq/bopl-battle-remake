@@ -52,12 +52,12 @@ export const PlatformShape = {
 };
 
 /** How a player is controlled. */
-export const InputDevice = {
+export const InputDevice = /** @type {const} */ ({
 	Keyboard: "keyboard",
 	Gamepad: "gamepad",
 	/** No input at all: the demo's dummy player. */
 	None: "none",
-};
+});
 
 /**
  * The values reference Matter's own event names, so don't change them.
@@ -138,6 +138,7 @@ export const SoundName = {
 	Bonus2: "bonus-2-1",
 	Bite: "bite-1",
 	BowShot: "bow-shot-1",
+	BowDraw: "bow-draw-1",
 	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
 	Death: "death-1",

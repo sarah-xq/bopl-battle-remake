@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
@@ -5,7 +6,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { Track } from "@src/config/music.js";
 import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
 import { isOverButton, renderMenuButton } from "@src/services/button.js";
-import { setCursor } from "@src/services/cursor.js";
+import { renderCursor, setCursor } from "@src/services/cursor.js";
 import { renderMenuBackground } from "@src/services/menuBackground.js";
 import { renderMenuText } from "@src/services/text.js";
 
@@ -196,7 +197,7 @@ const CREDITS_SMALL_STYLE = {
  * The main menu, over the game's cloudy sky. Play opens the ability select
  * screen, Settings opens its own screen, Credits opens a popup over this
  * screen, and Exit closes the game. The mouse can hover and click any button,
- * or the arrow keys can pick one and Enter can open it.
+ * or use the arrow keys / D-pad and confirm with Enter / A.
  */
 export default class TitleScreenState extends State {
 	/** Index of the orange button, or -1 when nothing is selected. */
@@ -243,6 +244,7 @@ export default class TitleScreenState extends State {
 		this.pendingAction = undefined;
 		this.creditsPhase = "closed";
 		this.creditsElapsed = 0;
+		setCursor(this.game, CursorName.None);
 		this.game.music.play(Track.Menu);
 		this.game.sounds.play(SoundName.FastLowWhoosh);
 	}
@@ -275,16 +277,16 @@ export default class TitleScreenState extends State {
 		// While the buttons are sliding in or out they should not react to the
 		// pointer, so the menu only takes input once it has settled.
 		if (this.introElapsed < INTRO_TOTAL) {
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
 		this.updateMenu();
 	}
 
-	/** Handles hover, keyboard selection and clicks on the settled menu. */
+	/** Handles mouse, keyboard and controller input on the settled menu. */
 	updateMenu() {
-		const { input } = this.game;
+		const { controller, input } = this.game;
 		const mouse = input.getMousePosition();
 		const hovered = BUTTONS.findIndex((button) =>
 			isOverButton(mouse, button.area),
@@ -306,21 +308,28 @@ export default class TitleScreenState extends State {
 			this.hoveredIndex = hovered;
 		}
 
-		if (UP_KEYS.some((key) => input.isKeyPressed(key))) {
+		if (
+			UP_KEYS.some((key) => input.isKeyPressed(key)) ||
+			controller.isAnyButtonPressed(GamepadButton.DpadUp)
+		) {
 			this.selectedIndex =
 				this.selectedIndex <= 0 ? BUTTONS.length - 1 : this.selectedIndex - 1;
-		} else if (DOWN_KEYS.some((key) => input.isKeyPressed(key))) {
+		} else if (
+			DOWN_KEYS.some((key) => input.isKeyPressed(key)) ||
+			controller.isAnyButtonPressed(GamepadButton.DpadDown)
+		) {
 			this.selectedIndex = (this.selectedIndex + 1) % BUTTONS.length;
 		}
 
-		setCursor(
-			this.game,
-			hovered >= 0 ? CursorName.Pointer : CursorName.Default,
-		);
+		setCursor(this.game, CursorName.None);
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && hovered >= 0) {
 			this.activate(hovered);
-		} else if (input.isKeyPressed(Input.KEYS.ENTER)) {
+		} else if (
+			input.isKeyPressed(Input.KEYS.ENTER) ||
+			controller.isAnyButtonPressed(GamepadButton.A) ||
+			controller.isAnyButtonPressed(GamepadButton.Start)
+		) {
 			this.activate(this.selectedIndex >= 0 ? this.selectedIndex : 0);
 		}
 	}
@@ -342,7 +351,7 @@ export default class TitleScreenState extends State {
 			this.creditsElapsed = 0;
 			this.isOverBack = false;
 			this.game.sounds.play(SoundName.FastLowWhoosh);
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
@@ -370,7 +379,7 @@ export default class TitleScreenState extends State {
 					// as the itch.io game frame; elsewhere the tab stays open.
 					window.close();
 				};
-		setCursor(this.game, CursorName.Default);
+		setCursor(this.game, CursorName.None);
 	}
 
 	/**
@@ -398,11 +407,11 @@ export default class TitleScreenState extends State {
 		}
 
 		if (this.creditsPhase !== "open") {
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
-		const { input } = this.game;
+		const { controller, input } = this.game;
 		const overBack = isOverButton(input.getMousePosition(), BACK_BUTTON.area);
 
 		if (overBack && !this.isOverBack) {
@@ -410,13 +419,15 @@ export default class TitleScreenState extends State {
 		}
 
 		this.isOverBack = overBack;
-		setCursor(this.game, overBack ? CursorName.Pointer : CursorName.Default);
+		setCursor(this.game, CursorName.None);
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && overBack) {
 			this.closeCredits();
 		} else if (
 			input.isKeyPressed(Input.KEYS.ESCAPE) ||
-			input.isKeyPressed(Input.KEYS.ENTER)
+			input.isKeyPressed(Input.KEYS.ENTER) ||
+			controller.isAnyButtonPressed(GamepadButton.B) ||
+			controller.isAnyButtonPressed(GamepadButton.A)
 		) {
 			this.closeCredits();
 		}
@@ -532,6 +543,8 @@ export default class TitleScreenState extends State {
 		if (this.creditsPhase !== "closed") {
 			this.renderCredits(context);
 		}
+
+		renderCursor(this.game, context);
 	}
 
 	/**

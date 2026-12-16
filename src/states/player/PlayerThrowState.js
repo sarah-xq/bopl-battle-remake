@@ -1,16 +1,14 @@
 import StateMachine from "@lib/StateMachine.js";
 import { ThrowStateName } from "@src/enums.js";
+import { matter } from "@src/services/physics.js";
 import PlayerBowState from "./PlayerBowState.js";
 import PlayerGrenadeState from "./PlayerGrenadeState.js";
 import PlayerRayState from "./PlayerRayState.js";
 import { BeamMode } from "@src/entities/projectiles/Beam.js";
 import PlayerState from "./PlayerState.js";
 import ThrowState from "./ThrowState.js";
-import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
-
-
 
 /**
  * Runs whichever throw power the activated ability asked for, then returns
@@ -110,24 +108,16 @@ export default class PlayerThrowState extends PlayerState {
 			this.returnToLocomotion();
 		}
 
-		
-
 		if (
 			!this.player.isOnGround &&
 			!(power instanceof ThrowState && !power.usesAirLift)
 		) {
 			Body.applyForce(this.player.body, this.player.body.position, {
-			x: 0,
-			y: -0.0005,
-		});
-
+				x: 0,
+				y: -0.0005,
+			});
 		}
-		
-
-		
 	}
-
-	
 
 	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.

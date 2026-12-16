@@ -1,5 +1,4 @@
 import Animation from "@lib/Animation.js";
-import Input from "@lib/Input.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import Beam from "@src/entities/projectiles/Beam.js";
 import { SoundName } from "@src/enums.js";
@@ -40,7 +39,7 @@ const MUZZLES = {
 };
 
 /**
- * Turns into the ray gun with a reload click, aims at the cursor while the
+ * Turns into the ray gun with a reload click, aims (mouse or right stick) while the
  * ability's button is held, and fires a Beam (a laser) when it's let go,
  * then turns back. The Grow Ray and
  * the Shrink Ray are separate abilities, each with its own copy of this
@@ -51,9 +50,6 @@ const MUZZLES = {
  * @see src/entities/projectiles/Beam.js
  */
 export default class PlayerRayState extends ThrowState {
-	/** The mouse button that fires on release. */
-	mouseButton = Input.MOUSE.LEFT;
-
 	hasFired = false;
 
 	/** Sets its own low gravity, so PlayerThrowState's lift stays off. */
@@ -70,12 +66,11 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * @param {ThrowProps} [props] The activated power and its mouse button.
+	 * @param {ThrowProps} [props] The activated power and its ability slot.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
-		this.mouseButton = props?.mouseButton ?? Input.MOUSE.LEFT;
 		this.userReleased = false;
 		this.hasFired = false;
 
@@ -109,12 +104,10 @@ export default class PlayerRayState extends ThrowState {
 	 * @returns {void}
 	 */
 	update(dt) {
-		const { input } = this.game;
-
 		if (!this.userReleased) {
 			this.updateAim();
 
-			if (!input.isMouseButtonHeld(this.mouseButton)) {
+			if (this.player.controls.isAbilityReleased(this.abilitySlot)) {
 				this.release();
 				return;
 			}
@@ -194,21 +187,14 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * Points the aim from the player's centre to the cursor, and faces that way.
+	 * Aims with the mouse or the right stick, as ThrowState does, and faces
+	 * that way.
 	 *
 	 * @returns {void}
 	 */
 	updateAim() {
-		const cursor = this.game.input.getMousePosition();
-		const { x, y } = this.player.body.position;
-		const dx = cursor.x - x;
-		const dy = cursor.y - y;
-		const length = Math.hypot(dx, dy);
-
-		if (length > 0) {
-			this.aim = { x: dx / length, y: dy / length };
-			this.player.facingRight = this.aim.x >= 0;
-		}
+		super.updateAim();
+		this.player.facingRight = this.aim.x >= 0;
 	}
 
 	/**

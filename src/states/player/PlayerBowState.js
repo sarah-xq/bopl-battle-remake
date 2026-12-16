@@ -13,23 +13,20 @@ const DRAW_TIME = FULL_DRAW_FRAME * FRAME_INTERVAL;
 const AIR_RECOIL_SPEED = 2;
 
 /**
- * Draws the bow while held and fires toward the cursor on release.
+ * Draws the bow while held and fires in the aimed direction on release.
  */
 export default class PlayerBowState extends ThrowState {
-	/** @type {number | undefined} */
-	mouseButton;
-
 	charge = 0;
 
 	/**
-	 * @param {ThrowProps} [props] The activated power and its mouse button.
+	 * @param {ThrowProps} [props] The activated power and its ability slot.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
-		this.mouseButton = props?.mouseButton;
 		this.userReleased = false;
 		this.charge = 0;
+		this.game.sounds.play(SoundName.BowDraw);
 		this.updateAim();
 		this.animation = new Animation(
 			SHEET.frames.slice(0, FULL_DRAW_FRAME + 1).map((_, index) => index),
@@ -47,14 +44,12 @@ export default class PlayerBowState extends ThrowState {
 	update(dt) {
 		this.updateAim();
 
-		const isHeld =
-			this.mouseButton !== undefined &&
-			this.game.input.isMouseButtonHeld(this.mouseButton);
-		if (!this.userReleased && !isHeld) {
+		if (
+			!this.userReleased &&
+			this.player.controls.isAbilityReleased(this.abilitySlot)
+		) {
 			this.userReleased = true;
-			if (this.mouseButton !== undefined) {
-				this.launchProjectile();
-			}
+			this.launchProjectile();
 			this.animation = new Animation(
 				SHEET.frames
 					.slice(FULL_DRAW_FRAME + 1)
@@ -86,25 +81,19 @@ export default class PlayerBowState extends ThrowState {
 
 		this.game.sounds.play(SoundName.BowShot);
 		arena.addProjectile(
-			Arrow.launch(this.game, this.player, body.position, this.aim, this.charge),
+			Arrow.launch(
+				this.game,
+				this.player,
+				body.position,
+				this.aim,
+				this.charge,
+			),
 		);
 		if (!isOnGround) {
 			Body.setVelocity(body, {
 				x: body.velocity.x - this.aim.x * AIR_RECOIL_SPEED,
 				y: body.velocity.y - this.aim.y * AIR_RECOIL_SPEED,
 			});
-		}
-	}
-
-	/** Updates the aim direction from the player's centre to the cursor. */
-	updateAim() {
-		const cursor = this.game.input.getMousePosition();
-		const { x, y } = this.player.body.position;
-		const dx = cursor.x - x;
-		const dy = cursor.y - y;
-		const length = Math.hypot(dx, dy);
-		if (length > 0) {
-			this.aim = { x: dx / length, y: dy / length };
 		}
 	}
 

@@ -1,5 +1,20 @@
 # Final Project
 
+## Local multiplayer
+
+Open **Play** from the title screen to join with up to three controllers and one keyboard-and-mouse player. Each controller presses **A** to join, uses the D-pad to change abilities or colour, then presses **A** to ready up. One player can join with a mouse by clicking an empty card and ready up with its check mark. Once everyone is ready, press **Start** on a joined controller or click **START!**. A solo player gets a practice dummy.
+
+| Action | Xbox controller | Keyboard and mouse |
+| --- | --- | --- |
+| Move | Left stick | A / D |
+| Aim | Right stick | Mouse |
+| Jump | A | Space |
+| First ability | X | Left click |
+| Second ability | Y | Middle click |
+| Third ability | B | Right click |
+
+Press **Start** or **Enter** on the results screen for the next round. **B** or **Escape** returns to the main menu from results. During play, use **View** or **Escape** to return to the menu.
+
 - [ ] Read the [project requirements](http://game.singh.gg/docs/project/requirements).
 - [ ] Replace the sample proposal below with the one for your game idea.
 - [ ] Submit your proposal by November 17 @ 23:59 and get it greenlit by Vik.
@@ -46,7 +61,7 @@ _Bopl Battle_ is a couch multiplayer game created by Johan Grönvall. Up to 4 pl
 | Feature | Grenade | 10 | Caio Nunes | `src/states/player/PlayerGrenadeState.js, src/entities/projectiles/Grenade.js` | A player throws a spinning grenade that bounces off platforms before detonating after a short fuse. The explosion eliminates any players inside the blast radius and sends nearby platforms and physics objects flying outward. | Not all acceptance criteria are met, but at least half of them are |
 | Feature | Shrink + Grow Ray | 10 | Caio Nunes | `src/states/player/PlayerRayState.js, src/entities/projectiles/Beam.js` | A player fires a ray that visibly shrinks or grows whatever player, object, or platform it hits across distinct size tiers. If a player is at least two size tiers larger than an opponent, walking into them immediately eats and eliminates the smaller player with a burst effect. | Not all acceptance criteria are met, but at least half of them are |
 | Feature | Bow and Arrow | 10 | Jimmy Rashed | `src/states/player/PlayerBowState.js, src/entities/projectiles/Arrow.js` | Holding the button draws a bow while floating in low gravity, allowing the player to hold a full charge indefinitely without auto-firing. Releasing launches a rotating arrow whose speed scales with draw time, embedding into platforms or eliminating players on impact. | Not all acceptance criteria are met, but at least half of them are |
-| Feature | Rock Throw | 10 | Jimmy Rashed | `src/entities/platforms/PlatformRock.js, src/states/player/PlayerRockThrowState.js` | Activating the ability carves a chunk out of the platform beneath the player—shrinking or destroying it—while spawning a circular rock overhead. Releasing launches the rock along the aim vector as a dynamic platform that players can stand on, bounce off, or get crushed by. | Not all acceptance criteria are met, but at least half of them are |
+| Feature | Rock Throw | 10 | Jimmy Rashed | `src/entities/platforms/PlatformRock.js, src/states/player/PlayerRockThrowState.js` | Activating the ability slightly shrinks the source platform and lifts a small circular chunk into view. The player can walk while holding it, with jumping disabled. Releasing launches the chunk as a dynamic platform. | Not all acceptance criteria are met, but at least half of them are |
 | Technique | Sound & music | 5 | | `assets/sounds/, src/config/sounds.js, src/config/music.js` | Background music + UI interactions (almost) all produce a sound + when an action is produced (ability used) | Background music + Some UI interactions + not all actions have sounds, but some have. |
 | Technique | Collision | 10 | | `src/objects/Arena.js, src/entities/GameObject.js` | All platforms, entities, players and objects collide with eachother, no objects should clip through each-other or overlap. Players are allowed SOME overlap with eachother, about up to 50% of their respective bodies each. | Some objects clip through eachother. |
 | Technique | Physics engine | 10 | | `lib/Matter.js, src/services/physics.js` | Matter.js bodies dictate all the movement and all of the entities are driven by the Matter.js engine. | Matter.js is only used for some entities. Some objects are registered incorrectly. |
@@ -90,8 +105,8 @@ _Bopl Battle_ is a couch multiplayer game created by Johan Grönvall. Up to 4 pl
 * **Projectile Kinematics & Tunneling Prevention:** Initial launch speed (and optional gravity drop) scales with `charge`, and the arrow rotates to align with its velocity vector in flight. Surface hits embed/stop cleanly without tunneling through thin platforms at maximum draw speed.
 
 ### Rock Throw
-* **Source Platform Shrink & Cleanup:** Targets the platform directly beneath/adjacent to the player on activation and reduces its area (`platform.scale -= shrinkStep`), cleanly removing/destroying the platform if it drops below `minPlatformSize`.
-* **Dynamic Circular Platform:** Spawns a held circular platform entity with low-gravity hold handling, clear circular collision bounds, and full platform physics (rideable, bouncy, and capable of crushing/pushing players) once launched along the aim vector.
+* **Source Platform Shrink:** Reduces the source platform's current scale by 5% per use, down to a minimum of 25% of its original scale.
+* **Dynamic Circular Platform:** The chunk uses the circular snow-platform sprite and stays visible as the player lifts and carries it. It gains solid collisions and world gravity when thrown.
 * **Airborne Guard:** Activating the ability while airborne with no platform beneath the player aborts cleanly without consuming the ability cooldown.
 
 ## 🤖 State Diagram
