@@ -112,7 +112,10 @@ export default class PlayerThrowState extends PlayerState {
 
 		
 
-		if (!this.player.isOnGround) {
+		if (
+			!this.player.isOnGround &&
+			!(power instanceof ThrowState && !power.usesAirLift)
+		) {
 			Body.applyForce(this.player.body, this.player.body.position, {
 			x: 0,
 			y: -0.0005,

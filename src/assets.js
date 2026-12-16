@@ -1,6 +1,11 @@
 // Central manifest passed to Game while it constructs image, font, and sound services.
 // Add an entry here for every asset in assets/, using a name from enums.js.
-import { getSoundName, getSoundPath, soundGroups } from "./config/sounds.js";
+import {
+	getSoundName,
+	getSoundPath,
+	soundGroups,
+	soundVolumes,
+} from "./config/sounds.js";
 import { FontName, ImageName, MusicName } from "./enums.js";
 
 const SOUND_VOLUME = 0.4;
@@ -212,12 +217,6 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
-		name: ImageName.RayBeam,
-		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/XGunRaycastFlare.png",
-		width: 532,
-		height: 95,
-	},
-	{
 		name: ImageName.Eat,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bite.png",
 		width: 512,
@@ -320,7 +319,7 @@ export const soundDefinitions = [
 		Array.from({ length: count }, (_, index) => ({
 			name: getSoundName(group, index),
 			path: getSoundPath(group, index),
-			volume: SOUND_VOLUME,
+			volume: soundVolumes[group] ?? SOUND_VOLUME,
 		})),
 	),
 	...Object.values(MusicName).map((name) => ({

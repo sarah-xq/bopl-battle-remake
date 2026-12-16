@@ -112,7 +112,6 @@ export const ImageName = {
 	Grenade: "grenade",
 	Explosion: "explosion",
 	Ray: "ray",
-	RayBeam: "ray-beam",
 	Eat: "eat",
 	Bow: "bow",
 	LaserAir: "laser-air",
@@ -151,6 +150,8 @@ export const SoundName = {
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 	RayShot: "ray-shot-1",
+	RayReload: "ray-reload-1",
+	RayHit: "ray-hit-1",
 	Swallow: "swallow-1",
 };
 

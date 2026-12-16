@@ -3,7 +3,10 @@ import Input from "@lib/Input.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import Beam from "@src/entities/projectiles/Beam.js";
 import { SoundName } from "@src/enums.js";
+import { matter } from "@src/services/physics.js";
 import ThrowState from "./ThrowState.js";
+
+const { Body } = matter;
 
 const SHEET = abilitySheets.ray;
 const FRAME_INTERVAL = 0.05;
@@ -13,6 +16,15 @@ const AIM_FRAME = 4;
 // Frame 5 charges, 6 fires, and 7 to 11 turn the gun back into the blob.
 const FIRE_FRAME = 6;
 const LAST_FRAME = SHEET.frames.length - 1;
+
+// How hard the shot kicks the player back, opposite the aim, in Matter's
+// velocity units (pixels per physics step). It's added to whatever speed the
+// player already had, so they drift back while turning back into the blob.
+const RECOIL_SPEED = 4;
+
+// The share of gravity left while the player is the gun, off a platform:
+// they hang in the air to aim, and the recoil carries them further.
+const GRAVITY_SCALE = 0.15;
 
 /**
  * Where the tip of the gun's antenna is in each gun frame, in art pixels from
@@ -28,10 +40,12 @@ const MUZZLES = {
 };
 
 /**
- * Turns into the ray gun, aims at the cursor while the ability's button is
- * held, and fires a Beam when it's let go, then turns back. The Grow Ray and
+ * Turns into the ray gun with a reload click, aims at the cursor while the
+ * ability's button is held, and fires a Beam (a laser) when it's let go,
+ * then turns back. The Grow Ray and
  * the Shrink Ray are separate abilities, each with its own copy of this
- * state. Floats in low gravity while aiming (PlayerThrowState applies it).
+ * state. Floats in very low gravity the whole time (GRAVITY_SCALE), in
+ * place of PlayerThrowState's usual lift.
  *
  * Owner: Caio Nunes (Shrink + Grow Ray).
  * @see src/entities/projectiles/Beam.js
@@ -41,6 +55,9 @@ export default class PlayerRayState extends ThrowState {
 	mouseButton = Input.MOUSE.LEFT;
 
 	hasFired = false;
+
+	/** Sets its own low gravity, so PlayerThrowState's lift stays off. */
+	usesAirLift = false;
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -70,6 +87,18 @@ export default class PlayerRayState extends ThrowState {
 		this.player.loadSheet(SHEET);
 		this.player.currentFrame = 0;
 		this.updateAim();
+		this.player.gravityScale = GRAVITY_SCALE;
+		this.game.sounds.play(SoundName.RayReload);
+	}
+
+	/**
+	 * Gives the player their normal gravity back, however the state ends.
+	 *
+	 * @returns {void}
+	 */
+	exit() {
+		this.player.gravityScale = 1;
+		super.exit();
 	}
 
 	/**
@@ -124,8 +153,8 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * Fires the beam from the muzzle along the aim. Ability.activate() has
-	 * already started the cooldown.
+	 * Fires the laser from the muzzle along the aim and kicks the player
+	 * back the other way. Ability.activate() has already started the cooldown.
 	 *
 	 * @returns {void}
 	 */
@@ -147,6 +176,21 @@ export default class PlayerRayState extends ThrowState {
 			),
 		);
 		this.game.sounds.play(SoundName.RayShot);
+		this.recoil();
+	}
+
+	/**
+	 * Pushes the player back, away from where they shot.
+	 *
+	 * @returns {void}
+	 */
+	recoil() {
+		const { body } = this.player;
+
+		Body.setVelocity(body, {
+			x: body.velocity.x - this.aim.x * RECOIL_SPEED,
+			y: body.velocity.y - this.aim.y * RECOIL_SPEED,
+		});
 	}
 
 	/**
@@ -168,15 +212,25 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * How far to turn the gun so it points along the aim. The gun points
-	 * right in the art; mirrored, it points left, so it turns half a turn less.
+	 * How far to turn the gun so the antenna tip sits on the aim line. The
+	 * tip isn't level with the pivot in the art (it droops in the held
+	 * frame), so turning by the aim alone left the gun looking low. Turning
+	 * by the aim less the tip's own angle points the tip at the cursor.
+	 * Mirrored, the tip's angle is measured on the flipped art.
 	 *
 	 * @returns {number} Radians.
 	 */
 	getGunAngle() {
 		const angle = Math.atan2(this.aim.y, this.aim.x);
+		const muzzle = MUZZLES[this.player.currentFrame];
 
-		return this.player.facingRight ? angle : angle - Math.PI;
+		if (!muzzle) {
+			return this.player.facingRight ? angle : angle - Math.PI;
+		}
+
+		const flip = this.player.facingRight ? 1 : -1;
+
+		return angle - Math.atan2(muzzle.y, muzzle.x * flip);
 	}
 
 	/**

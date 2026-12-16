@@ -137,6 +137,13 @@ export default class Player extends GameObject {
 	 */
 	gravityDirection = null;
 
+	/**
+	 * How strongly the world's gravity pulls this player while it isn't
+	 * clinging to a platform: 1 is normal, lower floats. Abilities set it
+	 * while they play, like the Shrink + Grow Ray while it's a gun.
+	 */
+	gravityScale = 1;
+
 	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
 	surfaceNormal = null;
 
@@ -346,19 +353,24 @@ export default class Player extends GameObject {
 
 	/**
 	 * Swaps the world's gravity for a pull toward the platform the player
-	 * clings to. Arena calls this before every physics step, before Matter
-	 * adds the world's gravity, so the world's share is taken off here.
+	 * clings to, or, off a platform, weakens it by gravityScale. Arena calls
+	 * this before every physics step, before Matter adds the world's
+	 * gravity, so the world's share is taken off here.
 	 *
 	 * @returns {void}
 	 */
 	applyGravity() {
-		if (!this.gravityDirection) {
-			return;
-		}
-
 		const { gravity } = engine;
 		const strength = Math.hypot(gravity.x, gravity.y);
 		const scale = this.body.mass * gravity.scale;
+
+		if (!this.gravityDirection) {
+			// Matter adds the full pull, so take off the share not wanted.
+			const removed = scale * (1 - this.gravityScale);
+			this.body.force.x -= removed * gravity.x;
+			this.body.force.y -= removed * gravity.y;
+			return;
+		}
 
 		this.body.force.x += scale * (this.gravityDirection.x * strength - gravity.x);
 		this.body.force.y += scale * (this.gravityDirection.y * strength - gravity.y);

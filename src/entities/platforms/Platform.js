@@ -34,6 +34,13 @@ export default class Platform extends GameObject {
 	paintReach = { x: 0, y: 0 };
 
 	/**
+	 * The platform's sizeScale when the paint canvas was made. The canvas
+	 * keeps that size, and is drawn scaled by how much the platform has grown
+	 * or shrunk since, so the paint stays where it was put on the platform.
+	 */
+	paintSizeScale = 1;
+
+	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {MatterBody} body The platform's body.
 	 * @param {MapPlatform} definition Where the platform sits, from the map data.
@@ -106,7 +113,7 @@ export default class Platform extends GameObject {
 
 	/**
 	 * Presses an image onto the platform like paint, centred on a point in the
-	 * arena. It sticks where it lands and moves with the platform. Whatever
+	 * arena. It sticks where it lands and moves and resizes with the platform. Whatever
 	 * part is off the platform is never drawn: renderPaint() clips to the body.
 	 *
 	 * @param {string} imageName An ImageName.
@@ -126,12 +133,16 @@ export default class Platform extends GameObject {
 			return;
 		}
 
-		// Into the platform's frame: undo its position, then its rotation.
+		// Into the platform's frame: undo its position, its rotation, then
+		// any resize since the canvas was made.
 		const { position, angle: platformAngle } = this.body;
-		const dx = point.x - position.x;
-		const dy = point.y - position.y;
+		const scale = this.getPaintScale();
+		const dx = (point.x - position.x) / scale;
+		const dy = (point.y - position.y) / scale;
 		const cos = Math.cos(-platformAngle);
 		const sin = Math.sin(-platformAngle);
+		const canvasWidth = width / scale;
+		const canvasHeight = height / scale;
 
 		paint.save();
 		paint.globalAlpha = alpha;
@@ -140,7 +151,13 @@ export default class Platform extends GameObject {
 			this.paintReach.y + dx * sin + dy * cos,
 		);
 		paint.rotate(angle - platformAngle);
-		image.render(paint, -width / 2, -height / 2, width, height);
+		image.render(
+			paint,
+			-canvasWidth / 2,
+			-canvasHeight / 2,
+			canvasWidth,
+			canvasHeight,
+		);
 		paint.restore();
 	}
 
@@ -154,11 +171,19 @@ export default class Platform extends GameObject {
 
 		const { width, height } = this.getBodySize();
 		this.paintReach = { x: Math.ceil(width / 2), y: Math.ceil(height / 2) };
+		this.paintSizeScale = this.sizeScale;
 		this.paintCanvas = document.createElement("canvas");
 		this.paintCanvas.width = this.paintReach.x * 2;
 		this.paintCanvas.height = this.paintReach.y * 2;
 
 		return this.paintCanvas;
+	}
+
+	/**
+	 * @returns {number} How much bigger the platform is now than when the paint canvas was made.
+	 */
+	getPaintScale() {
+		return this.sizeScale / this.paintSizeScale;
 	}
 
 	/** @param {CanvasRenderingContext2D} context */
@@ -203,7 +228,8 @@ export default class Platform extends GameObject {
 
 	/**
 	 * Draws the paint on top of the platform, clipped to the body's outline
-	 * so it looks stuck on rather than hanging over the edge.
+	 * so it looks stuck on rather than hanging over the edge, and scaled with
+	 * the platform when the Shrink + Grow Ray has resized it.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
@@ -220,6 +246,8 @@ export default class Platform extends GameObject {
 		context.clip();
 		context.translate(position.x, position.y);
 		context.rotate(angle);
+		const scale = this.getPaintScale();
+		context.scale(scale, scale);
 		context.drawImage(
 			this.paintCanvas,
 			-this.paintReach.x,

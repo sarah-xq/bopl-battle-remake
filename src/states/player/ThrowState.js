@@ -15,6 +15,12 @@ export default class ThrowState extends PlayerState {
 	isFinished = false;
 	userReleased = false;
 
+	/**
+	 * Whether PlayerThrowState gives the player its gentle lift in the air.
+	 * Powers that set their own gravity turn it off.
+	 */
+	usesAirLift = true;
+
 	/** Mouse button that started this throw, so its release ends it. */
 	mouseButton = Input.MOUSE.LEFT;
 

@@ -1,10 +1,17 @@
-import Animation from "@lib/Animation.js";
+import Particle from "@lib/Particle.js";
+import ParticleSystem from "@lib/ParticleSystem.js";
+import {
+	getRandomNumber,
+	getRandomPositiveNumber,
+	pickRandomElement,
+} from "@lib/Random.js";
+import Vector from "@lib/Vector.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { projectileSheets } from "@src/config/sprites.js";
+import { SoundName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
 
-const { Bodies, Body, Composite, Query } = matter;
+const { Bodies, Composite, Query } = matter;
 
 /** What the ray does to whatever it hits: how many size tiers it moves it. */
 export const BeamMode = Object.freeze({
@@ -12,73 +19,89 @@ export const BeamMode = Object.freeze({
 	Shrink: -1,
 });
 
-/** The ring where the beam hits: green for grow, pink for shrink. */
-export const BEAM_COLOURS = Object.freeze({
-	[BeamMode.Grow]: "#6dff4f",
-	[BeamMode.Shrink]: "#ff4fd2",
-});
+/**
+ * The laser's colours: green for grow, orange for shrink. The core is the
+ * bright line down the middle; the particles pick from the rest at random.
+ *
+ * @type {Record<number, { core: string, glow: string, particles: ParticleColour[] }>}
+ */
+const LASER_COLOURS = {
+	[BeamMode.Grow]: {
+		core: "#e6ffd6",
+		glow: "#4dff3a",
+		particles: [
+			{ r: 109, g: 255, b: 79 },
+			{ r: 57, g: 220, b: 90 },
+			{ r: 180, g: 255, b: 140 },
+			{ r: 30, g: 190, b: 60 },
+		],
+	},
+	[BeamMode.Shrink]: {
+		core: "#fff0d9",
+		glow: "#ff8a1f",
+		particles: [
+			{ r: 255, g: 140, b: 30 },
+			{ r: 255, g: 100, b: 0 },
+			{ r: 255, g: 190, b: 90 },
+			{ r: 230, g: 80, b: 10 },
+		],
+	},
+};
 
-// Pixels per second: across the whole arena in about a third of a second.
-const BEAM_SPEED = 4000;
-
-// Half the width of what the beam can hit, in pixels.
+// Half the width of what the laser can hit, in pixels.
 const BEAM_RADIUS = 5;
 
-// The beam moves this far at a time, in pixels, checking for hits on each
-// one, so it can't skip through a thin platform or a shrunk player.
+// The laser is traced this far at a time, in pixels, checking for hits on
+// each step, so it can't skip through a thin platform or a shrunk player.
 const SUB_STEP = 8;
 
-const SHEET = projectileSheets.rayBeam;
-// Seconds per frame of the streak's crackle.
-const FRAME_INTERVAL = 0.03;
-// How long and how thick the streak is drawn, in pixels. The art is 532 by
-// about 24; it's squashed lengthwise so it trails behind the head.
-const STREAK_LENGTH = 220;
-const STREAK_THICKNESS = 16;
-
-// How far past the arena's edges the beam goes before it's gone, in pixels.
+// How far past the arena's edges the laser reaches when it hits nothing.
 const OFF_SCREEN_MARGIN = 50;
 
-// The ring where the beam hits: how long it lasts and how wide it gets.
-const HIT_TIME = 0.3;
-const HIT_RADIUS = 34;
+// Seconds the laser stays on screen, fading out.
+const LASER_TIME = 0.35;
+// The glowing line's thickness when it fires, in pixels. It thins to nothing.
+const GLOW_WIDTH = 14;
+const CORE_WIDTH = 4;
+
+// One particle every this many pixels of laser.
+const PARTICLE_SPACING = 5;
+// Pixels per second the particles drift off the line, either way.
+const PARTICLE_DRIFT = 70;
+const PARTICLE_RADIUS = { min: 1.5, max: 4 };
+const PARTICLE_LIFETIME = { min: 0.2, max: 0.5 };
 
 /**
- * The shot fired by the Shrink + Grow Ray. It flies straight, ignoring
- * gravity, and the first player, platform or projectile it touches moves one
- * size tier up or down. It doesn't push anything: it isn't part of the
- * physics, and finds what it hits with ray casts.
+ * The shot fired by the Shrink + Grow Ray: a laser that reaches its target
+ * the moment it fires. The first player, platform or projectile on its line
+ * moves one size tier up or down. It doesn't push anything: it isn't part of
+ * the physics, and finds what it hits with ray casts. Then it lingers as a
+ * glowing line that thins out, shedding particles, green for grow and orange
+ * for shrink.
  *
  * Owner: Caio Nunes (Shrink + Grow Ray).
  * @see src/states/player/PlayerRayState.js
  */
 export default class Beam extends Projectile {
-	/** Pixels flown so far, so the trail doesn't start behind the gun. */
-	travelled = 0;
+	/** Seconds left before the laser has faded out. */
+	timeLeft = LASER_TIME;
+
+	/** The sparks along the laser. */
+	effects = new ParticleSystem();
 
 	/**
-	 * Seconds left on the hit ring, once the beam has hit something.
-	 *
-	 * @type {number | null}
-	 */
-	hitTimer = null;
-
-	/** Whether the hit changed anything. A target at its size limit just fizzles. */
-	didResize = false;
-
-	/**
-	 * Builds a beam at the gun's muzzle.
+	 * Fires a laser from the gun's muzzle.
 	 *
 	 * @param {GameServices} game Browser and game services.
 	 * @param {Player} owner The player firing it.
 	 * @param {Point} position Where it leaves the gun.
-	 * @param {Point} direction Which way it flies, as a unit vector.
+	 * @param {Point} direction Which way it goes, as a unit vector.
 	 * @param {number} mode A BeamMode.
-	 * @returns {Beam} The fired beam.
+	 * @returns {Beam} The fired laser.
 	 */
 	static fire(game, owner, position, direction, mode) {
 		// Static, so gravity leaves it alone, and with an empty mask, so it
-		// never collides with anything: it's moved and tested by hand.
+		// never collides with anything. It only marks where the laser starts.
 		const body = Bodies.circle(position.x, position.y, BEAM_RADIUS, {
 			isStatic: true,
 			isSensor: true,
@@ -89,75 +112,67 @@ export default class Beam extends Projectile {
 	}
 
 	/**
+	 * Traces the laser to whatever it hits, resizes it straight away and
+	 * plays the hit sound.
+	 *
 	 * @param {GameServices} game Browser and game services.
-	 * @param {MatterBody} body The beam's head.
+	 * @param {MatterBody} body Where the laser starts.
 	 * @param {Player} owner The player who fired it.
-	 * @param {Point} direction Which way it flies, as a unit vector.
+	 * @param {Point} direction Which way it goes, as a unit vector.
 	 * @param {number} mode A BeamMode.
 	 */
 	constructor(game, body, owner, direction, mode) {
 		super(game, body, owner);
 		this.direction = { ...direction };
 		this.mode = mode;
-		this.colour = BEAM_COLOURS[mode];
-		this.loadSheet(SHEET);
-		this.crackle = new Animation(
-			SHEET.frames.map((_, index) => index),
-			FRAME_INTERVAL,
-		);
+		this.colours = LASER_COLOURS[mode];
+		this.start = { ...body.position };
+
+		// The body is only needed to trace from; nothing should find it.
+		Composite.remove(world, body);
+
+		const { end, target } = this.trace();
+		this.end = end;
+
+		if (target) {
+			target.changeSizeTier(mode);
+			game.sounds.play(SoundName.RayHit);
+		}
+		this.spawnParticles();
 	}
 
 	/**
-	 * Flies on, a sub-step at a time, until it hits something or leaves the
-	 * arena. After a hit, plays the ring until it's done.
+	 * Walks the laser out from the muzzle a sub-step at a time until it
+	 * touches something or leaves the arena.
 	 *
-	 * @param {number} dt Elapsed seconds.
-	 * @returns {void}
+	 * @returns {{ end: Point, target: GameObject | undefined }} Where the laser stops, and what it hit there.
 	 */
-	update(dt) {
-		if (this.hitTimer !== null) {
-			this.hitTimer -= dt;
-			if (this.hitTimer <= 0) {
-				this.shouldCleanUp = true;
-			}
-			return;
-		}
-
-		this.crackle.update(dt);
-		this.currentFrame = this.crackle.getCurrentFrame();
-
+	trace() {
 		const targets = Composite.allBodies(world).filter((body) =>
 			this.canHit(body),
 		);
-		let remaining = BEAM_SPEED * dt;
+		let point = { ...this.start };
 
-		while (remaining > 0) {
-			const step = Math.min(SUB_STEP, remaining);
-			const start = { ...this.body.position };
-			const end = {
-				x: start.x + this.direction.x * step,
-				y: start.y + this.direction.y * step,
+		while (!this.isOffScreen(point)) {
+			const next = {
+				x: point.x + this.direction.x * SUB_STEP,
+				y: point.y + this.direction.y * SUB_STEP,
 			};
-			const target = this.findFirstHit(targets, start, end);
+			const target = this.findFirstHit(targets, point, next);
 
 			if (target) {
-				this.hit(target);
-				return;
+				return { end: point, target };
 			}
 
-			Body.setPosition(this.body, end);
-			this.travelled += step;
-			remaining -= step;
+			point = next;
 		}
 
-		if (this.isOffScreen()) {
-			this.removeBody();
-		}
+		return { end: point, target: undefined };
 	}
 
 	/**
 	 * @param {MatterBody} body A body in the world.
-	 * @returns {boolean} Whether the beam can hit it: not the beam itself, its owner, another beam, or anything already gone.
+	 * @returns {boolean} Whether the laser can hit it: not its owner, another laser, or anything already gone.
 	 */
 	canHit(body) {
 		const entity = body.parent.entity;
@@ -172,7 +187,7 @@ export default class Beam extends Projectile {
 	}
 
 	/**
-	 * @param {MatterBody[]} targets Bodies the beam can hit.
+	 * @param {MatterBody[]} targets Bodies the laser can hit.
 	 * @param {Point} start Where this sub-step starts.
 	 * @param {Point} end Where this sub-step ends.
 	 * @returns {GameObject | undefined} The object nearest the start that the sub-step touches.
@@ -196,23 +211,10 @@ export default class Beam extends Projectile {
 	}
 
 	/**
-	 * Resizes the target and stops here, leaving the hit ring behind.
-	 *
-	 * @param {GameObject} target What the beam hit.
-	 * @returns {void}
+	 * @param {Point} point A point in the arena.
+	 * @returns {boolean} Whether it's well past any edge of the arena.
 	 */
-	hit(target) {
-		this.didResize = target.changeSizeTier(this.mode);
-		this.hitTimer = HIT_TIME;
-		Composite.remove(world, this.body);
-	}
-
-	/**
-	 * @returns {boolean} Whether the head is well past any edge of the arena.
-	 */
-	isOffScreen() {
-		const { x, y } = this.body.position;
-
+	isOffScreen({ x, y }) {
 		return (
 			x < -OFF_SCREEN_MARGIN ||
 			x > CANVAS_WIDTH + OFF_SCREEN_MARGIN ||
@@ -222,65 +224,105 @@ export default class Beam extends Projectile {
 	}
 
 	/**
-	 * Draws the crackling streak, or the ring where it hit.
+	 * Scatters sparks all along the laser, each drifting off the line and
+	 * fading on its own.
+	 *
+	 * @returns {void}
+	 */
+	spawnParticles() {
+		const { start, end, direction } = this;
+		const length = Math.hypot(end.x - start.x, end.y - start.y);
+		const count = Math.max(1, Math.floor(length / PARTICLE_SPACING));
+		// Square to the laser, for the drift.
+		const normal = { x: -direction.y, y: direction.x };
+		const palette = this.colours.particles;
+
+		for (let index = 0; index < count; index += 1) {
+			const along = getRandomPositiveNumber(0, length);
+			const drift = getRandomNumber(0, PARTICLE_DRIFT);
+			const colour = pickRandomElement(palette);
+
+			this.effects.add(
+				new Particle(
+					start.x + direction.x * along,
+					start.y + direction.y * along,
+					colour,
+					{
+						velocity: new Vector(normal.x * drift, normal.y * drift),
+						radius: getRandomPositiveNumber(
+							PARTICLE_RADIUS.min,
+							PARTICLE_RADIUS.max,
+						),
+						lifetime: getRandomPositiveNumber(
+							PARTICLE_LIFETIME.min,
+							PARTICLE_LIFETIME.max,
+						),
+					},
+				),
+			);
+		}
+	}
+
+	/**
+	 * Fades the laser and its sparks, and goes once both are gone.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		this.timeLeft = Math.max(0, this.timeLeft - dt);
+		this.effects.update(dt);
+
+		if (this.timeLeft === 0 && this.effects.particles.length === 0) {
+			this.shouldCleanUp = true;
+		}
+	}
+
+	/**
+	 * Draws the glowing line and the sparks, added onto what's behind so they
+	 * light it up.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
 	render(context) {
-		if (this.hitTimer === null) {
-			this.renderStreak(context);
-		} else {
-			this.renderHit(context);
-		}
-	}
-
-	/**
-	 * Draws the streak pointing along the flight, its front end on the head.
-	 * It's never longer than the distance flown, so it doesn't poke out
-	 * behind the gun.
-	 *
-	 * @param {CanvasRenderingContext2D} context Rendering context.
-	 * @returns {void}
-	 */
-	renderStreak(context) {
-		const frame = this.frames[this.currentFrame];
-		const sprite = this.sprites[this.currentFrame];
-		const length = Math.min(this.travelled, STREAK_LENGTH);
-
-		if (!frame || !sprite || length <= 0) {
-			return;
-		}
-
-		const { x, y } = this.body.position;
-
 		context.save();
-		context.translate(x, y);
-		context.rotate(Math.atan2(this.direction.y, this.direction.x));
-		context.scale(length / frame.width, STREAK_THICKNESS / frame.height);
-		sprite.render(context, -frame.width, -frame.height / 2);
+		context.globalCompositeOperation = "lighter";
+		this.renderLine(context);
+		this.effects.render(context);
 		context.restore();
 	}
 
 	/**
-	 * An expanding ring that fades out. Smaller and grey if nothing changed.
+	 * A wide glow with a bright core, both thinning to nothing as it fades.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
-	renderHit(context) {
-		const progress = 1 - Math.max(0, this.hitTimer ?? 0) / HIT_TIME;
-		const maxRadius = this.didResize ? HIT_RADIUS : HIT_RADIUS / 2;
-		const { x, y } = this.body.position;
+	renderLine(context) {
+		const strength = this.timeLeft / LASER_TIME;
+
+		if (strength <= 0) {
+			return;
+		}
+
+		const { start, end, colours } = this;
 
 		context.save();
-		context.globalAlpha = 1 - progress;
-		context.strokeStyle = this.didResize ? this.colour : "#bbbbbb";
-		context.shadowColor = context.strokeStyle;
-		context.shadowBlur = 10;
-		context.lineWidth = 4 * (1 - progress) + 1;
+		context.lineCap = "round";
+		context.globalAlpha = strength;
+		context.shadowColor = colours.glow;
+		context.shadowBlur = 16;
+
+		context.strokeStyle = colours.glow;
+		context.lineWidth = GLOW_WIDTH * strength;
 		context.beginPath();
-		context.arc(x, y, maxRadius * progress, 0, Math.PI * 2);
+		context.moveTo(start.x, start.y);
+		context.lineTo(end.x, end.y);
+		context.stroke();
+
+		context.strokeStyle = colours.core;
+		context.lineWidth = CORE_WIDTH * strength;
 		context.stroke();
 		context.restore();
 	}
