@@ -2,7 +2,7 @@
 
 ## Local multiplayer
 
-Open **Play** from the title screen. Each controller presses **A** to join, uses the D-pad to change abilities or colour, then presses **A** to ready up. One player can join with a mouse by clicking an empty card and ready up with its check mark. Once everyone is ready, press **Start** on a joined controller or click **START!**. A solo player gets a practice dummy.
+Open **Play** from the title screen to join with up to three controllers and one keyboard-and-mouse player. Each controller presses **A** to join, uses the D-pad to change abilities or colour, then presses **A** to ready up. One player can join with a mouse by clicking an empty card and ready up with its check mark. Once everyone is ready, press **Start** on a joined controller or click **START!**. A solo player gets a practice dummy.
 
 | Action | Xbox controller | Keyboard and mouse |
 | --- | --- | --- |

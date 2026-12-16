@@ -12,7 +12,7 @@ export const UI_FONT = "sans-serif";
 export const DEBUG_TOGGLE_KEY = "Q";
 
 // Number of player slots offered by the local lobby.
-export const MAX_PLAYERS = 2;
+export const MAX_PLAYERS = 4;
 
 // Seconds the round setup counts down before play begins.
 export const ROUND_COUNTDOWN = 0;
