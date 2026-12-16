@@ -17,10 +17,8 @@ const DOWN_KEYS = [Input.KEYS.ARROW_DOWN, Input.KEYS.S];
 // bottom starting with the last button. Times are in seconds.
 const INTRO_STAGGER = 0.08;
 const INTRO_DURATION = 0.5;
-const INTRO_TOTAL = INTRO_STAGGER * 3 + INTRO_DURATION;
 const OUTRO_STAGGER = 0.08;
 const OUTRO_DURATION = 0.42;
-const OUTRO_TOTAL = OUTRO_STAGGER * 3 + OUTRO_DURATION;
 
 /** How far off screen the buttons start and finish. */
 const INTRO_DISTANCE = 60;
@@ -93,11 +91,24 @@ const MENU_BUTTONS = [
 		squish: 0.92,
 	},
 	{
+		label: "INSTRUCTIONS",
+		stateName: StateName.Instructions,
+		width: 295,
+		height: 54,
+		centreY: 418,
+		fontSize: 34,
+		letterSpacing: 3,
+		lineWidth: 4,
+		stretch: 1,
+		weight: 0,
+		squish: 0.92,
+	},
+	{
 		label: "CREDITS",
 		isCredits: true,
 		width: 162,
 		height: 54,
-		centreY: 418,
+		centreY: 484,
 		fontSize: 34,
 		letterSpacing: 3,
 		lineWidth: 4,
@@ -109,7 +120,7 @@ const MENU_BUTTONS = [
 		label: "EXIT",
 		width: 102,
 		height: 48,
-		centreY: 480,
+		centreY: 546,
 		fontSize: 32,
 		letterSpacing: 3,
 		lineWidth: 4,
@@ -129,6 +140,9 @@ const BUTTONS = MENU_BUTTONS.map(({ centreY, ...button }) => ({
 		height: button.height,
 	},
 }));
+
+const INTRO_TOTAL = INTRO_STAGGER * (BUTTONS.length - 1) + INTRO_DURATION;
+const OUTRO_TOTAL = OUTRO_STAGGER * (BUTTONS.length - 1) + OUTRO_DURATION;
 
 /** The credits popup's only button, which sits over its bottom edge. */
 /** @type {MenuButtonStyle} */
@@ -151,7 +165,11 @@ const BACK_BUTTON = {
 const CREDITS_HEADING_COLOUR = "#145b88";
 
 /** The screens that keep the menu track playing after the title screen. */
-const MUSIC_STATES = new Set([StateName.Settings, StateName.AbilitySelect]);
+const MUSIC_STATES = new Set([
+	StateName.Settings,
+	StateName.Instructions,
+	StateName.AbilitySelect,
+]);
 
 /** The same lines the game's original credits screen showed. */
 /** @type {readonly string[]} */
@@ -195,7 +213,7 @@ const CREDITS_SMALL_STYLE = {
 
 /**
  * The main menu, over the game's cloudy sky. Play opens the ability select
- * screen, Settings opens its own screen, Credits opens a popup over this
+ * screen, Settings and Instructions open their own screens, Credits opens a popup over this
  * screen, and Exit closes the game. The mouse can hover and click any button,
  * or use the arrow keys / D-pad and confirm with Enter / A.
  */
@@ -366,8 +384,7 @@ export default class TitleScreenState extends State {
 			? () => {
 					this.game.sounds.play(SoundName.Bonus2);
 
-					// Settings and the lobby keep the menu music
-					// running; battles do not.
+					// Keep the menu music playing between menu screens.
 					if (!MUSIC_STATES.has(stateName)) {
 						this.game.music.stop();
 					}
