@@ -25,6 +25,7 @@ export const soundGroups = {
 	"menu-tap": 1,
 	"retro-confirm": 1,
 	"ray-shot": 1,
+	swallow: 1,
 };
 
 /** The original Bopl file behind each sound name. */
@@ -47,6 +48,7 @@ const soundFiles = {
 	"retro-confirm-1": "Retro Confirm Button.ogg",
 	"bite-1": "Single_bite.ogg",
 	"ray-shot-1": "Warp Zap 4.ogg",
+	"swallow-1": "Swallow_1.ogg",
 };
 
 /**

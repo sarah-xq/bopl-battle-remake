@@ -151,6 +151,7 @@ export const SoundName = {
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 	RayShot: "ray-shot-1",
+	Swallow: "swallow-1",
 };
 
 /**

@@ -1,5 +1,6 @@
 import Animation from "@lib/Animation.js";
 import { abilitySheets } from "@src/config/sprites.js";
+import { SoundName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
 
@@ -9,9 +10,10 @@ const SHEET = abilitySheets.eat;
 const FRAME_INTERVAL = 0.04;
 
 /**
- * Plays the bite after eating a player two size tiers smaller, then goes
- * back to locomotion. The player holds still where it bit, even on a wall
- * or in mid-air, which gives the eat a short pause.
+ * Plays the bite and swallow after eating a player two size tiers smaller,
+ * with the gulp at the end, then goes back to locomotion. The player holds
+ * still where it bit, even on a wall or in mid-air, which gives the eat a
+ * short pause.
  *
  * Owner: Caio Nunes (Shrink + Grow Ray).
  * @see Player.eat()
@@ -67,6 +69,7 @@ export default class PlayerEatState extends PlayerState {
 		this.player.currentFrame = this.animation.getCurrentFrame();
 
 		if (this.animation.isDone()) {
+			this.game.sounds.play(SoundName.Swallow);
 			this.returnToLocomotion();
 		}
 	}

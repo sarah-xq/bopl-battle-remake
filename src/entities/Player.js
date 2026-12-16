@@ -227,14 +227,15 @@ export default class Player extends GameObject {
 
 	/**
 	 * Eats a player at least two size tiers smaller (Arena checks that). The
-	 * victim is eliminated, and this player plays the bite unless it's busy
-	 * with an ability, which carries on.
+	 * victim vanishes into this player, which plays the bite and swallow
+	 * unless it's busy with an ability; then the ability carries on and the
+	 * swallow is only heard.
 	 *
 	 * @param {Player} victim The smaller player.
 	 * @returns {void}
 	 */
 	eat(victim) {
-		victim.changeState(PlayerStateName.Death);
+		victim.changeState(PlayerStateName.Death, { eaten: true });
 
 		const state = this.stateMachine.currentState;
 		const isMoving = LOCOMOTION_STATES.some(
@@ -243,6 +244,8 @@ export default class Player extends GameObject {
 
 		if (isMoving) {
 			this.changeState(PlayerStateName.Eat, { victim });
+		} else {
+			this.game.sounds.play(SoundName.Swallow);
 		}
 	}
 

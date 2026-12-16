@@ -15,12 +15,19 @@ const FRAME_INTERVAL = 0.05;
  */
 export default class PlayerDeathState extends PlayerState {
 	/**
-	 * @param {unknown} props Transition data.
+	 * @param {{ eaten?: boolean } | undefined} props Set `eaten` when a bigger
+	 * player ate this one: it vanishes into them, with no splat, sound or paint.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
 		this.player.die();
+
+		if (props?.eaten) {
+			this.animation = undefined;
+			return;
+		}
+
 		this.game.sounds.play(SoundName.Death);
 
 		this.animation = new Animation(
@@ -58,7 +65,8 @@ export default class PlayerDeathState extends PlayerState {
 	 * @returns {void}
 	 */
 	render(context) {
-		if (this.animation?.isDone()) {
+		// No animation means the player was eaten, so there's nothing to draw.
+		if (!this.animation || this.animation.isDone()) {
 			return;
 		}
 

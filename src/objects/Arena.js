@@ -1,8 +1,4 @@
-import Particle from "@lib/Particle.js";
-import ParticleSystem from "@lib/ParticleSystem.js";
-import { getRandomNumber } from "@lib/Random.js";
 import Sprite from "@lib/Sprite.js";
-import Vector from "@lib/Vector.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
 import { EventName, ImageName, InputDevice, SoundName } from "@src/enums.js";
@@ -29,14 +25,6 @@ const EAT_REACH = 4;
 // Seconds the whole arena freezes when someone is eaten.
 const EAT_HITSTOP = 0.1;
 
-// The burst of goo where an eaten player was.
-const BURST_COUNT = 28;
-const BURST_SPEED = { min: 120, max: 380 };
-const BURST_RADIUS = { min: 2, max: 6 };
-const BURST_LIFETIME = { min: 0.35, max: 0.7 };
-// Pixels per second, every second: the goo arcs down.
-const BURST_GRAVITY = new Vector(0, 900);
-
 /**
  * Everything in play for one round: the map's platforms, the players, and
  * whatever their abilities launch. It owns the physics world for the round
@@ -54,9 +42,6 @@ export default class Arena {
 
 	/** Seconds left on the freeze after an eat. */
 	hitstop = 0;
-
-	/** Short-lived effects drawn over everything, like the eat burst. */
-	effects = new ParticleSystem();
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -84,8 +69,6 @@ export default class Arena {
 	 * @returns {void}
 	 */
 	update(dt) {
-		this.effects.update(dt);
-
 		if (this.hitstop > 0) {
 			this.hitstop = Math.max(0, this.hitstop - dt);
 			return;
@@ -247,8 +230,6 @@ export default class Arena {
 				object.render(context);
 			},
 		);
-
-		this.effects.render(context);
 	}
 
 	/**
@@ -291,57 +272,17 @@ export default class Arena {
 	}
 
 	/**
-	 * Eliminates the victim, bursts them into goo, plays the bite, and
-	 * freezes the arena for a moment so the eat lands.
+	 * The victim vanishes into the eater, the bite plays, and the arena
+	 * freezes for a moment so the eat lands.
 	 *
 	 * @param {Player} eater The bigger player.
 	 * @param {Player} victim The smaller player.
 	 * @returns {void}
 	 */
 	eat(eater, victim) {
-		// Read before the victim's body leaves the world.
-		const { x, y } = victim.body.position;
-
 		eater.eat(victim);
-		this.burst(x, y, victim.slot.colour);
 		this.game.sounds.play(SoundName.Bite);
 		this.hitstop = EAT_HITSTOP;
-	}
-
-	/**
-	 * Sprays goo of the given colour out in every direction.
-	 *
-	 * @param {number} x Where the burst is, in pixels.
-	 * @param {number} y Where the burst is, in pixels.
-	 * @param {string} hexColour A colour like "#e84a5f".
-	 * @returns {void}
-	 */
-	burst(x, y, hexColour) {
-		const colour = {
-			r: Number.parseInt(hexColour.slice(1, 3), 16),
-			g: Number.parseInt(hexColour.slice(3, 5), 16),
-			b: Number.parseInt(hexColour.slice(5, 7), 16),
-		};
-
-		for (let index = 0; index < BURST_COUNT; index += 1) {
-			const angle = getRandomNumber(0, Math.PI * 2);
-			const speed = getRandomNumber(BURST_SPEED.min, BURST_SPEED.max);
-
-			this.effects.add(
-				new Particle(x, y, colour, {
-					velocity: new Vector(
-						Math.cos(angle) * speed,
-						Math.sin(angle) * speed,
-					),
-					force: BURST_GRAVITY,
-					radius: getRandomNumber(BURST_RADIUS.min, BURST_RADIUS.max),
-					lifetime: getRandomNumber(
-						BURST_LIFETIME.min,
-						BURST_LIFETIME.max,
-					),
-				}),
-			);
-		}
 	}
 
 	/**
