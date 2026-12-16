@@ -64,20 +64,69 @@ export default class RoundedRectanglePlatform extends Platform {
 		return this.originalCornerRadius * this.scale;
 	}
 
-	/** The rectangle connecting the rounded corners' centres. */
+	/**
+	 * The rectangle connecting the rounded corners' centres, in the
+	 * platform's own frame: centred on (0, 0) and unrotated. A tilted
+	 * platform's inner rectangle is tilted too, so measure against it with
+	 * toLocal() and turn the answer back with toWorld().
+	 *
+	 * @returns {Rectangle}
+	 */
 	get innerRectangle() {
-		const { x, y } = this.body.position;
 		return Rectangle.fromCenter(
-			x,
-			y,
+			0,
+			0,
 			this.innerWidth * this.scale,
 			this.innerHeight * this.scale,
 		);
 	}
 
+	/**
+	 * @param {Point} point A point in the arena.
+	 * @returns {Point} The same point in the platform's frame: from its centre, with its turn undone.
+	 */
+	toLocal(point) {
+		const { position, angle } = this.body;
+		return rotate({ x: point.x - position.x, y: point.y - position.y }, -angle);
+	}
+
+	/**
+	 * @param {Point} point A point in the platform's frame.
+	 * @returns {Point} The same point in the arena.
+	 */
+	toWorld(point) {
+		const { position, angle } = this.body;
+		const turned = rotate(point, angle);
+		return { x: position.x + turned.x, y: position.y + turned.y };
+	}
+
+	/**
+	 * @param {Point} direction A direction in the platform's frame.
+	 * @returns {Point} The same direction in the arena, turned with the platform.
+	 */
+	toWorldDirection(direction) {
+		return rotate(direction, this.body.angle);
+	}
+
 	/** @param {CanvasRenderingContext2D} context */
 	renderDebug(context) {
 		super.renderDebug(context);
+		const { position, angle } = this.body;
+		context.save();
+		context.translate(position.x, position.y);
+		context.rotate(angle);
 		this.innerRectangle.render(context, "blue");
+		context.restore();
 	}
+}
+
+/**
+ * @param {Point} point A point or direction.
+ * @param {number} angle Radians, clockwise on screen.
+ * @returns {Point} It turned about the origin.
+ */
+function rotate({ x, y }, angle) {
+	const cos = Math.cos(angle);
+	const sin = Math.sin(angle);
+	return { x: x * cos - y * sin, y: x * sin + y * cos };
 }

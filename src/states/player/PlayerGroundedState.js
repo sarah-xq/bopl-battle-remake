@@ -111,7 +111,8 @@ export default class PlayerGroundedState extends PlayerState {
 
 	/**
 	 * The point inside the bound platform that its edge is measured from: the
-	 * nearest point on a rounded rectangle's inner rectangle, or a circle's centre.
+	 * nearest point on a rounded rectangle's inner rectangle (tilted with the
+	 * platform), or a circle's centre.
 	 *
 	 * @returns {Point}
 	 */
@@ -120,7 +121,10 @@ export default class PlayerGroundedState extends PlayerState {
 		const { position } = this.player.body;
 
 		if (platform instanceof RoundedRectanglePlatform) {
-			return platform.innerRectangle.closestPoint(position.x, position.y);
+			const local = platform.toLocal(position);
+			return platform.toWorld(
+				platform.innerRectangle.closestPoint(local.x, local.y),
+			);
 		}
 
 		return { ...(platform?.body.position ?? position) };
@@ -143,151 +147,21 @@ export default class PlayerGroundedState extends PlayerState {
 
 	/**
 	 * The unit vector pointing straight out of the bound platform's surface at the
-	 * player's position.
+	 * player's position. A rounded rectangle is worked out in its own frame,
+	 * where its inner rectangle is level, and the normal turned back after, so
+	 * tilted platforms work too.
 	 *
 	 * @returns {Point | null} Null when the player isn't on a platform.
 	 */
 	calculateNormal() {
-		if (this.player.boundPlatform instanceof RoundedRectanglePlatform) {
-			const { position } = this.player.body;
-			const { x, y, width, height } = this.player.boundPlatform.innerRectangle;
+		const platform = this.player.boundPlatform;
 
-			// The point on the inner rectangle nearest the player's centre.
-			const closestPointX = Math.min(Math.max(position.x, x), x + width);
-			const closestPointY = Math.min(Math.max(position.y, y), y + height);
-
-			// getPoint traces the outline at the player's distance from the inner
-			// rectangle: its four sides pushed out by `radius`, joined by a quarter
-			// circle round each corner. The player is always somewhere on it.
-			const radius = Math.hypot(
-				position.x - closestPointX,
-				position.y - closestPointY,
-			);
-
-			// The player's centre is inside the inner rectangle, so there's no outline.
-			if (radius === 0) return { x: 0, y: -1 };
-
-			const arcLength = (Math.PI * radius) / 2;
-
-			/**
-			 * A quarter circle around a corner, starting at the given angle.
-			 * @param {number} centerX
-			 * @param {number} centerY
-			 * @param {number} startAngle
-			 * @returns {(distance: number) => Point}
-			 */
-			const arc = (centerX, centerY, startAngle) => (distance) => {
-				const angle = startAngle - distance / radius;
-				return {
-					x: centerX + radius * Math.cos(angle),
-					y: centerY + radius * Math.sin(angle),
-				};
-			};
-
-			// Goes anticlockwise on screen, starting at the top side's right end.
-			// That direction makes getCurveUnitNormal point out of the platform.
-			/** @type {{ length: number, at: (distance: number) => Point }[]} */
-			const segments = [
-				{
-					length: width,
-					at: (distance) => ({ x: x + width - distance, y: y - radius }),
-				}, // Top side
-				{ length: arcLength, at: arc(x, y, -Math.PI / 2) }, // Top-left corner
-				{
-					length: height,
-					at: (distance) => ({ x: x - radius, y: y + distance }),
-				}, // Left side
-				{ length: arcLength, at: arc(x, y + height, Math.PI) }, // Bottom-left corner
-				{
-					length: width,
-					at: (distance) => ({ x: x + distance, y: y + height + radius }),
-				}, // Bottom side
-				{ length: arcLength, at: arc(x + width, y + height, Math.PI / 2) }, // Bottom-right corner
-				{
-					length: height,
-					at: (distance) => ({
-						x: x + width + radius,
-						y: y + height - distance,
-					}),
-				}, // Right side
-				{ length: arcLength, at: arc(x + width, y, 0) }, // Top-right corner
-			];
-
-			const perimeter = 2 * (width + height) + 4 * arcLength;
-			/** @param {number} t Fraction of the way around the outline. */
-
-			const getPoint = (t) => {
-				let distance = t * perimeter;
-
-				for (const segment of segments) {
-					if (distance <= segment.length) return segment.at(distance);
-					distance -= segment.length;
-				}
-
-				return segments[0].at(0);
-			};
-
-			// Work out which segment the player is on, and how far along it.
-			const isLeft = closestPointX === x;
-			const isRight = closestPointX === x + width;
-			const isTop = closestPointY === y;
-			const isBottom = closestPointY === y + height;
-
-			/**
-			 * How far round a corner's arc the player is.
-			 * @param {number} centerX
-			 * @param {number} centerY
-			 * @param {number} startAngle
-			 */
-			const alongArc = (centerX, centerY, startAngle) => {
-				const angle = Math.atan2(position.y - centerY, position.x - centerX);
-				let turned = (startAngle - angle) % (2 * Math.PI);
-				if (turned < 0) turned += 2 * Math.PI;
-				// A hair past the start can wrap round to almost a full turn.
-				if (turned > Math.PI) turned = 0;
-				return Math.min(turned, Math.PI / 2) * radius;
-			};
-
-			let index;
-			let distanceAlong;
-
-			if (isTop && isLeft) {
-				index = 1;
-				distanceAlong = alongArc(x, y, -Math.PI / 2);
-			} else if (isBottom && isLeft) {
-				index = 3;
-				distanceAlong = alongArc(x, y + height, Math.PI);
-			} else if (isBottom && isRight) {
-				index = 5;
-				distanceAlong = alongArc(x + width, y + height, Math.PI / 2);
-			} else if (isTop && isRight) {
-				index = 7;
-				distanceAlong = alongArc(x + width, y, 0);
-			} else if (isTop) {
-				index = 0;
-				distanceAlong = x + width - closestPointX;
-			} else if (isLeft) {
-				index = 2;
-				distanceAlong = closestPointY - y;
-			} else if (isBottom) {
-				index = 4;
-				distanceAlong = closestPointX - x;
-			} else {
-				index = 6;
-				distanceAlong = y + height - closestPointY;
-			}
-
-			const distanceBefore = segments
-				.slice(0, index)
-				.reduce((total, segment) => total + segment.length, 0);
-
-			const t = (distanceBefore + distanceAlong) / perimeter;
-
-			const normal = this.getCurveUnitNormal(getPoint, t);
-			return normal.x === 0 && normal.y === 0 ? { x: 0, y: -1 } : normal;
-		} else if (this.player.boundPlatform instanceof CirclePlatform) {
+		if (platform instanceof RoundedRectanglePlatform) {
+			const local = this.getLocalNormal(platform);
+			return platform.toWorldDirection(local);
+		} else if (platform instanceof CirclePlatform) {
 			// A circle's normal points straight out from its centre.
-			const center = this.player.boundPlatform.body.position;
+			const center = platform.body.position;
 			const { position } = this.player.body;
 			const dx = position.x - center.x;
 			const dy = position.y - center.y;
@@ -299,6 +173,151 @@ export default class PlayerGroundedState extends PlayerState {
 		}
 
 		return null;
+	}
+
+	/**
+	 * The normal on a rounded rectangle, in the platform's own frame.
+	 *
+	 * @param {RoundedRectanglePlatform} platform The bound platform.
+	 * @returns {Point} A unit vector, unrotated.
+	 */
+	getLocalNormal(platform) {
+		const position = platform.toLocal(this.player.body.position);
+		const { x, y, width, height } = platform.innerRectangle;
+
+		// The point on the inner rectangle nearest the player's centre.
+		const closestPointX = Math.min(Math.max(position.x, x), x + width);
+		const closestPointY = Math.min(Math.max(position.y, y), y + height);
+
+		// getPoint traces the outline at the player's distance from the inner
+		// rectangle: its four sides pushed out by `radius`, joined by a quarter
+		// circle round each corner. The player is always somewhere on it.
+		const radius = Math.hypot(
+			position.x - closestPointX,
+			position.y - closestPointY,
+		);
+
+		// The player's centre is inside the inner rectangle, so there's no outline.
+		if (radius === 0) return { x: 0, y: -1 };
+
+		const arcLength = (Math.PI * radius) / 2;
+
+		/**
+		 * A quarter circle around a corner, starting at the given angle.
+		 * @param {number} centerX
+		 * @param {number} centerY
+		 * @param {number} startAngle
+		 * @returns {(distance: number) => Point}
+		 */
+		const arc = (centerX, centerY, startAngle) => (distance) => {
+			const angle = startAngle - distance / radius;
+			return {
+				x: centerX + radius * Math.cos(angle),
+				y: centerY + radius * Math.sin(angle),
+			};
+		};
+
+		// Goes anticlockwise on screen, starting at the top side's right end.
+		// That direction makes getCurveUnitNormal point out of the platform.
+		/** @type {{ length: number, at: (distance: number) => Point }[]} */
+		const segments = [
+			{
+				length: width,
+				at: (distance) => ({ x: x + width - distance, y: y - radius }),
+			}, // Top side
+			{ length: arcLength, at: arc(x, y, -Math.PI / 2) }, // Top-left corner
+			{
+				length: height,
+				at: (distance) => ({ x: x - radius, y: y + distance }),
+			}, // Left side
+			{ length: arcLength, at: arc(x, y + height, Math.PI) }, // Bottom-left corner
+			{
+				length: width,
+				at: (distance) => ({ x: x + distance, y: y + height + radius }),
+			}, // Bottom side
+			{ length: arcLength, at: arc(x + width, y + height, Math.PI / 2) }, // Bottom-right corner
+			{
+				length: height,
+				at: (distance) => ({
+					x: x + width + radius,
+					y: y + height - distance,
+				}),
+			}, // Right side
+			{ length: arcLength, at: arc(x + width, y, 0) }, // Top-right corner
+		];
+
+		const perimeter = 2 * (width + height) + 4 * arcLength;
+		/** @param {number} t Fraction of the way around the outline. */
+
+		const getPoint = (t) => {
+			let distance = t * perimeter;
+
+			for (const segment of segments) {
+				if (distance <= segment.length) return segment.at(distance);
+				distance -= segment.length;
+			}
+
+			return segments[0].at(0);
+		};
+
+		// Work out which segment the player is on, and how far along it.
+		const isLeft = closestPointX === x;
+		const isRight = closestPointX === x + width;
+		const isTop = closestPointY === y;
+		const isBottom = closestPointY === y + height;
+
+		/**
+		 * How far round a corner's arc the player is.
+		 * @param {number} centerX
+		 * @param {number} centerY
+		 * @param {number} startAngle
+		 */
+		const alongArc = (centerX, centerY, startAngle) => {
+			const angle = Math.atan2(position.y - centerY, position.x - centerX);
+			let turned = (startAngle - angle) % (2 * Math.PI);
+			if (turned < 0) turned += 2 * Math.PI;
+			// A hair past the start can wrap round to almost a full turn.
+			if (turned > Math.PI) turned = 0;
+			return Math.min(turned, Math.PI / 2) * radius;
+		};
+
+		let index;
+		let distanceAlong;
+
+		if (isTop && isLeft) {
+			index = 1;
+			distanceAlong = alongArc(x, y, -Math.PI / 2);
+		} else if (isBottom && isLeft) {
+			index = 3;
+			distanceAlong = alongArc(x, y + height, Math.PI);
+		} else if (isBottom && isRight) {
+			index = 5;
+			distanceAlong = alongArc(x + width, y + height, Math.PI / 2);
+		} else if (isTop && isRight) {
+			index = 7;
+			distanceAlong = alongArc(x + width, y, 0);
+		} else if (isTop) {
+			index = 0;
+			distanceAlong = x + width - closestPointX;
+		} else if (isLeft) {
+			index = 2;
+			distanceAlong = closestPointY - y;
+		} else if (isBottom) {
+			index = 4;
+			distanceAlong = closestPointX - x;
+		} else {
+			index = 6;
+			distanceAlong = y + height - closestPointY;
+		}
+
+		const distanceBefore = segments
+			.slice(0, index)
+			.reduce((total, segment) => total + segment.length, 0);
+
+		const t = (distanceBefore + distanceAlong) / perimeter;
+
+		const normal = this.getCurveUnitNormal(getPoint, t);
+		return normal.x === 0 && normal.y === 0 ? { x: 0, y: -1 } : normal;
 	}
 
 	/**
