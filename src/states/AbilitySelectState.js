@@ -327,7 +327,7 @@ const controlKey = (control) => {
 };
 
 /**
- * The lobby for two local players. A player's card grows out of their
+ * The lobby for up to four local players. A player's card grows out of their
  * join box, the header previews what is hovered, and readied players collapse
  * into compact faces while START waits at the top.
  */
@@ -573,6 +573,14 @@ export default class AbilitySelectState extends State {
 		);
 	}
 
+	/** Leaves one slot available for keyboard and mouse. */
+	canJoinWithController() {
+		return (
+			this.slots.filter((slot) => slot.gamepadIndex !== null).length <
+			MAX_PLAYERS - 1
+		);
+	}
+
 	/** Each controller joins and edits its own card through its browser index. */
 	updateControllers() {
 		const { controller } = this.game;
@@ -581,7 +589,11 @@ export default class AbilitySelectState extends State {
 			const slot = this.slots.find((slot) => slot.gamepadIndex === index);
 			if (!slot) {
 				const empty = this.slots.find((slot) => !slot.joined);
-				if (empty && controller.isButtonPressed(index, GamepadButton.A)) {
+				if (
+					empty &&
+					this.canJoinWithController() &&
+					controller.isButtonPressed(index, GamepadButton.A)
+				) {
 					this.joinSlot(empty, index);
 				}
 				continue;
@@ -1199,7 +1211,11 @@ export default class AbilitySelectState extends State {
 
 		renderMenuText(
 			context,
-			this.canJoinWithKeyboard() ? "CLICK OR" : "PRESS A",
+			this.canJoinWithController()
+				? this.canJoinWithKeyboard()
+					? "CLICK OR"
+					: "PRESS A"
+				: "CLICK",
 			area.x + JOIN_SIZE / 2,
 			y + 70,
 			{
@@ -1213,7 +1229,9 @@ export default class AbilitySelectState extends State {
 		);
 		renderMenuText(
 			context,
-			this.canJoinWithKeyboard() ? "PRESS A" : "TO JOIN",
+			this.canJoinWithKeyboard() && this.canJoinWithController()
+				? "PRESS A"
+				: "TO JOIN",
 			area.x + JOIN_SIZE / 2,
 			y + 108,
 			{

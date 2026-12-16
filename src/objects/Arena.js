@@ -85,7 +85,7 @@ export default class Arena {
 		);
 
 		if (players.length === 1) {
-			const index = 1 - players[0].slot.index;
+			const index = players[0].slot.index === 0 ? 1 : 0;
 			/** @type {PlayerSlot} */
 			const dummy = {
 				index,
