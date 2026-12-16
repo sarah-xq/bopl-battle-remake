@@ -1,5 +1,4 @@
 import Animation from "@lib/Animation.js";
-import Input from "@lib/Input.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
 import { PlayerStateName } from "@src/enums.js";
@@ -27,7 +26,7 @@ const MIN_PLATFORM_SIZE = 0.25;
  * @extends {PlayerGroundedState<RockThrowProps>}
  */
 export default class PlayerRockThrowState extends PlayerGroundedState {
-	mouseButton = Input.MOUSE.LEFT;
+	abilitySlot = 0;
 	aim = { x: 1, y: 0 };
 	up = { x: 0, y: -1 };
 	liftSide = 1;
@@ -40,7 +39,7 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		if (!arena) {
 			throw new Error("Rock Throw requires a player in an arena.");
 		}
-		this.mouseButton = props.mouseButton ?? Input.MOUSE.LEFT;
+		this.abilitySlot = props.abilitySlot ?? 0;
 		this.releaseQueued = false;
 		this.liftSide = player.facingRight ? 1 : -1;
 		this.aim = { x: this.liftSide, y: 0 };
@@ -97,14 +96,10 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		if (!animation) {
 			return;
 		}
-		this.clearAbilityPresses();
-		const { input } = this.game;
-		input.isKeyPressed(Input.KEYS.SPACE);
-		if (
-			this.heldRock &&
-			(input.isMouseButtonReleased(this.mouseButton) ||
-				!input.isMouseButtonHeld(this.mouseButton))
-		) {
+		const { controls } = this.player;
+		controls.clearAbilityPresses();
+		controls.isJumpPressed();
+		if (this.heldRock && controls.isAbilityReleased(this.abilitySlot)) {
 			this.releaseQueued = true;
 		}
 
@@ -141,15 +136,7 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 			),
 		);
 		this.positionHeldRock(this.heldRock, progress);
-		const rockPosition = this.heldRock.body.position;
-
-		const cursor = this.game.input.getMousePosition();
-		const dx = cursor.x - rockPosition.x;
-		const dy = cursor.y - rockPosition.y;
-		const length = Math.hypot(dx, dy);
-		if (length > 0) {
-			this.aim = { x: dx / length, y: dy / length };
-		}
+		this.aim = controls.getAimDirection(this.heldRock.body.position, this.aim);
 
 		if (this.player.currentFrame === HOLD_FRAME) {
 			animation.pause();

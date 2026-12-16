@@ -49,7 +49,7 @@ export default class Ability {
 	/**
 	 * Starts the cooldown and switches the owner into the ability's state.
 	 *
-	 * @param {{ mouseButton?: number }} [props] The mouse button that fired it.
+	 * @param {{ abilitySlot?: number }} [props] The slot that fired it.
 	 * @returns {boolean} Whether the ability was used.
 	 */
 	activate(props = {}) {

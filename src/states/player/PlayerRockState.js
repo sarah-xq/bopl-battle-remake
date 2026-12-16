@@ -133,7 +133,7 @@ export default class PlayerRockState extends PlayerState {
 	update(dt) {
 		// A rock can't use abilities, so a click made while one doesn't wait
 		// around to throw a grenade the moment the transformation ends.
-		this.clearAbilityPresses();
+		this.player.controls.clearAbilityPresses();
 		this.crushTouchedPlayers();
 		this.remaining -= dt;
 

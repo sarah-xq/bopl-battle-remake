@@ -69,12 +69,11 @@ export default class PlayerGrenadeState extends ThrowState {
 	/**
 	 * Picks the ground or air throw and plays its wind-up.
 	 *
-	 * @param {Pick<ThrowProps, "mouseButton">} [props] Transition data.
+	 * @param {Pick<ThrowProps, "abilitySlot">} [props] Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
-		this.userReleased = false;
 		this.hasLaunched = false;
 
 		this.heldSprite ??= loadSprites(
@@ -132,7 +131,7 @@ export default class PlayerGrenadeState extends ThrowState {
 	}
 
 	/**
-	 * Throws a real Grenade from the hand toward the cursor, carrying the
+	 * Throws a real Grenade from the hand in the aimed direction, carrying the
 	 * player's own speed. The held one stops being drawn here.
 	 *
 	 * @returns {void}
@@ -155,23 +154,6 @@ export default class PlayerGrenadeState extends ThrowState {
 		arena.addProjectile(
 			Grenade.throw(this.game, this.player, this.getHandPosition(), velocity),
 		);
-	}
-
-	/**
-	 * Points the aim from the player's centre to the cursor.
-	 *
-	 * @returns {void}
-	 */
-	updateAim() {
-		const cursor = this.game.input.getMousePosition();
-		const { x, y } = this.player.body.position;
-		const dx = cursor.x - x;
-		const dy = cursor.y - y;
-		const length = Math.hypot(dx, dy);
-
-		if (length > 0) {
-			this.aim = { x: dx / length, y: dy / length };
-		}
 	}
 
 	/**

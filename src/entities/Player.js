@@ -8,7 +8,7 @@ import {
 import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
-import Rectangle from "@src/objects/Rectangle.js";
+import PlayerControls from "@src/services/PlayerControls.js";
 import { engine, matter } from "@src/services/physics.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
@@ -175,6 +175,7 @@ export default class Player extends GameObject {
 		);
 
 		this.slot = slot;
+		this.controls = new PlayerControls(game, slot);
 		this.placeholderColour = slot.colour;
 		this.abilities = slot.abilities.map(
 			(type) => new Ability(this, type, abilityDefinitions[type]),
@@ -226,6 +227,7 @@ export default class Player extends GameObject {
 	 * @returns {void}
 	 */
 	update(dt) {
+		this.controls.update();
 		this.abilities.forEach((ability) => {
 			ability.update(dt);
 		});

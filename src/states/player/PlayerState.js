@@ -1,25 +1,12 @@
 import Animation from "@lib/Animation.js";
-import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
-import {
-	AbilityType,
-	InputDevice,
-	PlayerStateName,
-	ThrowStateName,
-} from "@src/enums.js";
-
+import { PlayerStateName } from "@src/enums.js";
 import { PHYSICS_STEP } from "@src/objects/Arena.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
-// The ability in each slot: slot 0 on left click, slot 1 on middle click, slot 2 on right click.
-const ABILITY_BUTTONS = [
-	Input.MOUSE.LEFT,
-	Input.MOUSE.MIDDLE,
-	Input.MOUSE.RIGHT,
-];
 
 /**
  * Base state for one thing a player can be doing. It advances the state's
@@ -91,40 +78,26 @@ export default class PlayerState extends State {
 		this.timer.update(dt);
 	}
 
-	/**
-	 * Jumps on Space, and uses an ability when its slot's mouse button is
-	 * pressed: left for slot 0, middle for slot 1, right for slot 2.
-	 *
-	 * @returns {void}
-	 */
+	/** Handles jump and ability presses from this player's assigned device. */
 	handleInput() {
-		// The dummy never jumps or uses abilities.
-		if (this.isDummy()) {
-			return;
-		}
-
-		const input = this.game.input;
+		const { controls, abilities, isOnGround, stateMachine } = this.player;
 
 		if (this.movementLock) {
 			// Presses the player can't use don't queue up for when they can.
-			this.clearAbilityPresses();
+			controls.clearAbilityPresses();
 			return;
 		}
 
-		if (input.isKeyPressed(Input.KEYS.SPACE) && this.player.isOnGround) {
-			this.player.stateMachine.change(PlayerStateName.Jump);
+		if (controls.isJumpPressed() && isOnGround) {
+			stateMachine.change(PlayerStateName.Jump);
 			return;
 		}
 
-		for (let slot = 0; slot < ABILITY_BUTTONS.length; slot += 1) {
-			const ability = this.player.abilities[slot];
-			const mouseButton = ABILITY_BUTTONS[slot];
-
-			if (!ability || !input.isMouseButtonPressed(mouseButton)) {
-				continue;
-			}
-
-			if (ability.activate({ mouseButton })) {
+		for (const [slot, ability] of abilities.entries()) {
+			if (
+				controls.isAbilityPressed(slot) &&
+				ability.activate({ abilitySlot: slot })
+			) {
 				this.currentAbilityUsed = slot;
 				return;
 			}
@@ -132,25 +105,13 @@ export default class PlayerState extends State {
 	}
 
 	/**
-	 * Throws away ability button presses this state can't use, so they don't
-	 * fire the moment the player regains control.
-	 *
-	 * @returns {void}
-	 */
-	clearAbilityPresses() {
-		for (const mouseButton of ABILITY_BUTTONS) {
-			this.game.input.isMouseButtonPressed(mouseButton);
-		}
-	}
-
-	/**
-	 * Accelerates toward walk or run speed while A or D is held, brakes harder
+	 * Accelerates toward walk or run speed while there is movement input, brakes harder
 	 * when reversing, and slows to a stop when neither is held.
 	 *
-	 * @param {number} dt Elapsed seconds.
+	 * @param {number} _dt Elapsed seconds.
 	 * @returns {void}
 	 */
-	handleHorizontalMovement(dt) {
+	handleHorizontalMovement(_dt) {
 		if (this.movementLock) {
 			return;
 		}
@@ -184,32 +145,8 @@ export default class PlayerState extends State {
 		this.player.changeState(PlayerStateName.Fall);
 	}
 
-	/**
-	 * @returns {boolean} Whether this is the demo's dummy, which ignores all input.
-	 */
-	isDummy() {
-		return this.player.slot.inputDevice === InputDevice.None;
-	}
-
-	/**
-	 * Which way the player is pushing. A wins if both A and D are held.
-	 *
-	 * @returns {number} -1 for left (A), 1 for right (D), 0 for neither.
-	 */
+	/** @returns {number} Movement along the surface or through the air, from -1 to 1. */
 	getInputDirection() {
-		// The dummy stands still; only knockback moves it.
-		if (this.isDummy()) {
-			return 0;
-		}
-
-		if (this.game.input.isKeyHeld(Input.KEYS.A)) {
-			return -1;
-		}
-
-		if (this.game.input.isKeyHeld(Input.KEYS.D)) {
-			return 1;
-		}
-
-		return 0;
+		return this.player.controls.getMoveDirection();
 	}
 }

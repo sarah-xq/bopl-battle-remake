@@ -173,14 +173,14 @@ declare global {
 	type ThrowProps = {
 		/** A ThrowStateName. */
 		readonly throwStateName: string;
-		/** Mouse button that activated the power. */
-		readonly mouseButton?: number;
+		/** Ability slot that activated the power. */
+		readonly abilitySlot?: number;
 	};
 
-	/** The supporting platform and input selected when Rock Throw activates. */
+	/** The supporting platform and ability slot used by Rock Throw. */
 	type RockThrowProps = {
 		readonly sourcePlatform: Platform;
-		readonly mouseButton?: number;
+		readonly abilitySlot?: number;
 	};
 
 	/** Where a clickable button sits on screen. */
