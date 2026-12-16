@@ -1,6 +1,12 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.5.7/schema.json",
 	"files": {
-		"includes": ["**", "!lib/Matter.js", "!build", "!assets"]
+		"includes": [
+			"**",
+			"!lib/Matter.js",
+			"!build",
+			"!assets",
+			"!portfolio/vendor"
+		]
 	}
 }

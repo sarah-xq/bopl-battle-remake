@@ -134,6 +134,7 @@ export const SoundName = {
 	AcceptReverse: "accept-reverse-1",
 	Bonus2: "bonus-2-1",
 	BowShot: "bow-shot-1",
+	BowDraw: "bow-draw-1",
 	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
 	Death: "death-1",

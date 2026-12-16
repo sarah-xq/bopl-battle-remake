@@ -18,6 +18,8 @@ const UP = Object.freeze({ x: 0, y: -1 });
  * surface, kept exactly on it, turned to stand along the surface normal, and
  * moved along the surface instead of left and right. That lets it walk up
  * walls and round corners, and hang upside down underneath.
+ * @template [Props=unknown]
+ * @extends {PlayerState<Props>}
  */
 export default class PlayerGroundedState extends PlayerState {
 	/**

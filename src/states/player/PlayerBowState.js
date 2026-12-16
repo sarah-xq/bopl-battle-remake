@@ -30,6 +30,7 @@ export default class PlayerBowState extends ThrowState {
 		this.mouseButton = props?.mouseButton;
 		this.userReleased = false;
 		this.charge = 0;
+		this.game.sounds.play(SoundName.BowDraw);
 		this.updateAim();
 		this.animation = new Animation(
 			SHEET.frames.slice(0, FULL_DRAW_FRAME + 1).map((_, index) => index),
