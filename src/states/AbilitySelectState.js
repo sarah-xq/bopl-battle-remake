@@ -95,7 +95,6 @@ const CARD_TEXT = "#0d4a73";
 const WELL_FILL = "rgba(8, 59, 91, 0.1)";
 const WELL_BORDER = "#0f527d";
 const START_FILL = "#1c82bd";
-const GAMEPAD_ABILITY_LABELS = ["X", "Y", "B"];
 const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
 
 /** Tinted copies of the black component sprites, keyed by frame and colour. */
@@ -1392,18 +1391,11 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		if (slot.gamepadIndex !== null) {
-			renderMenuText(context, GAMEPAD_ABILITY_LABELS[row], x + 38, centreY, {
-				size: 24,
-				fill: CARD_TEXT,
-			});
-		} else {
-			this.drawAbilityKey(context, x + 20, centreY, row);
-		}
+		this.drawAbilityKey(context, x + 20, centreY, row);
 	}
 
 	/**
-	 * Draws the small keyboard-key cluster that marks an ability row. Each row
+	 * Draws the three-dot button icon that marks an ability row. Each row
 	 * has its own cluster, and the cycle arrows replace it while hovered.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
