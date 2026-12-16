@@ -28,7 +28,12 @@ export default class Rectangle {
 	 * @returns {Rectangle}
 	 */
 	static fromCenter(centerX, centerY, width, height) {
-		return new Rectangle(centerX - width * 0.5, centerY - height * 0.5, width, height);
+		return new Rectangle(
+			centerX - width * 0.5,
+			centerY - height * 0.5,
+			width,
+			height,
+		);
 	}
 
 	// Edges
@@ -92,7 +97,12 @@ export default class Rectangle {
 	 * @returns {Vector[]}
 	 */
 	getCorners() {
-		return [this.getTopLeft(), this.getTopRight(), this.getBottomRight(), this.getBottomLeft()];
+		return [
+			this.getTopLeft(),
+			this.getTopRight(),
+			this.getBottomRight(),
+			this.getBottomLeft(),
+		];
 	}
 
 	// Geometry
@@ -107,7 +117,9 @@ export default class Rectangle {
 	 * @returns {boolean} True if the point is inside or on the edge.
 	 */
 	containsPoint(x, y) {
-		return x >= this.left && x <= this.right && y >= this.top && y <= this.bottom;
+		return (
+			x >= this.left && x <= this.right && y >= this.top && y <= this.bottom
+		);
 	}
 
 	/**

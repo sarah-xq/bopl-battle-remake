@@ -1,7 +1,7 @@
 import { getPlatformSize, platformSprites } from "@src/config/platforms.js";
+import Rectangle from "@src/objects/Rectangle.js";
 import { matter } from "@src/services/physics.js";
 import Platform from "./Platform.js";
-import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies } = matter;
 
@@ -54,16 +54,25 @@ export default class RoundedRectanglePlatform extends Platform {
 		);
 
 		/** Radius of each rounded corner, in pixels. */
-		this.cornerRadius = cornerRadius;
+		this.originalCornerRadius = cornerRadius;
 
 		this.innerWidth = width - cornerRadius * 2;
 		this.innerHeight = height - cornerRadius * 2;
 	}
 
+	get cornerRadius() {
+		return this.originalCornerRadius * this.scale;
+	}
+
 	/** The rectangle connecting the rounded corners' centres. */
 	get innerRectangle() {
 		const { x, y } = this.body.position;
-		return Rectangle.fromCenter(x, y, this.innerWidth, this.innerHeight);
+		return Rectangle.fromCenter(
+			x,
+			y,
+			this.innerWidth * this.scale,
+			this.innerHeight * this.scale,
+		);
 	}
 
 	/** @param {CanvasRenderingContext2D} context */

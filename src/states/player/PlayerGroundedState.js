@@ -1,7 +1,7 @@
-import { PlayerStateName } from "@src/enums.js";
 import { PLAYER_MOVE_SPEED } from "@src/entities/Player.js";
 import CirclePlatform from "@src/entities/platforms/CirclePlatform.js";
 import RoundedRectanglePlatform from "@src/entities/platforms/RoundedRectanglePlatform.js";
+import { PlayerStateName } from "@src/enums.js";
 import { PHYSICS_STEP } from "@src/objects/Arena.js";
 import { paintTrail } from "@src/services/paint.js";
 import { matter } from "@src/services/physics.js";
@@ -65,11 +65,15 @@ export default class PlayerGroundedState extends PlayerState {
 	stickToPlatform(direction) {
 		const { player } = this;
 		const { body } = player;
+		const platform = player.boundPlatform;
+		if (!platform) {
+			return;
+		}
 		const normal = this.calculateNormal() ?? UP;
 		const anchor = this.getSurfaceAnchor();
 
 		// Sit exactly on the surface: the anchor's distance from the edge, plus the player's radius.
-		const distance = this.getAnchorToSurface() + body.circleRadius;
+		const distance = this.getAnchorToSurface() + (body.circleRadius ?? 0);
 		Body.setPosition(body, {
 			x: anchor.x + normal.x * distance,
 			y: anchor.y + normal.y * distance,
@@ -82,7 +86,7 @@ export default class PlayerGroundedState extends PlayerState {
 		// The player's right, along the surface: the normal turned a quarter clockwise.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		const platformVelocity = player.boundPlatform.body.velocity;
+		const platformVelocity = platform.body.velocity;
 		Body.setVelocity(body, {
 			x: platformVelocity.x + tangent.x * speed,
 			y: platformVelocity.y + tangent.y * speed,
@@ -117,7 +121,7 @@ export default class PlayerGroundedState extends PlayerState {
 			return platform.innerRectangle.closestPoint(position.x, position.y);
 		}
 
-		return { x: platform.body.position.x, y: platform.body.position.y };
+		return { ...(platform?.body.position ?? position) };
 	}
 
 	/**
@@ -132,7 +136,7 @@ export default class PlayerGroundedState extends PlayerState {
 			return platform.cornerRadius;
 		}
 
-		return platform.body.circleRadius ?? 0;
+		return platform?.body.circleRadius ?? 0;
 	}
 
 	/**
@@ -153,14 +157,23 @@ export default class PlayerGroundedState extends PlayerState {
 			// getPoint traces the outline at the player's distance from the inner
 			// rectangle: its four sides pushed out by `radius`, joined by a quarter
 			// circle round each corner. The player is always somewhere on it.
-			const radius = Math.hypot(position.x - closestPointX, position.y - closestPointY);
+			const radius = Math.hypot(
+				position.x - closestPointX,
+				position.y - closestPointY,
+			);
 
 			// The player's centre is inside the inner rectangle, so there's no outline.
 			if (radius === 0) return { x: 0, y: -1 };
 
 			const arcLength = (Math.PI * radius) / 2;
 
-			// A quarter circle round (centerX, centerY), starting at startAngle.
+			/**
+			 * A quarter circle around a corner, starting at the given angle.
+			 * @param {number} centerX
+			 * @param {number} centerY
+			 * @param {number} startAngle
+			 * @returns {(distance: number) => Point}
+			 */
 			const arc = (centerX, centerY, startAngle) => (distance) => {
 				const angle = startAngle - distance / radius;
 				return {
@@ -171,18 +184,35 @@ export default class PlayerGroundedState extends PlayerState {
 
 			// Goes anticlockwise on screen, starting at the top side's right end.
 			// That direction makes getCurveUnitNormal point out of the platform.
+			/** @type {{ length: number, at: (distance: number) => Point }[]} */
 			const segments = [
-				{ length: width, at: (distance) => ({ x: x + width - distance, y: y - radius }) }, // Top side
+				{
+					length: width,
+					at: (distance) => ({ x: x + width - distance, y: y - radius }),
+				}, // Top side
 				{ length: arcLength, at: arc(x, y, -Math.PI / 2) }, // Top-left corner
-				{ length: height, at: (distance) => ({ x: x - radius, y: y + distance }) }, // Left side
+				{
+					length: height,
+					at: (distance) => ({ x: x - radius, y: y + distance }),
+				}, // Left side
 				{ length: arcLength, at: arc(x, y + height, Math.PI) }, // Bottom-left corner
-				{ length: width, at: (distance) => ({ x: x + distance, y: y + height + radius }) }, // Bottom side
+				{
+					length: width,
+					at: (distance) => ({ x: x + distance, y: y + height + radius }),
+				}, // Bottom side
 				{ length: arcLength, at: arc(x + width, y + height, Math.PI / 2) }, // Bottom-right corner
-				{ length: height, at: (distance) => ({ x: x + width + radius, y: y + height - distance }) }, // Right side
+				{
+					length: height,
+					at: (distance) => ({
+						x: x + width + radius,
+						y: y + height - distance,
+					}),
+				}, // Right side
 				{ length: arcLength, at: arc(x + width, y, 0) }, // Top-right corner
 			];
 
 			const perimeter = 2 * (width + height) + 4 * arcLength;
+			/** @param {number} t Fraction of the way around the outline. */
 
 			const getPoint = (t) => {
 				let distance = t * perimeter;
@@ -201,7 +231,12 @@ export default class PlayerGroundedState extends PlayerState {
 			const isTop = closestPointY === y;
 			const isBottom = closestPointY === y + height;
 
-			// How far round a corner's arc the player is.
+			/**
+			 * How far round a corner's arc the player is.
+			 * @param {number} centerX
+			 * @param {number} centerY
+			 * @param {number} startAngle
+			 */
 			const alongArc = (centerX, centerY, startAngle) => {
 				const angle = Math.atan2(position.y - centerY, position.x - centerX);
 				let turned = (startAngle - angle) % (2 * Math.PI);
@@ -248,9 +283,7 @@ export default class PlayerGroundedState extends PlayerState {
 
 			const normal = this.getCurveUnitNormal(getPoint, t);
 			return normal.x === 0 && normal.y === 0 ? { x: 0, y: -1 } : normal;
-		}
-
-		else if (this.player.boundPlatform instanceof CirclePlatform) {
+		} else if (this.player.boundPlatform instanceof CirclePlatform) {
 			// A circle's normal points straight out from its centre.
 			const center = this.player.boundPlatform.body.position;
 			const { position } = this.player.body;
@@ -266,6 +299,10 @@ export default class PlayerGroundedState extends PlayerState {
 		return null;
 	}
 
+	/**
+	 * @param {Point} p1
+	 * @param {Point} p2
+	 */
 	getLineNormal(p1, p2) {
 		const dx = p2.x - p1.x;
 		const dy = p2.y - p1.y;
@@ -301,7 +338,7 @@ export default class PlayerGroundedState extends PlayerState {
 		// Rotate tangent 90 degrees and normalize
 		return {
 			x: -ty / length,
-			y: tx / length
+			y: tx / length,
 		};
 	}
 }

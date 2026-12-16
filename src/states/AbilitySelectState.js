@@ -359,6 +359,7 @@ export default class AbilitySelectState extends State {
 	hoveredControlKey = "";
 
 	/** Slot indices in the order players joined, newest last. */
+	/** @type {number[]} */
 	joinOrder = [];
 
 	/** Slot sliding back out after Escape, or null. */

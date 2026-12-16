@@ -16,6 +16,8 @@ const PLAY_ANCHOR_DAMPING = 0.55;
  * @see README Types Table: Platform shares mass, centre of gravity, sprite, and theme.
  */
 export default class Platform extends GameObject {
+	scale = 1;
+
 	/** Which art set to draw this platform with. */
 	theme = "default";
 
@@ -87,6 +89,20 @@ export default class Platform extends GameObject {
 	}
 
 	/**
+	 * Resizes the body around its centre while preserving rotation locks.
+	 * @param {number} scale Size relative to the original platform.
+	 */
+	resizeTo(scale) {
+		const ratio = scale / this.scale;
+		const rotationLocked = this.body.inertia === Infinity;
+		Body.scale(this.body, ratio, ratio);
+		if (rotationLocked) {
+			Body.setInertia(this.body, Infinity);
+		}
+		this.scale = scale;
+	}
+
+	/**
 	 * Paints a blob of slime onto the platform, centred on a point in the
 	 * arena, at a random turn so the blobs don't all look the same.
 	 *
@@ -135,10 +151,9 @@ export default class Platform extends GameObject {
 
 		paint.save();
 		paint.globalAlpha = alpha;
-		paint.translate(
-			this.paintReach.x + dx * cos - dy * sin,
-			this.paintReach.y + dx * sin + dy * cos,
-		);
+		paint.translate(this.paintReach.x, this.paintReach.y);
+		paint.scale(1 / this.scale, 1 / this.scale);
+		paint.translate(dx * cos - dy * sin, dx * sin + dy * cos);
 		paint.rotate(angle - platformAngle);
 		image.render(paint, -width / 2, -height / 2, width, height);
 		paint.restore();
@@ -153,7 +168,10 @@ export default class Platform extends GameObject {
 		}
 
 		const { width, height } = this.getBodySize();
-		this.paintReach = { x: Math.ceil(width / 2), y: Math.ceil(height / 2) };
+		this.paintReach = {
+			x: Math.ceil(width / (2 * this.scale)),
+			y: Math.ceil(height / (2 * this.scale)),
+		};
 		this.paintCanvas = document.createElement("canvas");
 		this.paintCanvas.width = this.paintReach.x * 2;
 		this.paintCanvas.height = this.paintReach.y * 2;
@@ -163,7 +181,7 @@ export default class Platform extends GameObject {
 
 	/** @param {CanvasRenderingContext2D} context */
 	render(context) {
-		const { body, sprite: sprite } = this;
+		const { body, sprite } = this;
 		if (!sprite?.image.naturalWidth) {
 			super.render(context);
 			this.renderPaint(context);
@@ -220,11 +238,8 @@ export default class Platform extends GameObject {
 		context.clip();
 		context.translate(position.x, position.y);
 		context.rotate(angle);
-		context.drawImage(
-			this.paintCanvas,
-			-this.paintReach.x,
-			-this.paintReach.y,
-		);
+		context.scale(this.scale, this.scale);
+		context.drawImage(this.paintCanvas, -this.paintReach.x, -this.paintReach.y);
 		context.restore();
 	}
 }

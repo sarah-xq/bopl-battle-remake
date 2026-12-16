@@ -45,6 +45,11 @@ declare global {
 		speed: number;
 		angularSpeed: number;
 		mass: number;
+		inertia: number;
+		density: number;
+		restitution: number;
+		friction: number;
+		frictionAir: number;
 		isStatic: boolean;
 		isSensor: boolean;
 		bounds: { min: Point; max: Point };
@@ -169,6 +174,12 @@ declare global {
 		/** A ThrowStateName. */
 		readonly throwStateName: string;
 		/** Mouse button that activated the power. */
+		readonly mouseButton?: number;
+	};
+
+	/** The supporting platform and input selected when Rock Throw activates. */
+	type RockThrowProps = {
+		readonly sourcePlatform: Platform;
 		readonly mouseButton?: number;
 	};
 
