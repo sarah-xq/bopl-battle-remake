@@ -5,7 +5,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { Track } from "@src/config/music.js";
 import { CursorName, ImageName, SoundName, StateName } from "@src/enums.js";
 import { isOverButton, renderMenuButton } from "@src/services/button.js";
-import { setCursor } from "@src/services/cursor.js";
+import { renderCursor, setCursor } from "@src/services/cursor.js";
 import { renderMenuBackground } from "@src/services/menuBackground.js";
 import { renderMenuText } from "@src/services/text.js";
 
@@ -243,6 +243,7 @@ export default class TitleScreenState extends State {
 		this.pendingAction = undefined;
 		this.creditsPhase = "closed";
 		this.creditsElapsed = 0;
+		setCursor(this.game, CursorName.None);
 		this.game.music.play(Track.Menu);
 		this.game.sounds.play(SoundName.FastLowWhoosh);
 	}
@@ -275,7 +276,7 @@ export default class TitleScreenState extends State {
 		// While the buttons are sliding in or out they should not react to the
 		// pointer, so the menu only takes input once it has settled.
 		if (this.introElapsed < INTRO_TOTAL) {
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
@@ -313,10 +314,7 @@ export default class TitleScreenState extends State {
 			this.selectedIndex = (this.selectedIndex + 1) % BUTTONS.length;
 		}
 
-		setCursor(
-			this.game,
-			hovered >= 0 ? CursorName.Pointer : CursorName.Default,
-		);
+		setCursor(this.game, CursorName.None);
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && hovered >= 0) {
 			this.activate(hovered);
@@ -342,7 +340,7 @@ export default class TitleScreenState extends State {
 			this.creditsElapsed = 0;
 			this.isOverBack = false;
 			this.game.sounds.play(SoundName.FastLowWhoosh);
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
@@ -370,7 +368,7 @@ export default class TitleScreenState extends State {
 					// as the itch.io game frame; elsewhere the tab stays open.
 					window.close();
 				};
-		setCursor(this.game, CursorName.Default);
+		setCursor(this.game, CursorName.None);
 	}
 
 	/**
@@ -398,7 +396,7 @@ export default class TitleScreenState extends State {
 		}
 
 		if (this.creditsPhase !== "open") {
-			setCursor(this.game, CursorName.Default);
+			setCursor(this.game, CursorName.None);
 			return;
 		}
 
@@ -410,7 +408,7 @@ export default class TitleScreenState extends State {
 		}
 
 		this.isOverBack = overBack;
-		setCursor(this.game, overBack ? CursorName.Pointer : CursorName.Default);
+		setCursor(this.game, CursorName.None);
 
 		if (input.isMouseButtonPressed(Input.MOUSE.LEFT) && overBack) {
 			this.closeCredits();
@@ -532,6 +530,8 @@ export default class TitleScreenState extends State {
 		if (this.creditsPhase !== "closed") {
 			this.renderCredits(context);
 		}
+
+		renderCursor(this.game, context);
 	}
 
 	/**

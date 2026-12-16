@@ -20,7 +20,7 @@ import {
 	StateName,
 } from "@src/enums.js";
 import { isOverButton } from "@src/services/button.js";
-import { setCursor } from "@src/services/cursor.js";
+import { renderCursor, setCursor } from "@src/services/cursor.js";
 import { renderMenuBackground } from "@src/services/menuBackground.js";
 import { renderMenuText } from "@src/services/text.js";
 
@@ -1019,7 +1019,7 @@ export default class AbilitySelectState extends State {
 		});
 
 		this.renderHint(context);
-		this.renderPointer(context);
+		renderCursor(this.game, context);
 	}
 
 	/**
@@ -1717,20 +1717,4 @@ export default class AbilitySelectState extends State {
 		});
 	}
 
-	/**
-	 * Draws the Bopl pointer that replaces the browser cursor on this screen.
-	 *
-	 * @param {CanvasRenderingContext2D} context Rendering context.
-	 * @returns {void}
-	 */
-	renderPointer(context) {
-		const { x, y } = this.game.input.getMousePosition();
-		const graphic = this.game.images.get(ImageName.Cursor);
-
-		if (!graphic) {
-			return;
-		}
-
-		context.drawImage(graphic.image, x - 2, y - 2, 28, 28);
-	}
 }
