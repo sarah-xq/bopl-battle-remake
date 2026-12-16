@@ -104,6 +104,17 @@ export default class Platform extends GameObject {
 	}
 
 	/**
+	 * Keeps scale in step when the Shrink + Grow Ray resizes the body, so the
+	 * paint, the corners and Rock Throw all see the platform's real size.
+	 *
+	 * @param {number} ratio New size over the size before.
+	 * @returns {void}
+	 */
+	onBodyScaled(ratio) {
+		this.scale *= ratio;
+	}
+
+	/**
 	 * Paints a blob of slime onto the platform, centred on a point in the
 	 * arena, at a random turn so the blobs don't all look the same.
 	 *

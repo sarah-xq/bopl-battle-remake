@@ -14,6 +14,12 @@ export default class ThrowState extends PlayerState {
 	isFinished = false;
 	userReleased = false;
 
+	/**
+	 * Whether PlayerThrowState gives the player its gentle lift in the air.
+	 * Powers that set their own gravity turn it off.
+	 */
+	usesAirLift = true;
+
 	/** Ability slot that started this throw. */
 	abilitySlot = 0;
 

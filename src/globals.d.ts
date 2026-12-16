@@ -99,7 +99,8 @@ declare global {
 
 	type AbilityTypes = {
 		readonly Grenade: "grenade";
-		readonly Ray: "ray";
+		readonly GrowRay: "grow-ray";
+		readonly ShrinkRay: "shrink-ray";
 		readonly Bow: "bow";
 		readonly DeathLaser: "death-laser";
 		readonly Rock: "rock";

@@ -13,6 +13,7 @@ import { engine, matter } from "@src/services/physics.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
+import PlayerEatState from "@src/states/player/PlayerEatState.js";
 import PlayerFallState from "@src/states/player/PlayerFallState.js";
 import PlayerIdleState from "@src/states/player/PlayerIdleState.js";
 import PlayerJumpState from "@src/states/player/PlayerJumpState.js";
@@ -36,6 +37,15 @@ export const PLAYER_RADIUS = 14;
 // How big the art is drawn, as the radius of the body it was sized for.
 export const PLAYER_ART_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
+
+// The states an eat can interrupt with the bite animation.
+const LOCOMOTION_STATES = [
+	PlayerStateName.Idle,
+	PlayerStateName.Walk,
+	PlayerStateName.Jump,
+	PlayerStateName.Fall,
+	PlayerStateName.Eat,
+];
 
 // The ability icons floating above a player's head, the way Bopl shows them:
 // each icon sits on the circular badge from charSelect_Components.png.
@@ -105,9 +115,6 @@ function tintedBadge(image, frame, colour) {
  * carries the abilities its player picked in AbilitySelectState.
  */
 export default class Player extends GameObject {
-	/** Size tier for the Shrink + Grow Ray: 0 is normal, below shrunk, above grown. */
-	sizeTier = 0;
-
 	isOnGround = false;
 
 	/** Set while a state makes this player immune to damage. */
@@ -131,6 +138,13 @@ export default class Player extends GameObject {
 	 * @type {Point | null}
 	 */
 	gravityDirection = null;
+
+	/**
+	 * How strongly the world's gravity pulls this player while it isn't
+	 * clinging to a platform: 1 is normal, lower floats. Abilities set it
+	 * while they play, like the Shrink + Grow Ray while it's a gun.
+	 */
+	gravityScale = 1;
 
 	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
 	surfaceNormal = null;
@@ -196,6 +210,7 @@ export default class Player extends GameObject {
 		stateMachine.add(PlayerStateName.Jump, new PlayerJumpState(game, this));
 		stateMachine.add(PlayerStateName.Fall, new PlayerFallState(game, this));
 		stateMachine.add(PlayerStateName.Death, new PlayerDeathState(game, this));
+		stateMachine.add(PlayerStateName.Eat, new PlayerEatState(game, this));
 		stateMachine.add(PlayerStateName.Throw, new PlayerThrowState(game, this));
 		stateMachine.add(
 			PlayerStateName.DeathLaser,
@@ -217,6 +232,30 @@ export default class Player extends GameObject {
 	 */
 	changeState(stateName, props) {
 		this.stateMachine.change(stateName, props);
+	}
+
+	/**
+	 * Eats a player at least two size tiers smaller (Arena checks that). The
+	 * victim vanishes into this player, which plays the bite and swallow
+	 * unless it's busy with an ability; then the ability carries on and the
+	 * swallow is only heard.
+	 *
+	 * @param {Player} victim The smaller player.
+	 * @returns {void}
+	 */
+	eat(victim) {
+		victim.changeState(PlayerStateName.Death, { eaten: true });
+
+		const state = this.stateMachine.currentState;
+		const isMoving = LOCOMOTION_STATES.some(
+			(name) => this.stateMachine.states.get(name) === state,
+		);
+
+		if (isMoving) {
+			this.changeState(PlayerStateName.Eat, { victim });
+		} else {
+			this.game.sounds.play(SoundName.Swallow);
+		}
 	}
 
 	/**
@@ -327,19 +366,24 @@ export default class Player extends GameObject {
 
 	/**
 	 * Swaps the world's gravity for a pull toward the platform the player
-	 * clings to. Arena calls this before every physics step, before Matter
-	 * adds the world's gravity, so the world's share is taken off here.
+	 * clings to, or, off a platform, weakens it by gravityScale. Arena calls
+	 * this before every physics step, before Matter adds the world's
+	 * gravity, so the world's share is taken off here.
 	 *
 	 * @returns {void}
 	 */
 	applyGravity() {
-		if (!this.gravityDirection) {
-			return;
-		}
-
 		const { gravity } = engine;
 		const strength = Math.hypot(gravity.x, gravity.y);
 		const scale = this.body.mass * gravity.scale;
+
+		if (!this.gravityDirection) {
+			// Matter adds the full pull, so take off the share not wanted.
+			const removed = scale * (1 - this.gravityScale);
+			this.body.force.x -= removed * gravity.x;
+			this.body.force.y -= removed * gravity.y;
+			return;
+		}
 
 		this.body.force.x +=
 			scale * (this.gravityDirection.x * strength - gravity.x);

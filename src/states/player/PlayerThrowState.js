@@ -1,4 +1,5 @@
 import StateMachine from "@lib/StateMachine.js";
+import { BeamMode } from "@src/entities/projectiles/Beam.js";
 import { ThrowStateName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import PlayerBowState from "./PlayerBowState.js";
@@ -28,7 +29,14 @@ export default class PlayerThrowState extends PlayerState {
 			ThrowStateName.Grenade,
 			new PlayerGrenadeState(game, player),
 		);
-		this.throwStates.add(ThrowStateName.Ray, new PlayerRayState(game, player));
+		this.throwStates.add(
+			ThrowStateName.GrowRay,
+			new PlayerRayState(game, player, BeamMode.Grow),
+		);
+		this.throwStates.add(
+			ThrowStateName.ShrinkRay,
+			new PlayerRayState(game, player, BeamMode.Shrink),
+		);
 		this.throwStates.add(ThrowStateName.Bow, new PlayerBowState(game, player));
 	}
 
@@ -100,7 +108,10 @@ export default class PlayerThrowState extends PlayerState {
 			this.returnToLocomotion();
 		}
 
-		if (!this.player.isOnGround) {
+		if (
+			!this.player.isOnGround &&
+			!(power instanceof ThrowState && !power.usesAirLift)
+		) {
 			Body.applyForce(this.player.body, this.player.body.position, {
 				x: 0,
 				y: -0.0005,
