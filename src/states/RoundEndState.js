@@ -5,6 +5,7 @@ import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { ImageName, StateName } from "@src/enums.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
 // Where each piece of art sits in its image, in pixels from the top-left,
@@ -204,6 +205,13 @@ export default class RoundEndState extends State {
 		if (winners.length === 0) {
 			this.renderDrawBopls(context);
 		} else {
+			const winner = arena.players.find(
+				(player) => player.slot.index === winners[0],
+			);
+			const colour =
+				winner?.slot.colour ??
+				this.props.players.find((slot) => slot.index === winners[0])?.colour;
+			const image = sprites.winner.graphic.image;
 			sprites.winner.render(
 				context,
 				WINNER_CENTRE_X -
@@ -211,6 +219,7 @@ export default class RoundEndState extends State {
 					slide.winner,
 				WINNER_BOTTOM - WINNER_FRAME.height * WINNER_SCALE,
 				WINNER_SCALE,
+				colour ? recolourPlayerImage(image, colour) : image,
 			);
 		}
 

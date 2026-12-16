@@ -10,6 +10,7 @@ import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
 import Rectangle from "@src/objects/Rectangle.js";
 import { engine, matter } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
 import PlayerFallState from "@src/states/player/PlayerFallState.js";
@@ -141,6 +142,11 @@ export default class Player extends GameObject {
 	lastTrailPoint = null;
 
 	artBodyUnits = PLAYER_BODY_UNITS;
+
+	/** @param {GameSprite} sprite The current player animation frame. */
+	spriteSource(sprite) {
+		return recolourPlayerImage(sprite.graphic.image, this.slot.colour);
+	}
 
 	/**
 	 * Draws the art at PLAYER_ART_RADIUS while the body is PLAYER_RADIUS. It's

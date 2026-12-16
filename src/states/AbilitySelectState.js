@@ -22,6 +22,10 @@ import {
 import { isOverButton } from "@src/services/button.js";
 import { renderCursor, setCursor } from "@src/services/cursor.js";
 import { renderMenuBackground } from "@src/services/menuBackground.js";
+import {
+	PLAYER_COLOURS,
+	recolourPlayerImage,
+} from "@src/services/playerColour.js";
 import { renderMenuText } from "@src/services/text.js";
 
 const CARD_WIDTH = 238;
@@ -43,9 +47,8 @@ const INPUT_LABEL = { x: -105, y: 33, width: 150 };
 const INPUT_MOUSE = { x: 57, y: 22, height: 76 };
 
 const HEADER_Y = CARD_Y + 24;
-const TEAM_TOP = CARD_Y + 42;
-const TEAM_HEIGHT = 50;
-const TEAM_WIDTH = 160;
+const AVATAR_GROUND_TOP = CARD_BOTTOM - 86;
+const COLOUR_CENTRE_Y = AVATAR_GROUND_TOP - 30;
 
 const SLOT_RADIUS = 42;
 const SLOT_ICON_SIZE = 104;
@@ -92,9 +95,6 @@ const WELL_FILL = "rgba(8, 59, 91, 0.1)";
 const WELL_BORDER = "#0f527d";
 const START_FILL = "#1c82bd";
 const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
-
-/** The colour each player slot uses in the arena. */
-const PLAYER_COLOURS = ["#e84a5f", "#3a86ff", "#ffd23f", "#5ad45a"];
 
 /** Tinted copies of the black component sprites, keyed by frame and colour. */
 /** @type {Map<string, HTMLCanvasElement>} */
@@ -178,16 +178,19 @@ const joinArea = (index) => ({
 });
 
 /**
- * The whole team row, which previews TEAM in the header when hovered.
- *
- * @param {number} index Slot.
- * @returns {ButtonArea} Area of the team row.
+ * @param {number} slot Slot.
+ * @param {number} centreY Row centre.
+ * @param {-1 | 1} direction Left or right arrow.
+ * @returns {ButtonArea} The arrow's click area.
  */
-const teamArea = (index) => ({
-	x: columnCentre(index) - TEAM_WIDTH / 2,
-	y: TEAM_TOP,
-	width: TEAM_WIDTH,
-	height: TEAM_HEIGHT,
+const arrowArea = (slot, centreY, direction) => ({
+	x:
+		columnCentre(slot) +
+		direction * (CARD_WIDTH / 2 - ARROW_CENTRE) -
+		ARROW_HIT_WIDTH / 2,
+	y: centreY - ARROW_HIT_HEIGHT / 2,
+	width: ARROW_HIT_WIDTH,
+	height: ARROW_HIT_HEIGHT,
 });
 
 /**
@@ -210,15 +213,7 @@ const abilityArea = (slot, row, part) => {
 		};
 	}
 
-	return {
-		x:
-			part < 0
-				? columnX(slot) + ARROW_CENTRE - ARROW_HIT_WIDTH / 2
-				: columnX(slot) + CARD_WIDTH - ARROW_CENTRE - ARROW_HIT_WIDTH / 2,
-		y: centreY - ARROW_HIT_HEIGHT / 2,
-		width: ARROW_HIT_WIDTH,
-		height: ARROW_HIT_HEIGHT,
-	};
+	return arrowArea(slot, centreY, part);
 };
 
 /**
@@ -290,6 +285,7 @@ const mixColour = (from, to, amount) => {
  * @property {number} index
  * @property {boolean} joined
  * @property {boolean} ready
+ * @property {number} colourIndex
  * @property {AbilityTypeName[]} abilities
  * @property {number} joinElapsed
  * @property {number} readyElapsed
@@ -302,7 +298,7 @@ const mixColour = (from, to, amount) => {
  * @typedef {{ type: "join"; slot: number }
  *   | { type: "ready"; slot: number }
  *   | { type: "unready"; slot: number }
- *   | { type: "team"; slot: number }
+ *   | { type: "colour"; slot: number; direction: -1 | 1 }
  *   | { type: "ability"; slot: number; row: number; direction: -1 | 0 | 1 }
  *   | { type: "start" }} SelectControl
  */
@@ -314,6 +310,9 @@ const mixColour = (from, to, amount) => {
 const controlKey = (control) => {
 	if (control.type === "ability") {
 		return `ability:${control.slot}:${control.row}:${control.direction}`;
+	}
+	if (control.type === "colour") {
+		return `colour:${control.slot}:${control.direction}`;
 	}
 
 	if ("slot" in control) {
@@ -394,6 +393,7 @@ export default class AbilitySelectState extends State {
 			index,
 			joined: false,
 			ready: false,
+			colourIndex: index % PLAYER_COLOURS.length,
 			abilities: [...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0])],
 			joinElapsed: 0,
 			readyElapsed: 0,
@@ -574,8 +574,12 @@ export default class AbilitySelectState extends State {
 				return { type: "ready", slot: slot.index };
 			}
 
-			if (isOverButton(mouse, teamArea(slot.index))) {
-				return { type: "team", slot: slot.index };
+			for (const direction of /** @type {const} */ ([-1, 1])) {
+				if (
+					isOverButton(mouse, arrowArea(slot.index, COLOUR_CENTRE_Y, direction))
+				) {
+					return { type: "colour", slot: slot.index, direction };
+				}
 			}
 
 			for (let row = 0; row < slot.abilities.length; row += 1) {
@@ -655,7 +659,10 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		if (control.type === "team") {
+		if (control.type === "colour") {
+			const count = PLAYER_COLOURS.length;
+			slot.colourIndex = (slot.colourIndex + control.direction + count) % count;
+			this.game.sounds.play(SoundName.Accept);
 			return;
 		}
 
@@ -720,7 +727,7 @@ export default class AbilitySelectState extends State {
 			.filter((slot) => slot.joined)
 			.map((slot) => ({
 				index: slot.index,
-				colour: PLAYER_COLOURS[slot.index],
+				colour: PLAYER_COLOURS[slot.colourIndex].hex,
 				inputDevice:
 					slot.index === 0 ? InputDevice.Keyboard : InputDevice.Gamepad,
 				...(slot.index > 0 ? { gamepadIndex: slot.index - 1 } : {}),
@@ -798,6 +805,7 @@ export default class AbilitySelectState extends State {
 		slot.abilities = [
 			...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0]),
 		];
+		slot.colourIndex = index % PLAYER_COLOURS.length;
 		slot.joinElapsed = 0;
 		slot.readyElapsed = 0;
 		slot.hoverAmount = 0;
@@ -925,8 +933,8 @@ export default class AbilitySelectState extends State {
 			return ABILITY_LABELS[slot.abilities[control.row]];
 		}
 
-		if (control?.type === "team" && control.slot === slot.index) {
-			return "TEAM";
+		if (control?.type === "colour" && control.slot === slot.index) {
+			return PLAYER_COLOURS[slot.colourIndex].name.toUpperCase();
 		}
 
 		return "COLOR";
@@ -954,16 +962,6 @@ export default class AbilitySelectState extends State {
 	isCheckHovered(slot) {
 		return (
 			this.hoveredControl?.type === "ready" && this.hoveredControl.slot === slot
-		);
-	}
-
-	/**
-	 * @param {number} slot Slot whose team row may be hovered.
-	 * @returns {boolean} Whether the team row is under the mouse.
-	 */
-	isTeamHovered(slot) {
-		return (
-			this.hoveredControl?.type === "team" && this.hoveredControl.slot === slot
 		);
 	}
 
@@ -1136,7 +1134,7 @@ export default class AbilitySelectState extends State {
 	}
 
 	/**
-	 * Draws the card's header, team row, ability slots and avatar.
+	 * Draws the card's header, colour choices, ability slots and avatar.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
@@ -1154,72 +1152,32 @@ export default class AbilitySelectState extends State {
 			squish: 0.92,
 		});
 
-		this.drawTeamRow(context, slot);
 		slot.abilities.forEach((ability, row) => {
 			this.drawAbilityRow(context, slot, ability, row);
 		});
 		this.drawAvatar(context, slot);
+		this.drawColourArrows(context, slot);
 	}
 
 	/**
-	 * The team selector row: three silhouettes with arrows. Teams are not in
-	 * the current match rules, so this row previews TEAM but does not change it.
-	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
-	 * @returns {void}
 	 */
-	drawTeamRow(context, slot) {
-		const width = TEAM_WIDTH;
-		const x = columnCentre(slot.index) - width / 2;
-		const hovered = this.isTeamHovered(slot.index);
-
-		context.save();
-		context.beginPath();
-		context.roundRect(x, TEAM_TOP, width, TEAM_HEIGHT, TEAM_HEIGHT / 2);
-		context.fillStyle = CARD_FILL;
-		context.fill();
-		context.lineWidth = 5;
-		context.lineJoin = "round";
-		context.strokeStyle = CARD_BORDER;
-		context.stroke();
-		context.restore();
-
-		const groupX = x + width / 2;
-		const groupY = TEAM_TOP + TEAM_HEIGHT / 2;
-		const components = this.game.images.get(ImageName.SelectComponents);
-
-		if (components) {
-			const frame = SELECT_COMPONENT_FRAMES.team;
-			const teamWidth = 104;
-			const teamHeight = teamWidth * (frame.height / frame.width);
-
-			drawTinted(
+	drawColourArrows(context, slot) {
+		for (const direction of /** @type {const} */ ([-1, 1])) {
+			const { x, width } = arrowArea(slot.index, COLOUR_CENTRE_Y, direction);
+			const hovered =
+				this.hoveredControl?.type === "colour" &&
+				this.hoveredControl.slot === slot.index &&
+				this.hoveredControl.direction === direction;
+			this.drawChevron(
 				context,
-				components.image,
-				frame,
-				CARD_BORDER,
-				groupX - teamWidth / 2,
-				groupY - teamHeight / 2,
-				teamWidth,
-				teamHeight,
+				x + width / 2,
+				COLOUR_CENTRE_Y,
+				direction,
+				hovered,
 			);
 		}
-
-		if (!hovered) {
-			return;
-		}
-
-		const mouse = this.game.input.getMousePosition();
-		const leftX = x + 12;
-		const rightX = x + width - 12;
-		const leftHovered =
-			Math.abs(mouse.x - leftX) <= 18 && Math.abs(mouse.y - groupY) <= 25;
-		const rightHovered =
-			Math.abs(mouse.x - rightX) <= 18 && Math.abs(mouse.y - groupY) <= 25;
-
-		this.drawChevron(context, leftX, groupY, -1, leftHovered);
-		this.drawChevron(context, rightX, groupY, 1, rightHovered);
 	}
 
 	/**
@@ -1486,7 +1444,7 @@ export default class AbilitySelectState extends State {
 		const bopl = this.game.images.get(ImageName.PlayerIdle);
 		const frame = this.idleFrame();
 		const ground = this.game.images.get(ImageName.MediumCapsule);
-		const groundTop = CARD_BOTTOM - 86;
+		const groundTop = AVATAR_GROUND_TOP;
 
 		if (ground) {
 			const groundWidth = 230;
@@ -1507,7 +1465,7 @@ export default class AbilitySelectState extends State {
 			const boplHeight = boplWidth * (frame.height / frame.width);
 
 			context.drawImage(
-				bopl.image,
+				recolourPlayerImage(bopl.image, PLAYER_COLOURS[slot.colourIndex].hex),
 				frame.x,
 				frame.y,
 				frame.width,
@@ -1615,7 +1573,10 @@ export default class AbilitySelectState extends State {
 			const faceHeight = faceWidth * (frame.height / frame.width);
 
 			context.drawImage(
-				graphic.image,
+				recolourPlayerImage(
+					graphic.image,
+					PLAYER_COLOURS[slot.colourIndex].hex,
+				),
 				frame.x,
 				frame.y,
 				frame.width,

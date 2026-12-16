@@ -118,6 +118,8 @@ export default class GameObject {
 				context,
 				frame.offset.x,
 				frame.offset.y,
+				1,
+				this.spriteSource(this.sprites[this.currentFrame]),
 			);
 			context.restore();
 		} else {
@@ -127,6 +129,14 @@ export default class GameObject {
 		if (DebugSettings.isEnabled) {
 			this.renderDebug(context);
 		}
+	}
+
+	/**
+	 * @param {GameSprite} sprite The frame being rendered.
+	 * @returns {CanvasImageSource}
+	 */
+	spriteSource(sprite) {
+		return sprite.graphic.image;
 	}
 
 	/**

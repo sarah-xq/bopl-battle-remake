@@ -2,6 +2,7 @@ import { DebugSettings } from "@src/config/game.js";
 import { platformSprites } from "@src/config/platforms.js";
 import { ImageName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import GameObject from "../GameObject.js";
 
 const { Body, Composite, Constraint } = matter;
@@ -108,15 +109,18 @@ export default class Platform extends GameObject {
 	 *
 	 * @param {Point} point Where the blob's centre lands, in the arena.
 	 * @param {number} radius Half the blob image's width, in pixels.
+	 * @param {string} colour Player's paint colour.
 	 * @returns {void}
 	 */
-	addPaint(point, radius) {
+	addPaint(point, radius, colour) {
 		this.stampPaint(
 			ImageName.SlimeTrail,
 			point,
 			radius * 2,
 			radius * 2,
 			Math.random() * Math.PI * 2,
+			1,
+			colour,
 		);
 	}
 
@@ -131,9 +135,10 @@ export default class Platform extends GameObject {
 	 * @param {number} height Drawn height, in pixels.
 	 * @param {number} angle The image's turn in the arena, in radians.
 	 * @param {number} [alpha] How opaque the paint is, from 0 to 1.
+	 * @param {string} [colour] Player's paint colour.
 	 * @returns {void}
 	 */
-	stampPaint(imageName, point, width, height, angle, alpha = 1) {
+	stampPaint(imageName, point, width, height, angle, alpha = 1, colour) {
 		const image = this.game.images.get(imageName);
 		const canvas = this.getPaintCanvas();
 		const paint = canvas.getContext("2d");
@@ -155,7 +160,10 @@ export default class Platform extends GameObject {
 		paint.scale(1 / this.scale, 1 / this.scale);
 		paint.translate(dx * cos - dy * sin, dx * sin + dy * cos);
 		paint.rotate(angle - platformAngle);
-		image.render(paint, -width / 2, -height / 2, width, height);
+		const source = colour
+			? recolourPlayerImage(image.image, colour)
+			: image.image;
+		paint.drawImage(source, -width / 2, -height / 2, width, height);
 		paint.restore();
 	}
 
