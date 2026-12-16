@@ -1,6 +1,11 @@
 // Central manifest passed to Game while it constructs image, font, and sound services.
 // Add an entry here for every asset in assets/, using a name from enums.js.
-import { getSoundName, getSoundPath, soundGroups } from "./config/sounds.js";
+import {
+	getSoundName,
+	getSoundPath,
+	soundGroups,
+	soundVolumes,
+} from "./config/sounds.js";
 import { FontName, ImageName, MusicName } from "./enums.js";
 
 const SOUND_VOLUME = 0.4;
@@ -330,7 +335,7 @@ export const soundDefinitions = [
 		Array.from({ length: count }, (_, index) => ({
 			name: getSoundName(group, index),
 			path: getSoundPath(group, index),
-			volume: SOUND_VOLUME,
+			volume: soundVolumes[group] ?? SOUND_VOLUME,
 			loop: LOOPING_SOUND_GROUPS.has(group),
 		})),
 	),

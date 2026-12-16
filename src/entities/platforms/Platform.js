@@ -2,6 +2,7 @@ import { DebugSettings } from "@src/config/game.js";
 import { platformSprites } from "@src/config/platforms.js";
 import { ImageName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import GameObject from "../GameObject.js";
 
 const { Body, Composite, Constraint } = matter;
@@ -18,6 +19,8 @@ const TRACK_ALPHA = 0.65;
  * @see README Types Table: Platform shares mass, centre of gravity, sprite, and theme.
  */
 export default class Platform extends GameObject {
+	scale = 1;
+
 	/** Which art set to draw this platform with. */
 	theme = "default";
 
@@ -109,20 +112,48 @@ export default class Platform extends GameObject {
 	}
 
 	/**
+	 * Resizes the body around its centre while preserving rotation locks.
+	 * @param {number} scale Size relative to the original platform.
+	 */
+	resizeTo(scale) {
+		const ratio = scale / this.scale;
+		const rotationLocked = this.body.inertia === Infinity;
+		Body.scale(this.body, ratio, ratio);
+		if (rotationLocked) {
+			Body.setInertia(this.body, Infinity);
+		}
+		this.scale = scale;
+	}
+
+	/**
+	 * Keeps scale in step when the Shrink + Grow Ray resizes the body, so the
+	 * paint, the corners and Rock Throw all see the platform's real size.
+	 *
+	 * @param {number} ratio New size over the size before.
+	 * @returns {void}
+	 */
+	onBodyScaled(ratio) {
+		this.scale *= ratio;
+	}
+
+	/**
 	 * Paints a blob of slime onto the platform, centred on a point in the
 	 * arena, at a random turn so the blobs don't all look the same.
 	 *
 	 * @param {Point} point Where the blob's centre lands, in the arena.
 	 * @param {number} radius Half the blob image's width, in pixels.
+	 * @param {string} colour Player's paint colour.
 	 * @returns {void}
 	 */
-	addPaint(point, radius) {
+	addPaint(point, radius, colour) {
 		this.stampPaint(
 			ImageName.SlimeTrail,
 			point,
 			radius * 2,
 			radius * 2,
 			Math.random() * Math.PI * 2,
+			1,
+			colour,
 		);
 	}
 
@@ -137,9 +168,10 @@ export default class Platform extends GameObject {
 	 * @param {number} height Drawn height, in pixels.
 	 * @param {number} angle The image's turn in the arena, in radians.
 	 * @param {number} [alpha] How opaque the paint is, from 0 to 1.
+	 * @param {string} [colour] Player's paint colour.
 	 * @returns {void}
 	 */
-	stampPaint(imageName, point, width, height, angle, alpha = 1) {
+	stampPaint(imageName, point, width, height, angle, alpha = 1, colour) {
 		const image = this.game.images.get(imageName);
 		const canvas = this.getPaintCanvas();
 		const paint = canvas.getContext("2d");
@@ -153,8 +185,12 @@ export default class Platform extends GameObject {
 		paint.save();
 		paint.globalAlpha = alpha;
 		paint.translate(canvasPoint.x, canvasPoint.y);
+		paint.scale(1 / this.scale, 1 / this.scale);
 		paint.rotate(angle - this.body.angle);
-		image.render(paint, -width / 2, -height / 2, width, height);
+		const source = colour
+			? recolourPlayerImage(image.image, colour)
+			: image.image;
+		paint.drawImage(source, -width / 2, -height / 2, width, height);
 		paint.restore();
 	}
 
@@ -177,6 +213,7 @@ export default class Platform extends GameObject {
 		}
 
 		const local = this.toPaintPoint(point);
+		const canvasThickness = thickness / this.scale;
 		const last = this.trackPoints.get(source);
 
 		if (last && Math.hypot(local.x - last.x, local.y - last.y) < 0.01) {
@@ -186,7 +223,7 @@ export default class Platform extends GameObject {
 		paint.save();
 		paint.strokeStyle = TRACK_COLOUR;
 		paint.fillStyle = TRACK_COLOUR;
-		paint.lineWidth = thickness;
+		paint.lineWidth = canvasThickness;
 		paint.lineCap = "round";
 		paint.lineJoin = "round";
 
@@ -197,7 +234,7 @@ export default class Platform extends GameObject {
 			paint.stroke();
 		} else {
 			paint.beginPath();
-			paint.arc(local.x, local.y, thickness / 2, 0, Math.PI * 2);
+			paint.arc(local.x, local.y, canvasThickness / 2, 0, Math.PI * 2);
 			paint.fill();
 		}
 
@@ -218,7 +255,8 @@ export default class Platform extends GameObject {
 
 	/**
 	 * Converts an arena point into paint-canvas coordinates: undo the platform's
-	 * position, then its rotation, then move to the canvas centre.
+	 * position, then its rotation, divide by its scale, then move to the canvas
+	 * centre.
 	 *
 	 * @param {Point} point A point in the arena.
 	 * @returns {Point} The same point on the paint canvas.
@@ -231,8 +269,8 @@ export default class Platform extends GameObject {
 		const sin = Math.sin(-angle);
 
 		return {
-			x: this.paintReach.x + dx * cos - dy * sin,
-			y: this.paintReach.y + dx * sin + dy * cos,
+			x: this.paintReach.x + (dx * cos - dy * sin) / this.scale,
+			y: this.paintReach.y + (dx * sin + dy * cos) / this.scale,
 		};
 	}
 
@@ -245,7 +283,10 @@ export default class Platform extends GameObject {
 		}
 
 		const { width, height } = this.getBodySize();
-		this.paintReach = { x: Math.ceil(width / 2), y: Math.ceil(height / 2) };
+		this.paintReach = {
+			x: Math.ceil(width / (2 * this.scale)),
+			y: Math.ceil(height / (2 * this.scale)),
+		};
 		this.paintCanvas = document.createElement("canvas");
 		this.paintCanvas.width = this.paintReach.x * 2;
 		this.paintCanvas.height = this.paintReach.y * 2;
@@ -271,7 +312,7 @@ export default class Platform extends GameObject {
 
 	/** @param {CanvasRenderingContext2D} context */
 	render(context) {
-		const { body, sprite: sprite } = this;
+		const { body, sprite } = this;
 		if (!sprite?.image.naturalWidth) {
 			super.render(context);
 			this.renderPaint(context);
@@ -328,6 +369,7 @@ export default class Platform extends GameObject {
 		context.clip();
 		context.translate(position.x, position.y);
 		context.rotate(angle);
+		context.scale(this.scale, this.scale);
 		if (this.paintCanvas) {
 			context.drawImage(
 				this.paintCanvas,

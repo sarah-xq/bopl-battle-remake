@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { DEBUG_TOGGLE_KEY, DebugSettings } from "@src/config/game.js";
@@ -42,15 +43,19 @@ export default class PlayState extends State {
 	 * @returns {void}
 	 */
 	update(dt) {
-		const { debug, input, stateMachine } = this.game;
+		const { controller, debug, input, stateMachine } = this.game;
 		const props = this.activeProps;
 
 		if (input.isKeyPressed(DEBUG_TOGGLE_KEY)) {
 			debug.setVisible(!debug.isVisible);
 		}
 
-		// Placeholder until there's a pause menu.
-		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		const controllerBack = props.players.some(
+			({ gamepadIndex }) =>
+				gamepadIndex !== undefined &&
+				controller.isButtonPressed(gamepadIndex, GamepadButton.Back),
+		);
+		if (input.isKeyPressed(Input.KEYS.ESCAPE) || controllerBack) {
 			props.arena.destroy();
 			stateMachine.change(StateName.TitleScreen);
 			return;

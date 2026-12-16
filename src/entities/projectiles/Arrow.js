@@ -2,6 +2,7 @@ import { projectileSheets } from "@src/config/sprites.js";
 import Platform from "@src/entities/platforms/Platform.js";
 import { PlayerStateName, SoundName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import Projectile from "./Projectile.js";
 
 const { Bodies, Body, Vector, Vertices } = matter;
@@ -107,6 +108,11 @@ export default class Arrow extends Projectile {
 		return ART_SCALE;
 	}
 
+	/** @param {GameSprite} sprite The arrow's sprite. */
+	spriteSource(sprite) {
+		return recolourPlayerImage(sprite.graphic.image, this.owner.slot.colour);
+	}
+
 	/** Rotates the upward-pointing art to follow the arrow's flight. */
 	alignWithVelocity() {
 		const { x, y } = this.body.velocity;
@@ -115,7 +121,7 @@ export default class Arrow extends Projectile {
 		}
 	}
 
-	/** Resolves the first hit along the tip's path during this step. */
+	/** Resolves hits along the tip's path in travel order. */
 	afterPhysicsStep() {
 		if (this.embedded) {
 			this.followPlatform();
@@ -133,15 +139,16 @@ export default class Arrow extends Projectile {
 		const targets = arena
 			? [...arena.platforms, ...arena.players, ...projectiles]
 			: [];
-		/** @type {Platform | Player | Projectile | undefined} */
-		let hit;
-		let closestFraction = Infinity;
+		/** @type {{ target: Platform | Player | Projectile, fraction: number }[]} */
+		const hits = [];
 		for (const target of targets) {
 			if (
 				(target === this.owner && !this.canHitOwner) ||
 				target.isDead ||
-				target.isInvulnerable ||
-				target.shouldCleanUp
+				("isInvulnerable" in target && target.isInvulnerable) ||
+				target.shouldCleanUp ||
+				// The swept test uses vertices directly and bypasses Matter's filters.
+				(target instanceof Platform && target.body.collisionFilter.mask === 0)
 			) {
 				continue;
 			}
@@ -149,30 +156,37 @@ export default class Arrow extends Projectile {
 			const { body } = target;
 			// The parent hull of a compound body can span gaps between its parts.
 			const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
+			let closestFraction = Infinity;
 			for (const part of parts) {
 				const fraction = hitFraction(start, end, part.vertices);
-				if (fraction < closestFraction) {
-					closestFraction = fraction;
-					hit = target;
-				}
+				closestFraction = Math.min(closestFraction, fraction);
+			}
+			if (closestFraction !== Infinity) {
+				hits.push({ target, fraction: closestFraction });
 			}
 		}
 
-		if (hit instanceof Platform) {
-			const travel = Vector.sub(end, start);
-			const contact = Vector.add(start, Vector.mult(travel, closestFraction));
-			const penetration = Vector.mult(
-				Vector.normalise(this.body.velocity),
-				EMBED_DEPTH,
-			);
-			this.embed(hit, Vector.add(contact, penetration));
-		} else if (hit instanceof Projectile) {
-			this.applyKnockback(hit.body);
-			this.removeBody();
-		} else if (hit) {
-			hit.changeState(PlayerStateName.Death);
-			this.removeBody();
-		} else if (this.didFallOutOfBounds()) {
+		hits.sort((a, b) => a.fraction - b.fraction);
+		for (const { target, fraction } of hits) {
+			if (target instanceof Platform) {
+				const travel = Vector.sub(end, start);
+				const contact = Vector.add(start, Vector.mult(travel, fraction));
+				const penetration = Vector.mult(
+					Vector.normalise(this.body.velocity),
+					EMBED_DEPTH,
+				);
+				this.embed(target, Vector.add(contact, penetration));
+				return;
+			}
+			if (target instanceof Projectile) {
+				this.applyKnockback(target.body);
+				this.removeBody();
+				return;
+			}
+			target.changeState(PlayerStateName.Death);
+		}
+
+		if (this.didFallOutOfBounds()) {
 			this.removeBody();
 		} else {
 			this.previousTip = { ...end };

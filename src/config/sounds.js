@@ -12,8 +12,10 @@ export const soundGroups = {
 	"accept-reverse": 1,
 	"beam-chargeup": 1,
 	"beam-loop-low": 1,
+	bite: 1,
 	"bonus-2": 1,
 	"bow-shot": 1,
+	"bow-draw": 1,
 	"collect-5": 1,
 	death: 1,
 	"fast-low-whoosh": 1,
@@ -25,6 +27,20 @@ export const soundGroups = {
 	"menu-click-loud": 1,
 	"menu-tap": 1,
 	"retro-confirm": 1,
+	"ray-shot": 1,
+	"ray-reload": 1,
+	"ray-hit": 1,
+	swallow: 1,
+};
+
+/**
+ * Groups played quieter or louder than the usual sound volume, from 0 to 1.
+ *
+ * @type {Record<string, number>}
+ */
+export const soundVolumes = {
+	// The ray gun's reload is just a click in the background.
+	"ray-reload": 0.12,
 };
 
 /** The original Bopl file behind each sound name. */
@@ -36,6 +52,7 @@ const soundFiles = {
 	"beam-loop-low-1": "beamLoopLOW.ogg",
 	"bonus-2-1": "Bonus 2.ogg",
 	"bow-shot-1": "bow shot.ogg",
+	"bow-draw-1": "bow prepare load.ogg",
 	"collect-5-1": "Collect 5.ogg",
 	"death-1": "Squirt Splatter.ogg",
 	"fast-low-whoosh-1": "Fast Low Whoosh_4.ogg",
@@ -47,6 +64,11 @@ const soundFiles = {
 	"menu-click-loud-1": "menuClick_1_loud.ogg",
 	"menu-tap-1": "Menu Tap.ogg",
 	"retro-confirm-1": "Retro Confirm Button.ogg",
+	"bite-1": "Single_bite.ogg",
+	"ray-shot-1": "SCIFIWeapon5.ogg",
+	"ray-reload-1": "Sci Fi Pistol Reload 1.ogg",
+	"ray-hit-1": "Warp Zap 4.ogg",
+	"swallow-1": "Swallow_1.ogg",
 };
 
 /**

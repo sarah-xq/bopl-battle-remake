@@ -4,6 +4,18 @@ import { matter, world } from "@src/services/physics.js";
 
 const { Body, Composite } = matter;
 
+/** The smallest and largest size tiers the Shrink + Grow Ray can reach. */
+export const MIN_SIZE_TIER = -2;
+export const MAX_SIZE_TIER = 2;
+
+// How much bigger each tier up is than the one below it. Two tiers down is
+// about half size; two tiers up is about double.
+const SCALE_PER_TIER = 1.4;
+
+// Seconds a resize takes. It overshoots a little, so it reads as a pop.
+const RESIZE_TIME = 0.3;
+const RESIZE_OVERSHOOT = 1.2;
+
 /**
  * Base class for everything in the arena. It adapts a Matter body for the
  * game: Matter owns where the body is, and the object owns how it looks and
@@ -37,6 +49,18 @@ export default class GameObject {
 
 	/** Set once this object is finished with, so its owner can drop it. */
 	shouldCleanUp = false;
+
+	/**
+	 * Size tier for the Shrink + Grow Ray: 0 is the size it spawned at, below
+	 * is shrunk, above is grown, between MIN_SIZE_TIER and MAX_SIZE_TIER.
+	 */
+	sizeTier = 0;
+
+	/** How big the body is now, next to the size it spawned at. */
+	sizeScale = 1;
+
+	/** The resize in progress: from and to this scale, and how far along. */
+	resize = { from: 1, to: 1, elapsed: RESIZE_TIME };
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -85,6 +109,84 @@ export default class GameObject {
 	update(_dt) {}
 
 	/**
+	 * Moves this object up or down size tiers, within the limits. The body
+	 * grows or shrinks to match over the next few frames (see updateSize()).
+	 *
+	 * @param {number} change How many tiers to move: positive grows, negative shrinks.
+	 * @returns {boolean} Whether the tier changed; false when it's already at the limit.
+	 */
+	changeSizeTier(change) {
+		const tier = Math.min(
+			MAX_SIZE_TIER,
+			Math.max(MIN_SIZE_TIER, this.sizeTier + change),
+		);
+
+		if (tier === this.sizeTier) {
+			return false;
+		}
+
+		this.sizeTier = tier;
+		this.resize = {
+			from: this.sizeScale,
+			to: SCALE_PER_TIER ** tier,
+			elapsed: 0,
+		};
+
+		return true;
+	}
+
+	/**
+	 * Plays any resize in progress. Arena calls this for every object, since
+	 * most subclasses replace update() without calling it.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	updateSize(dt) {
+		const { resize } = this;
+
+		if (resize.elapsed >= RESIZE_TIME || this.isDead) {
+			return;
+		}
+
+		resize.elapsed = Math.min(RESIZE_TIME, resize.elapsed + dt);
+		const t = resize.elapsed / RESIZE_TIME;
+		const scale = resize.from + (resize.to - resize.from) * easeOutBack(t);
+
+		this.scaleBody(scale / this.sizeScale);
+		this.sizeScale = scale;
+	}
+
+	/**
+	 * Resizes the body around its centre. Matter works the mass and inertia
+	 * out again from the new size; a body that couldn't turn before still
+	 * can't. Art drawn from the body's size follows on its own.
+	 *
+	 * @param {number} ratio New size over current size.
+	 * @returns {void}
+	 */
+	scaleBody(ratio) {
+		const { body } = this;
+		const couldNotTurn = body.inertia === Number.POSITIVE_INFINITY;
+
+		Body.scale(body, ratio, ratio);
+
+		if (couldNotTurn && !body.isStatic) {
+			Body.setInertia(body, Number.POSITIVE_INFINITY);
+		}
+
+		this.onBodyScaled(ratio);
+	}
+
+	/**
+	 * For subclasses that keep their own measurements of the body.
+	 *
+	 * @param {number} _ratio New size over the size before.
+	 * @returns {void}
+	 */
+	onBodyScaled(_ratio) {}
+
+	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
@@ -101,7 +203,11 @@ export default class GameObject {
 	 * @param {boolean} [facingRight] Whether to draw the sprite without mirroring.
 	 * @returns {void}
 	 */
-	renderFrame(context, angle = this.body.angle, facingRight = this.facingRight) {
+	renderFrame(
+		context,
+		angle = this.body.angle,
+		facingRight = this.facingRight,
+	) {
 		const frame = this.frames[this.currentFrame];
 
 		if (frame) {
@@ -114,6 +220,8 @@ export default class GameObject {
 				context,
 				frame.offset.x,
 				frame.offset.y,
+				1,
+				this.spriteSource(this.sprites[this.currentFrame]),
 			);
 			context.restore();
 		} else {
@@ -123,6 +231,14 @@ export default class GameObject {
 		if (DebugSettings.isEnabled) {
 			this.renderDebug(context);
 		}
+	}
+
+	/**
+	 * @param {GameSprite} sprite The frame being rendered.
+	 * @returns {CanvasImageSource}
+	 */
+	spriteSource(sprite) {
+		return sprite.graphic.image;
 	}
 
 	/**
@@ -148,7 +264,6 @@ export default class GameObject {
 		context.lineWidth = 2;
 		context.strokeStyle = "blue";
 		context.stroke();
-
 	}
 
 	/**
@@ -162,7 +277,7 @@ export default class GameObject {
 		this.body.vertices.forEach(({ x, y }) => {
 			context.lineTo(x, y);
 		});
-		
+
 		context.closePath();
 	}
 
@@ -244,4 +359,16 @@ export default class GameObject {
 
 		return { width: maxX - minX, height: maxY - minY };
 	}
+}
+
+/**
+ * Eases out past the end and settles back, for a springy resize.
+ *
+ * @param {number} t Progress from 0 to 1.
+ * @returns {number} Eased progress, ending at 1.
+ * @see https://easings.net/#easeOutBack
+ */
+function easeOutBack(t) {
+	const k = RESIZE_OVERSHOOT;
+	return 1 + (k + 1) * (t - 1) ** 3 + k * (t - 1) ** 2;
 }

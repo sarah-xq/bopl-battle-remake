@@ -56,6 +56,7 @@ export const splatterPaint = (player) => {
 				height,
 				angle,
 				SPLATTER_ALPHA,
+				player.slot.colour,
 			);
 		}
 	});
@@ -85,6 +86,7 @@ export const paintTrail = (player, contact) => {
 		contact,
 		// getRandomNumber picks the sign itself: up to TRAIL_JITTER either way.
 		size * (1 + getRandomNumber(0, TRAIL_JITTER)),
+		player.slot.colour,
 	);
 	player.lastTrailPoint = { x: contact.x, y: contact.y };
 };

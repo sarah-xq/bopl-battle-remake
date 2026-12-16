@@ -5,22 +5,25 @@ import {
 	ABILITY_ICON_FRAMES,
 	SELECT_COMPONENT_FRAMES,
 } from "@src/config/abilityIcons.js";
+import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
 import Ability from "@src/objects/Ability.js";
+import PlayerControls from "@src/services/PlayerControls.js";
 import { engine, matter } from "@src/services/physics.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import PlayerDeathLaserState from "@src/states/player/PlayerDeathLaserState.js";
 import PlayerDeathState from "@src/states/player/PlayerDeathState.js";
+import PlayerEatState from "@src/states/player/PlayerEatState.js";
 import PlayerFallState from "@src/states/player/PlayerFallState.js";
 import PlayerIdleState from "@src/states/player/PlayerIdleState.js";
 import PlayerJumpState from "@src/states/player/PlayerJumpState.js";
 import PlayerRockState from "@src/states/player/PlayerRockState.js";
 import PlayerRockThrowState from "@src/states/player/PlayerRockThrowState.js";
+import PlayerState from "@src/states/player/PlayerState.js";
 import PlayerThrowState from "@src/states/player/PlayerThrowState.js";
 import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
-import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
 import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
-import Rectangle from "@src/objects/Rectangle.js";
 
 const { Bodies, Query } = matter;
 
@@ -34,6 +37,15 @@ export const PLAYER_RADIUS = 14;
 // How big the art is drawn, as the radius of the body it was sized for.
 export const PLAYER_ART_RADIUS = 20;
 export const PLAYER_MOVE_SPEED = 200;
+
+// The states an eat can interrupt with the bite animation.
+const LOCOMOTION_STATES = [
+	PlayerStateName.Idle,
+	PlayerStateName.Walk,
+	PlayerStateName.Jump,
+	PlayerStateName.Fall,
+	PlayerStateName.Eat,
+];
 
 // The ability icons floating above a player's head, the way Bopl shows them:
 // each icon sits on the circular badge from charSelect_Components.png.
@@ -103,9 +115,6 @@ function tintedBadge(image, frame, colour) {
  * carries the abilities its player picked in AbilitySelectState.
  */
 export default class Player extends GameObject {
-	/** Size tier for the Shrink + Grow Ray: 0 is normal, below shrunk, above grown. */
-	sizeTier = 0;
-
 	isOnGround = false;
 
 	/** Set while a state makes this player immune to damage. */
@@ -119,7 +128,7 @@ export default class Player extends GameObject {
 	 */
 	arena;
 
-	 /** @type {Platform | null} */
+	/** @type {Platform | null} */
 	boundPlatform = null;
 
 	/**
@@ -130,6 +139,13 @@ export default class Player extends GameObject {
 	 */
 	gravityDirection = null;
 
+	/**
+	 * How strongly the world's gravity pulls this player while it isn't
+	 * clinging to a platform: 1 is normal, lower floats. Abilities set it
+	 * while they play, like the Shrink + Grow Ray while it's a gun.
+	 */
+	gravityScale = 1;
+
 	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
 	surfaceNormal = null;
 
@@ -139,10 +155,12 @@ export default class Player extends GameObject {
 	/** @type {Point | null} Where the walking trail last left a blob. Null starts a new trail. */
 	lastTrailPoint = null;
 
-	
-	
-
 	artBodyUnits = PLAYER_BODY_UNITS;
+
+	/** @param {GameSprite} sprite The current player animation frame. */
+	spriteSource(sprite) {
+		return recolourPlayerImage(sprite.graphic.image, this.slot.colour);
+	}
 
 	/**
 	 * Draws the art at PLAYER_ART_RADIUS while the body is PLAYER_RADIUS. It's
@@ -152,15 +170,6 @@ export default class Player extends GameObject {
 	 */
 	get renderScale() {
 		return super.renderScale * (PLAYER_ART_RADIUS / PLAYER_RADIUS);
-	}
-
-	/**
-	 * How much bigger or smaller the player's body is than its normal size.
-	 *
-	 * @returns {number} 1 at normal size, below 1 when shrunk, above 1 when grown.
-	 */
-	get sizeScale() {
-		return (this.body.circleRadius ?? PLAYER_RADIUS) / PLAYER_RADIUS;
 	}
 
 	/**
@@ -177,11 +186,10 @@ export default class Player extends GameObject {
 				// Blobs slide and squish rather than roll.
 				inertia: Number.POSITIVE_INFINITY,
 			}),
-			
-			
 		);
 
 		this.slot = slot;
+		this.controls = new PlayerControls(game, slot);
 		this.placeholderColour = slot.colour;
 		this.abilities = slot.abilities.map(
 			(type) => new Ability(this, type, abilityDefinitions[type]),
@@ -202,6 +210,7 @@ export default class Player extends GameObject {
 		stateMachine.add(PlayerStateName.Jump, new PlayerJumpState(game, this));
 		stateMachine.add(PlayerStateName.Fall, new PlayerFallState(game, this));
 		stateMachine.add(PlayerStateName.Death, new PlayerDeathState(game, this));
+		stateMachine.add(PlayerStateName.Eat, new PlayerEatState(game, this));
 		stateMachine.add(PlayerStateName.Throw, new PlayerThrowState(game, this));
 		stateMachine.add(
 			PlayerStateName.DeathLaser,
@@ -226,6 +235,30 @@ export default class Player extends GameObject {
 	}
 
 	/**
+	 * Eats a player at least two size tiers smaller (Arena checks that). The
+	 * victim vanishes into this player, which plays the bite and swallow
+	 * unless it's busy with an ability; then the ability carries on and the
+	 * swallow is only heard.
+	 *
+	 * @param {Player} victim The smaller player.
+	 * @returns {void}
+	 */
+	eat(victim) {
+		victim.changeState(PlayerStateName.Death, { eaten: true });
+
+		const state = this.stateMachine.currentState;
+		const isMoving = LOCOMOTION_STATES.some(
+			(name) => this.stateMachine.states.get(name) === state,
+		);
+
+		if (isMoving) {
+			this.changeState(PlayerStateName.Eat, { victim });
+		} else {
+			this.game.sounds.play(SoundName.Swallow);
+		}
+	}
+
+	/**
 	 * Ticks ability cooldowns, runs the current state, and eliminates the
 	 * player once they fall into the water.
 	 *
@@ -233,6 +266,7 @@ export default class Player extends GameObject {
 	 * @returns {void}
 	 */
 	update(dt) {
+		this.controls.update();
 		this.abilities.forEach((ability) => {
 			ability.update(dt);
 		});
@@ -241,8 +275,6 @@ export default class Player extends GameObject {
 		if (!this.isDead && this.didFallOutOfBounds()) {
 			this.changeState(PlayerStateName.Death);
 		}
-
-		 
 	}
 
 	/**
@@ -304,8 +336,20 @@ export default class Player extends GameObject {
 			const x = centre.x + offset.x;
 			const y = centre.y + offset.y;
 
-			context.drawImage(fill, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
-			context.drawImage(ring, x - BADGE_SIZE / 2, y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE);
+			context.drawImage(
+				fill,
+				x - BADGE_SIZE / 2,
+				y - BADGE_SIZE / 2,
+				BADGE_SIZE,
+				BADGE_SIZE,
+			);
+			context.drawImage(
+				ring,
+				x - BADGE_SIZE / 2,
+				y - BADGE_SIZE / 2,
+				BADGE_SIZE,
+				BADGE_SIZE,
+			);
 			context.drawImage(
 				icons.image,
 				frame.x,
@@ -322,56 +366,67 @@ export default class Player extends GameObject {
 
 	/**
 	 * Swaps the world's gravity for a pull toward the platform the player
-	 * clings to. Arena calls this before every physics step, before Matter
-	 * adds the world's gravity, so the world's share is taken off here.
+	 * clings to, or, off a platform, weakens it by gravityScale. Arena calls
+	 * this before every physics step, before Matter adds the world's
+	 * gravity, so the world's share is taken off here.
 	 *
 	 * @returns {void}
 	 */
 	applyGravity() {
-		if (!this.gravityDirection) {
-			return;
-		}
-
 		const { gravity } = engine;
 		const strength = Math.hypot(gravity.x, gravity.y);
 		const scale = this.body.mass * gravity.scale;
 
-		this.body.force.x += scale * (this.gravityDirection.x * strength - gravity.x);
-		this.body.force.y += scale * (this.gravityDirection.y * strength - gravity.y);
+		if (!this.gravityDirection) {
+			// Matter adds the full pull, so take off the share not wanted.
+			const removed = scale * (1 - this.gravityScale);
+			this.body.force.x -= removed * gravity.x;
+			this.body.force.y -= removed * gravity.y;
+			return;
+		}
+
+		this.body.force.x +=
+			scale * (this.gravityDirection.x * strength - gravity.x);
+		this.body.force.y +=
+			scale * (this.gravityDirection.y * strength - gravity.y);
 	}
 
+	/** @param {CanvasRenderingContext2D} context */
 	renderDebug(context) {
 		super.renderDebug(context);
 
-			const isGrounded = this.stateMachine.currentState instanceof PlayerWalkState || this.stateMachine.currentState instanceof PlayerIdleState;
+		const isGrounded =
+			this.stateMachine.currentState instanceof PlayerWalkState ||
+			this.stateMachine.currentState instanceof PlayerIdleState;
 
-			// The surface normal: from the anchor inside the platform out through the player.
-			if (this.surfaceAnchor && isGrounded) {
-				
-				const p1 = this.surfaceAnchor;
-				const p2 = this.body.position;
+		// The surface normal: from the anchor inside the platform out through the player.
+		if (this.surfaceAnchor && isGrounded) {
+			const p1 = this.surfaceAnchor;
+			const p2 = this.body.position;
 
-				context.strokeStyle = "red";
-				context.lineWidth = 2;
+			context.strokeStyle = "red";
+			context.lineWidth = 2;
 
-				 context.beginPath();      
-                 context.moveTo(p1.x, p1.y);  
-				context.lineTo(p2.x, p2.y); 
-				context.stroke();        
-
-				
-	
-			}
+			context.beginPath();
+			context.moveTo(p1.x, p1.y);
+			context.lineTo(p2.x, p2.y);
+			context.stroke();
 		}
-		
-	
+	}
 
+	/**
+	 * @param {GameObject} other
+	 * @param {MatterPair} pair
+	 */
 	onCollide(other, pair) {
 		if (other instanceof Platform) {
 			this.land(other);
 		}
 
-		this.stateMachine.currentState.onCollide?.(other, pair);
+		const state = this.stateMachine.currentState;
+		if (state instanceof PlayerState) {
+			state.onCollide(other, pair);
+		}
 	}
 
 	/**
@@ -398,22 +453,68 @@ export default class Player extends GameObject {
 	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
 	 */
 	findTouchingPlatform() {
-		const { position, circleRadius = 0 } = this.body;
+		const { position, circleRadius } = this.body;
 		// A slightly bigger circle than the body, so resting exactly on the
 		// surface counts as touching it.
 		const probe = Bodies.circle(
 			position.x,
 			position.y,
-			circleRadius + CONTACT_TOLERANCE,
+			(circleRadius ?? 0) + CONTACT_TOLERANCE,
 		);
 
 		return (
-			this.arena?.platforms.find(
-				(platform) =>
-					!platform.shouldCleanUp &&
-					Query.collides(probe, [platform.body]).length > 0,
+			this.arena?.platforms.find((platform) =>
+				this.touchesPlatform(platform, probe),
 			) ?? null
 		);
 	}
-	
+
+	/**
+	 * Finds the platform at the player's feet for Rock Throw.
+	 * @returns {Platform | null}
+	 */
+	findRockThrowSource() {
+		const platforms = this.arena?.platforms ?? [];
+		const { boundPlatform, body } = this;
+		const radius = body.circleRadius ?? 0;
+		if (
+			this.isOnGround &&
+			boundPlatform &&
+			platforms.includes(boundPlatform) &&
+			this.touchesPlatform(boundPlatform)
+		) {
+			return boundPlatform;
+		}
+
+		const probe = Bodies.circle(
+			body.position.x,
+			body.position.y + radius,
+			CONTACT_TOLERANCE,
+		);
+		return (
+			platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
+			null
+		);
+	}
+
+	/**
+	 * Checks one platform without depending on the order of arena contacts.
+	 * @param {Platform} platform
+	 * @param {MatterBody} [probe]
+	 * @returns {boolean}
+	 */
+	touchesPlatform(
+		platform,
+		probe = Bodies.circle(
+			this.body.position.x,
+			this.body.position.y,
+			(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
+		),
+	) {
+		return (
+			!platform.shouldCleanUp &&
+			platform.body.collisionFilter.mask !== 0 &&
+			Query.collides(probe, [platform.body]).length > 0
+		);
+	}
 }

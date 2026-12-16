@@ -19,6 +19,7 @@ export const PlayerStateName = {
 	Jump: "jump",
 	Fall: "fall",
 	Death: "death",
+	Eat: "eat",
 	Throw: "throw",
 	DeathLaser: "death-laser",
 	Rock: "rock",
@@ -28,14 +29,16 @@ export const PlayerStateName = {
 /** Throw powers, run inside PlayerThrowState. */
 export const ThrowStateName = {
 	Grenade: "grenade",
-	Ray: "ray",
+	GrowRay: "grow-ray",
+	ShrinkRay: "shrink-ray",
 	Bow: "bow",
 };
 
 /** @type {AbilityTypes} */
 export const AbilityType = {
 	Grenade: "grenade",
-	Ray: "ray",
+	GrowRay: "grow-ray",
+	ShrinkRay: "shrink-ray",
 	Bow: "bow",
 	DeathLaser: "death-laser",
 	Rock: "rock",
@@ -49,12 +52,12 @@ export const PlatformShape = {
 };
 
 /** How a player is controlled. */
-export const InputDevice = {
+export const InputDevice = /** @type {const} */ ({
 	Keyboard: "keyboard",
 	Gamepad: "gamepad",
 	/** No input at all: the demo's dummy player. */
 	None: "none",
-};
+});
 
 /**
  * The values reference Matter's own event names, so don't change them.
@@ -137,7 +140,9 @@ export const SoundName = {
 	BeamChargeup: "beam-chargeup-1",
 	BeamLoopLow: "beam-loop-low-1",
 	Bonus2: "bonus-2-1",
+	Bite: "bite-1",
 	BowShot: "bow-shot-1",
+	BowDraw: "bow-draw-1",
 	ArrowImpact: "arrow-impact-1",
 	Collect5: "collect-5-1",
 	Death: "death-1",
@@ -149,6 +154,10 @@ export const SoundName = {
 	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
+	RayShot: "ray-shot-1",
+	RayReload: "ray-reload-1",
+	RayHit: "ray-hit-1",
+	Swallow: "swallow-1",
 };
 
 /**

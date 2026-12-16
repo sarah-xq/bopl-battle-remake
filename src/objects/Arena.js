@@ -1,7 +1,7 @@
-import Sprite from "@lib/Sprite.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
-import { EventName, ImageName, InputDevice } from "@src/enums.js";
+import PlatformRock from "@src/entities/platforms/PlatformRock.js";
+import { EventName, InputDevice, SoundName } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -17,6 +17,14 @@ const SKY_COLOUR = "#9fd3e6";
 // The demo's stand-in opponent: grey, with no abilities.
 const DUMMY_COLOUR = "#8a8a8a";
 
+// Shrink + Grow Ray: a player this many size tiers bigger eats on contact.
+const EAT_TIER_GAP = 2;
+// How close, in pixels, two players' edges must be to count as touching.
+// Matter keeps touching bodies just apart, so a little slack is needed.
+const EAT_REACH = 4;
+// Seconds the whole arena freezes when someone is eaten.
+const EAT_HITSTOP = 0.1;
+
 /**
  * Everything in play for one round: the map's platforms, the players, and
  * whatever their abilities launch. It owns the physics world for the round
@@ -31,6 +39,9 @@ export default class Arena {
 
 	/** @type {Player[]} */
 	players = [];
+
+	/** Seconds left on the freeze after an eat. */
+	hitstop = 0;
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -58,13 +69,22 @@ export default class Arena {
 	 * @returns {void}
 	 */
 	update(dt) {
+		if (this.hitstop > 0) {
+			this.hitstop = Math.max(0, this.hitstop - dt);
+			return;
+		}
+
 		this.stepPhysics(dt);
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
+				// Most objects replace update(), so resizes from the Shrink + Grow Ray play here.
+				object.updateSize(dt);
 				object.update(dt);
 			},
 		);
+
+		this.checkEating();
 
 		this.platforms = this.platforms.filter((object) => !object.shouldCleanUp);
 		this.projectiles = this.projectiles.filter(
@@ -73,27 +93,28 @@ export default class Arena {
 	}
 
 	/**
-	 * Spawns the first joined player, plus a dummy at the next spawn point for
-	 * them to fight, until multiplayer input is wired up.
+	 * Spawns each joined player at their slot's spawn point. Solo games keep
+	 * the practice dummy at the other spawn.
 	 *
 	 * @param {readonly PlayerSlot[]} slots The players who joined.
 	 * @returns {void}
 	 */
 	spawnPlayers(slots) {
-		const players = slots
-			.slice(0, 1)
-			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
-
-		/** @type {PlayerSlot} */
-		const dummySlot = {
-			index: players.length,
-			colour: DUMMY_COLOUR,
-			inputDevice: InputDevice.None,
-			abilities: [],
-		};
-		players.push(
-			new Player(this.game, dummySlot, this.map.spawns[players.length]),
+		const players = slots.map(
+			(slot) => new Player(this.game, slot, this.map.spawns[slot.index]),
 		);
+
+		if (players.length === 1) {
+			const index = players[0].slot.index === 0 ? 1 : 0;
+			/** @type {PlayerSlot} */
+			const dummy = {
+				index,
+				colour: DUMMY_COLOUR,
+				inputDevice: InputDevice.None,
+				abilities: [],
+			};
+			players.push(new Player(this.game, dummy, this.map.spawns[index]));
+		}
 
 		this.players = players;
 
@@ -119,6 +140,13 @@ export default class Arena {
 
 		this.players = [];
 		this.projectiles = [];
+		this.platforms = this.platforms.filter((platform) => {
+			if (platform instanceof PlatformRock) {
+				platform.removeBody();
+				return false;
+			}
+			return true;
+		});
 	}
 
 	/**
@@ -220,6 +248,59 @@ export default class Arena {
 				object.render(context);
 			},
 		);
+	}
+
+	/**
+	 * Shrink + Grow Ray: any player at least EAT_TIER_GAP size tiers bigger
+	 * than a player it's touching eats them. Checked every frame, not only
+	 * when they first collide, so growing into someone you're already
+	 * touching counts too. Players who are invulnerable can't be eaten.
+	 *
+	 * @returns {void}
+	 */
+	checkEating() {
+		const alive = this.getAlivePlayers();
+
+		alive.forEach((eater) => {
+			alive.forEach((victim) => {
+				if (
+					eater === victim ||
+					eater.isDead ||
+					victim.isDead ||
+					victim.isInvulnerable ||
+					eater.sizeTier - victim.sizeTier < EAT_TIER_GAP
+				) {
+					return;
+				}
+
+				const reach =
+					(eater.body.circleRadius ?? 0) +
+					(victim.body.circleRadius ?? 0) +
+					EAT_REACH;
+				const distance = Math.hypot(
+					victim.body.position.x - eater.body.position.x,
+					victim.body.position.y - eater.body.position.y,
+				);
+
+				if (distance <= reach) {
+					this.eat(eater, victim);
+				}
+			});
+		});
+	}
+
+	/**
+	 * The victim vanishes into the eater, the bite plays, and the arena
+	 * freezes for a moment so the eat lands.
+	 *
+	 * @param {Player} eater The bigger player.
+	 * @param {Player} victim The smaller player.
+	 * @returns {void}
+	 */
+	eat(eater, victim) {
+		eater.eat(victim);
+		this.game.sounds.play(SoundName.Bite);
+		this.hitstop = EAT_HITSTOP;
 	}
 
 	/**

@@ -1,4 +1,3 @@
-import Input from "@lib/Input.js";
 import PlayerState from "./PlayerState.js";
 
 /**
@@ -15,43 +14,52 @@ export default class ThrowState extends PlayerState {
 	isFinished = false;
 	userReleased = false;
 
-	/** Mouse button that started this throw, so its release ends it. */
-	mouseButton = Input.MOUSE.LEFT;
+	/**
+	 * Whether PlayerThrowState gives the player its gentle lift in the air.
+	 * Powers that set their own gravity turn it off.
+	 */
+	usesAirLift = true;
+
+	/** Ability slot that started this throw. */
+	abilitySlot = 0;
 
 	/**
-	 * @param {{ mouseButton?: number }} [props] Transition data.
+	 * @param {Pick<ThrowProps, "abilitySlot">} [props] Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
 		this.isFinished = false;
+		this.userReleased = false;
 		this.movementLock = true;
-		this.mouseButton = props?.mouseButton ?? Input.MOUSE.LEFT;
+		this.abilitySlot = props?.abilitySlot ?? 0;
+		this.aim = { x: this.player.facingRight ? 1 : -1, y: 0 };
 	}
 
+	/** @param {number} dt Seconds since the previous update. */
 	update(dt) {
 		super.update(dt);
 
-		const input = this.game.input;
-		
-		if (input.isMouseButtonReleased(this.mouseButton)) {
-			console.log("Finished");
-
-
+		if (
+			!this.userReleased &&
+			this.player.controls.isAbilityReleased(this.abilitySlot)
+		) {
 			this.animation?.resume();
 			this.userReleased = true;
 			this.movementLock = false;
-
-			
 		}
 
-		
 		if (this.animation?.isDone()) {
-
 			this.isFinished = true;
-			
-
 		}
+	}
+
+	/** Updates aim from the mouse or this player's right stick. */
+	updateAim() {
+		this.aim = this.player.controls.getAimDirection(
+			this.player.body.position,
+			this.aim,
+		);
 	}
 
 	/**
@@ -59,14 +67,7 @@ export default class ThrowState extends PlayerState {
 	 *
 	 * @returns {void}
 	 */
-	finish() {
+	finish() {}
 
-		
-		
-		
-	}
-
-	launchProjectile() {
-		
-	}
+	launchProjectile() {}
 }

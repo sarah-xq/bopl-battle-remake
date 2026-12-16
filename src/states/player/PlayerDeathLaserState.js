@@ -29,7 +29,7 @@ export const DEATH_LASER_ENDLAG = 0.33;
 /**
  * Fires a continuous laser beam whose thickness scales with the player's size,
  * floating while it fires. It charges with a front orb animation before the
- * beam comes out, turns toward the cursor with resistance, and recovers briefly
+ * beam comes out, turns toward the aim input with resistance, and recovers briefly
  * after the beam ends.
  *
  * Owner: Sarah Soucy (Death Laser).
@@ -138,7 +138,7 @@ export default class PlayerDeathLaserState extends PlayerState {
 
 	/**
 	 * Runs the charge-up, firing, and endlag phases. The beam turns toward the
-	 * cursor with resistance while it charges and fires.
+	 * aim input with resistance while it charges and fires.
 	 *
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
@@ -217,28 +217,24 @@ export default class PlayerDeathLaserState extends PlayerState {
 	}
 
 	/**
-	 * Points the beam straight at the cursor when firing starts.
+	 * Points the beam straight at the aim input when firing starts.
 	 *
 	 * @returns {void}
 	 */
 	aimAtCursor() {
-		const target = this.cursorAngle();
-		this.aimAngle = target ?? (this.player.facingRight ? 0 : Math.PI);
+		const facing = { x: this.player.facingRight ? 1 : -1, y: 0 };
+		this.aimAngle = this.targetAngle(facing);
 		this.applyAim();
 	}
 
 	/**
-	 * Turns the beam toward the cursor by at most TURN_SPEED radians per second.
+	 * Turns the beam toward the aim input by at most TURN_SPEED radians per second.
 	 *
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
 	 */
 	turnAim(dt) {
-		const target = this.cursorAngle();
-		if (target === null) {
-			return;
-		}
-
+		const target = this.targetAngle(this.aim);
 		const delta = Math.atan2(
 			Math.sin(target - this.aimAngle),
 			Math.cos(target - this.aimAngle),
@@ -249,21 +245,17 @@ export default class PlayerDeathLaserState extends PlayerState {
 	}
 
 	/**
-	 * @returns {number | null} Angle from the player's centre to the cursor, or
-	 * null when the cursor is on the player's centre.
+	 * @param {Point} fallback Direction to keep when there is no aim input.
+	 * @returns {number} Angle from the player's centre along the aim input.
 	 */
-	cursorAngle() {
+	targetAngle(fallback) {
 		const { player } = this;
-		const cursor = this.game.input.getMousePosition();
-		const { x, y } = player.body.position;
-		const dx = cursor.x - x;
-		const dy = cursor.y - y;
+		const direction = player.controls.getAimDirection(
+			player.body.position,
+			fallback,
+		);
 
-		if (dx === 0 && dy === 0) {
-			return null;
-		}
-
-		return Math.atan2(dy, dx);
+		return Math.atan2(direction.y, direction.x);
 	}
 
 	/**

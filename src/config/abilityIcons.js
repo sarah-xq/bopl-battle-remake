@@ -1,15 +1,15 @@
 import { AbilityType } from "@src/enums.js";
 
 /**
- * The abilities every player can cycle through, in order.
+ * Implemented abilities available in the local lobby.
  *
  * @type {readonly AbilityTypeName[]}
  */
 export const ABILITY_ORDER = [
 	AbilityType.Grenade,
-	AbilityType.Ray,
+	AbilityType.GrowRay,
+	AbilityType.ShrinkRay,
 	AbilityType.Bow,
-	AbilityType.DeathLaser,
 	AbilityType.Rock,
 	AbilityType.RockThrow,
 ];
@@ -18,7 +18,8 @@ export const ABILITY_ORDER = [
 /** @type {Readonly<Record<AbilityTypeName, string>>} */
 export const ABILITY_LABELS = {
 	[AbilityType.Grenade]: "GRENADE",
-	[AbilityType.Ray]: "RAY",
+	[AbilityType.GrowRay]: "GROW RAY",
+	[AbilityType.ShrinkRay]: "SHRINK RAY",
 	[AbilityType.Bow]: "BOW",
 	[AbilityType.DeathLaser]: "DEATH LASER",
 	[AbilityType.Rock]: "ROCK",
@@ -33,7 +34,8 @@ export const ABILITY_LABELS = {
  */
 export const ABILITY_ICON_FRAMES = {
 	[AbilityType.Grenade]: { x: 1397, y: 28, width: 267, height: 240 },
-	[AbilityType.Ray]: { x: 710, y: 1180, width: 285, height: 261 },
+	[AbilityType.GrowRay]: { x: 710, y: 1180, width: 285, height: 261 },
+	[AbilityType.ShrinkRay]: { x: 1045, y: 1184, width: 299, height: 242 },
 	[AbilityType.Bow]: { x: 1394, y: 596, width: 277, height: 275 },
 	[AbilityType.DeathLaser]: { x: 1378, y: 1460, width: 305, height: 285 },
 	[AbilityType.Rock]: { x: 720, y: 26, width: 268, height: 247 },
@@ -47,9 +49,7 @@ export const ABILITY_ICON_FRAMES = {
  */
 export const DEFAULT_ABILITY_SETS = [
 	[AbilityType.Grenade, AbilityType.Bow, AbilityType.Rock],
-	[AbilityType.Ray, AbilityType.DeathLaser, AbilityType.RockThrow],
-	[AbilityType.Bow, AbilityType.RockThrow, AbilityType.Grenade],
-	[AbilityType.DeathLaser, AbilityType.Ray, AbilityType.Rock],
+	[AbilityType.Bow, AbilityType.Grenade, AbilityType.RockThrow],
 ];
 
 /** The static Bopl face used on the compact READY! card. */

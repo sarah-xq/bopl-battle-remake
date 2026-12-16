@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
@@ -185,9 +186,12 @@ export default class SettingsState extends State {
 			return;
 		}
 
-		const { input } = this.game;
+		const { controller, input } = this.game;
 
-		if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		if (
+			input.isKeyPressed(Input.KEYS.ESCAPE) ||
+			controller.isAnyButtonPressed(GamepadButton.B)
+		) {
 			this.leave();
 			return;
 		}
@@ -356,7 +360,6 @@ export default class SettingsState extends State {
 		this.renderSave(context, this.buttonOffset(ROWS.length));
 
 		renderCursor(this.game, context);
-
 	}
 
 	/**

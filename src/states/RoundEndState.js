@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import Sprite from "@lib/Sprite.js";
@@ -5,6 +6,7 @@ import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { ImageName, StateName } from "@src/enums.js";
+import { recolourPlayerImage } from "@src/services/playerColour.js";
 import { renderOutlinedText } from "@src/services/text.js";
 
 // Where each piece of art sits in its image, in pixels from the top-left,
@@ -160,10 +162,19 @@ export default class RoundEndState extends State {
 	update(dt) {
 		this.timer.update(dt);
 
-		const { input, stateMachine } = this.game;
+		const { controller, input, stateMachine } = this.game;
 		const { players, mapIndex } = this.activeProps;
 
-		if (input.isKeyPressed(Input.KEYS.ENTER)) {
+		const gamepads = players
+			.map((slot) => slot.gamepadIndex)
+			.filter((index) => index !== undefined);
+
+		if (
+			input.isKeyPressed(Input.KEYS.ENTER) ||
+			gamepads.some((index) =>
+				controller.isButtonPressed(index, GamepadButton.Start),
+			)
+		) {
 			const outgoingArena = this.arena;
 			this.arena = undefined;
 
@@ -173,7 +184,12 @@ export default class RoundEndState extends State {
 				mapIndex: mapIndex + 1,
 				outgoingArena,
 			});
-		} else if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		} else if (
+			input.isKeyPressed(Input.KEYS.ESCAPE) ||
+			gamepads.some((index) =>
+				controller.isButtonPressed(index, GamepadButton.B),
+			)
+		) {
 			stateMachine.change(StateName.TitleScreen);
 		}
 	}
@@ -204,11 +220,21 @@ export default class RoundEndState extends State {
 		if (winners.length === 0) {
 			this.renderDrawBopls(context);
 		} else {
+			const winner = arena.players.find(
+				(player) => player.slot.index === winners[0],
+			);
+			const colour =
+				winner?.slot.colour ??
+				this.props.players.find((slot) => slot.index === winners[0])?.colour;
+			const image = sprites.winner.graphic.image;
 			sprites.winner.render(
 				context,
-				WINNER_CENTRE_X - (WINNER_FRAME.width * WINNER_SCALE) / 2 + slide.winner,
+				WINNER_CENTRE_X -
+					(WINNER_FRAME.width * WINNER_SCALE) / 2 +
+					slide.winner,
 				WINNER_BOTTOM - WINNER_FRAME.height * WINNER_SCALE,
 				WINNER_SCALE,
+				colour ? recolourPlayerImage(image, colour) : image,
 			);
 		}
 
@@ -223,7 +249,7 @@ export default class RoundEndState extends State {
 
 		renderOutlinedText(
 			context,
-			"Enter for the next round, Escape for the main menu",
+			"Enter / Start for next round    Esc / B for main menu",
 			CANVAS_WIDTH / 2 + slide.triangle,
 			CANVAS_HEIGHT - 24,
 			{ size: 18, lineWidth: 3 },
@@ -242,7 +268,9 @@ export default class RoundEndState extends State {
 
 			sprite?.render(
 				context,
-				DRAW_CENTRES_X[index] - (frame.width * DRAW_SCALE) / 2 + this.slide.winner,
+				DRAW_CENTRES_X[index] -
+					(frame.width * DRAW_SCALE) / 2 +
+					this.slide.winner,
 				DRAW_BOTTOM - frame.height * DRAW_SCALE,
 				DRAW_SCALE,
 			);
