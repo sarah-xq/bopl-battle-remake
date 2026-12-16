@@ -1,5 +1,9 @@
 import { abilitySheets, PLAYER_BODY_UNITS } from "@src/config/sprites.js";
-import { PLAYER_ART_RADIUS, PLAYER_RADIUS } from "@src/entities/Player.js";
+import {
+	PLAYER_ART_RADIUS,
+	PLAYER_RADIUS,
+	PLAYER_WIDTH_RATIO,
+} from "@src/entities/Player.js";
 import { PlayerStateName } from "@src/enums.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
@@ -64,6 +68,8 @@ export default class PlayerRockState extends PlayerState {
 
 		this.remaining = ROCK_DURATION;
 		this.crushed.clear();
+		// The rock is a round ball, not the blob's squashed circle.
+		player.setWidthRatio(1);
 		this.playerArtBodyUnits = player.artBodyUnits;
 		this.playerRadius = body.circleRadius ?? PLAYER_RADIUS;
 		this.bodySettings = {
@@ -120,6 +126,7 @@ export default class PlayerRockState extends PlayerState {
 		Body.setInertia(body, Number.POSITIVE_INFINITY);
 		Body.setAngle(body, 0);
 		Body.setAngularVelocity(body, 0);
+		player.setWidthRatio(PLAYER_WIDTH_RATIO);
 		super.exit();
 	}
 

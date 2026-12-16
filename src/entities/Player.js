@@ -25,7 +25,7 @@ import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
 import GameObject from "./GameObject.js";
 import Platform from "./platforms/Platform.js";
 
-const { Bodies, Query } = matter;
+const { Bodies, Body, Query } = matter;
 
 // How close, in pixels, the player's edge must be to a platform to count as
 // standing on it when no new collision says so.
@@ -36,6 +36,10 @@ const CONTACT_TOLERANCE = 2;
 export const PLAYER_RADIUS = 14;
 // How big the art is drawn, as the radius of the body it was sized for.
 export const PLAYER_ART_RADIUS = 20;
+// The body is a squashed circle: as tall as a circle of PLAYER_RADIUS, which
+// keeps the player sitting snugly on the ground, but this many times as wide,
+// to match the blob's shape. circleRadius stays the half-height.
+export const PLAYER_WIDTH_RATIO = 1.2;
 export const PLAYER_MOVE_SPEED = 200;
 
 // The states an eat can interrupt with the bite animation.
@@ -187,6 +191,8 @@ export default class Player extends GameObject {
 				inertia: Number.POSITIVE_INFINITY,
 			}),
 		);
+
+		this.setWidthRatio(PLAYER_WIDTH_RATIO);
 
 		this.slot = slot;
 		this.controls = new PlayerControls(game, slot);
@@ -430,6 +436,90 @@ export default class Player extends GameObject {
 	}
 
 	/**
+	 * How many times wider than tall the body is. 1 is a circle.
+	 *
+	 * @type {number}
+	 */
+	widthRatio = 1;
+
+	/** @returns {number} Pixels from the body's centre to its side, the widest it reaches. */
+	get halfWidth() {
+		return (this.body.circleRadius ?? 0) * this.widthRatio;
+	}
+
+	/**
+	 * Stretches or squashes the body sideways, in its own frame, keeping its
+	 * height, its turn and its mass. circleRadius is kept as the half-height:
+	 * Matter clears it on an uneven resize, but the game measures the player
+	 * by it, and it still scales with the Shrink + Grow Ray's even resizes.
+	 *
+	 * @param {number} ratio How many times wider than tall to make it.
+	 * @returns {void}
+	 */
+	setWidthRatio(ratio) {
+		const { body } = this;
+		const { angle, mass, circleRadius } = body;
+		const couldNotTurn = body.inertia === Number.POSITIVE_INFINITY;
+
+		// Body.scale stretches along the arena's axes, so stretch it upright.
+		Body.setAngle(body, 0);
+		Body.scale(body, ratio / this.widthRatio, 1);
+		Body.setAngle(body, angle);
+		body.circleRadius = circleRadius;
+		Body.setMass(body, mass);
+
+		if (couldNotTurn) {
+			Body.setInertia(body, Number.POSITIVE_INFINITY);
+		}
+
+		this.widthRatio = ratio;
+	}
+
+	/**
+	 * How far the body's edge is from its centre in a given direction: from
+	 * the half-height straight up or down, to halfWidth to the sides.
+	 *
+	 * @param {Point} direction Any direction in the arena; it needn't be a unit vector.
+	 * @returns {number} Pixels.
+	 */
+	getEdgeDistance(direction) {
+		const height = this.body.circleRadius ?? 0;
+		const width = this.halfWidth;
+		// Into the body's own frame.
+		const cos = Math.cos(-this.body.angle);
+		const sin = Math.sin(-this.body.angle);
+		const x = direction.x * cos - direction.y * sin;
+		const y = direction.x * sin + direction.y * cos;
+		const length = Math.hypot(x, y);
+
+		if (length === 0) {
+			return height;
+		}
+
+		return (
+			(width * height) / Math.hypot((height * x) / length, (width * y) / length)
+		);
+	}
+
+	/**
+	 * A body the player's shape, grown by a margin all round and turned the
+	 * same way, for checking what's within reach. It isn't in the world.
+	 *
+	 * @param {number} margin Pixels to add round the edge.
+	 * @returns {MatterBody} The probe.
+	 */
+	createProbe(margin) {
+		const { position, angle, circleRadius } = this.body;
+		const height = (circleRadius ?? 0) + margin;
+		const probe = Bodies.circle(position.x, position.y, height);
+
+		Body.scale(probe, (this.halfWidth + margin) / height, 1);
+		Body.setAngle(probe, angle);
+
+		return probe;
+	}
+
+	/**
 	 * Puts the player on a platform. Plays the landing sound only if the
 	 * player was in the air: touching another platform while grounded isn't
 	 * a landing.
@@ -453,14 +543,9 @@ export default class Player extends GameObject {
 	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
 	 */
 	findTouchingPlatform() {
-		const { position, circleRadius } = this.body;
-		// A slightly bigger circle than the body, so resting exactly on the
-		// surface counts as touching it.
-		const probe = Bodies.circle(
-			position.x,
-			position.y,
-			(circleRadius ?? 0) + CONTACT_TOLERANCE,
-		);
+		// A little bigger than the body, so resting exactly on the surface
+		// counts as touching it.
+		const probe = this.createProbe(CONTACT_TOLERANCE);
 
 		return (
 			this.arena?.platforms.find((platform) =>
@@ -503,14 +588,7 @@ export default class Player extends GameObject {
 	 * @param {MatterBody} [probe]
 	 * @returns {boolean}
 	 */
-	touchesPlatform(
-		platform,
-		probe = Bodies.circle(
-			this.body.position.x,
-			this.body.position.y,
-			(this.body.circleRadius ?? 0) + CONTACT_TOLERANCE,
-		),
-	) {
+	touchesPlatform(platform, probe = this.createProbe(CONTACT_TOLERANCE)) {
 		return (
 			!platform.shouldCleanUp &&
 			platform.body.collisionFilter.mask !== 0 &&

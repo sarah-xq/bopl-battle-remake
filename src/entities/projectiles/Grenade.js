@@ -156,10 +156,10 @@ export default class Grenade extends Projectile {
 			return;
 		}
 
-		const ownerBody = this.owner.body;
-		const clearance = GRENADE_RADIUS + (ownerBody.circleRadius ?? 0);
+		// The owner's widest reach, so it's clear of their sides too.
+		const clearance = GRENADE_RADIUS + this.owner.halfWidth;
 
-		if (this.distanceTo(ownerBody.position, this.body) > clearance) {
+		if (this.distanceTo(this.owner.body.position, this.body) > clearance) {
 			collisionFilter.group = 0;
 		}
 	}
@@ -203,7 +203,13 @@ export default class Grenade extends Projectile {
 		Composite.remove(world, this.body);
 
 		this.owner.arena?.players.forEach((player) => {
-			const reach = BLAST_RADIUS + (player.body.circleRadius ?? 0);
+			// To the player's edge on the side facing the blast.
+			const reach =
+				BLAST_RADIUS +
+				player.getEdgeDistance({
+					x: centre.x - player.body.position.x,
+					y: centre.y - player.body.position.y,
+				});
 
 			if (
 				!player.isDead &&

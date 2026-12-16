@@ -5,7 +5,7 @@ import { EventName, InputDevice, SoundName } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
-const { Composite, Engine, Events } = matter;
+const { Composite, Engine, Events, Query } = matter;
 
 // Matter steps at this fixed size, in milliseconds, whatever the display's refresh rate.
 export const PHYSICS_STEP = 1000 / 60;
@@ -263,16 +263,10 @@ export default class Arena {
 					return;
 				}
 
-				const reach =
-					(eater.body.circleRadius ?? 0) +
-					(victim.body.circleRadius ?? 0) +
-					EAT_REACH;
-				const distance = Math.hypot(
-					victim.body.position.x - eater.body.position.x,
-					victim.body.position.y - eater.body.position.y,
-				);
+				// The eater's shape grown by EAT_REACH, against the victim's body.
+				const reach = eater.createProbe(EAT_REACH);
 
-				if (distance <= reach) {
+				if (Query.collides(reach, [victim.body]).length > 0) {
 					this.eat(eater, victim);
 				}
 			});

@@ -75,8 +75,9 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 	positionHeldRock(rock, progress) {
 		const { body, surfaceNormal, facingRight, renderScale } = this.player;
 		this.up = surfaceNormal ?? this.up;
+		// The player's widest reach, so the rock clears their sides.
 		const reach =
-			(body.circleRadius ?? 0) + (rock.body.circleRadius ?? 0) + HAND_CLEARANCE;
+			this.player.halfWidth + (rock.body.circleRadius ?? 0) + HAND_CLEARANCE;
 		const startAngle = Math.PI / 2 + Math.PI / 12;
 		const outward =
 			Math.cos(startAngle) * reach * (1 - progress) -
