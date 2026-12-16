@@ -171,12 +171,6 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
-		name: ImageName.SlimeTrail,
-		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/slimeTrail.png",
-		width: 150,
-		height: 150,
-	},
-	{
 		name: ImageName.DeathBackground,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bgEffect2.png",
 		width: 530,

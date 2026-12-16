@@ -1,11 +1,25 @@
 import { DebugSettings } from "@src/config/game.js";
 import { platformSprites } from "@src/config/platforms.js";
-import { ImageName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
 import GameObject from "../GameObject.js";
 
 const { Body, Composite, Constraint } = matter;
+
+// The gel layer walking colours in: a smooth band hugging the whole edge,
+// its inner side a gentle curve, as in Bopl. Its thickness swells and thins
+// slowly along the edge, between GEL_MIN_DEPTH and GEL_MAX_DEPTH pixels,
+// following two waves whose lengths, in pixels of edge, don't divide evenly,
+// so it doesn't visibly repeat. Sizes are at the platform's original size;
+// the layer grows and shrinks with the platform.
+const GEL_MIN_DEPTH = 8;
+const GEL_MAX_DEPTH = 15;
+const GEL_WAVES = [
+	{ length: 260, weight: 0.65 },
+	{ length: 110, weight: 0.35 },
+];
+// Pixels of edge between the points that trace the band's inner side.
+const GEL_SAMPLE = 3;
 
 const PLAY_ANCHOR_STIFFNESS = 0.025;
 const PLAY_ANCHOR_DAMPING = 0.55;
@@ -35,6 +49,23 @@ export default class Platform extends GameObject {
 
 	/** How far the paint canvas reaches either side of its centre, in pixels. */
 	paintReach = { x: 0, y: 0 };
+
+	/**
+	 * The gel layer: where walking slime can show, laid out once along the
+	 * edge in the paint canvas's frame. Walking only colours it in, so going
+	 * over the same spot twice adds nothing. Made on the first step.
+	 *
+	 * @type {HTMLCanvasElement | undefined}
+	 */
+	gelCanvas;
+
+	/**
+	 * Scratch space the size of the paint canvas, for cutting a step's
+	 * colour out of the gel layer before it goes onto the paint.
+	 *
+	 * @type {HTMLCanvasElement | undefined}
+	 */
+	revealCanvas;
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -115,24 +146,170 @@ export default class Platform extends GameObject {
 	}
 
 	/**
-	 * Paints a blob of slime onto the platform, centred on a point in the
-	 * arena, at a random turn so the blobs don't all look the same.
+	 * Colours in the gel layer around a point on the edge, in the walking
+	 * player's colour. The layer's shape is set, so this only ever shows
+	 * what's already there: walking the same stretch again changes nothing,
+	 * and another player walking over it repaints it in their colour.
 	 *
-	 * @param {Point} point Where the blob's centre lands, in the arena.
-	 * @param {number} radius Half the blob image's width, in pixels.
-	 * @param {string} colour Player's paint colour.
+	 * @param {Point} point Where the player touches the edge, in the arena.
+	 * @param {number} radius How far either side of the point to colour, in pixels.
+	 * @param {string} colour Player's six-digit hex colour.
 	 * @returns {void}
 	 */
-	addPaint(point, radius, colour) {
-		this.stampPaint(
-			ImageName.SlimeTrail,
-			point,
-			radius * 2,
-			radius * 2,
-			Math.random() * Math.PI * 2,
-			1,
-			colour,
+	revealGel(point, radius, colour) {
+		const paintCanvas = this.getPaintCanvas();
+		const gelCanvas = this.getGelCanvas();
+		const paint = paintCanvas.getContext("2d");
+		this.revealCanvas ??= makeCanvasLike(paintCanvas);
+		const reveal = this.revealCanvas.getContext("2d");
+
+		if (!gelCanvas || !paint || !reveal) {
+			return;
+		}
+
+		const centre = this.toPaintCanvas(point);
+		const reach = radius / this.scale;
+		// Only the square round the step is touched.
+		const left = Math.max(0, Math.floor(centre.x - reach));
+		const top = Math.max(0, Math.floor(centre.y - reach));
+		const width =
+			Math.min(paintCanvas.width, Math.ceil(centre.x + reach)) - left;
+		const height =
+			Math.min(paintCanvas.height, Math.ceil(centre.y + reach)) - top;
+
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+
+		// The step's circle in the player's colour, cut down to the gel.
+		reveal.clearRect(left, top, width, height);
+		reveal.globalCompositeOperation = "source-over";
+		reveal.fillStyle = colour;
+		reveal.beginPath();
+		reveal.arc(centre.x, centre.y, reach, 0, Math.PI * 2);
+		reveal.fill();
+		reveal.globalCompositeOperation = "destination-in";
+		reveal.drawImage(
+			gelCanvas,
+			left,
+			top,
+			width,
+			height,
+			left,
+			top,
+			width,
+			height,
 		);
+		reveal.globalCompositeOperation = "source-over";
+
+		paint.drawImage(
+			this.revealCanvas,
+			left,
+			top,
+			width,
+			height,
+			left,
+			top,
+			width,
+			height,
+		);
+	}
+
+	/**
+	 * Lays the gel layer out the first time it's needed: everything between
+	 * the edge and a line traced a little way inside it. Platforms are
+	 * convex, so "inside" is always towards the centre.
+	 *
+	 * @returns {HTMLCanvasElement | undefined} The layer.
+	 */
+	getGelCanvas() {
+		if (this.gelCanvas) {
+			return this.gelCanvas;
+		}
+
+		const paintCanvas = this.getPaintCanvas();
+		const canvas = makeCanvasLike(paintCanvas);
+		const gel = canvas.getContext("2d");
+
+		if (!gel) {
+			return undefined;
+		}
+
+		const outline = this.body.vertices.map((vertex) =>
+			this.toPaintCanvas(vertex),
+		);
+		const centre = this.paintReach;
+		// Each platform's waves start somewhere different.
+		const phases = GEL_WAVES.map(() => Math.random() * Math.PI * 2);
+		/** @type {Point[]} */
+		const inner = [];
+		// How far round the edge this side starts, for the waves.
+		let travelled = 0;
+
+		outline.forEach((start, index) => {
+			const end = outline[(index + 1) % outline.length];
+			const dx = end.x - start.x;
+			const dy = end.y - start.y;
+			const length = Math.hypot(dx, dy);
+
+			if (length === 0) {
+				return;
+			}
+
+			// Square to this side, turned to face the centre.
+			let normal = { x: -dy / length, y: dx / length };
+			const midX = (start.x + end.x) / 2;
+			const midY = (start.y + end.y) / 2;
+			if (normal.x * (centre.x - midX) + normal.y * (centre.y - midY) < 0) {
+				normal = { x: -normal.x, y: -normal.y };
+			}
+
+			for (let along = 0; along < length; along += GEL_SAMPLE) {
+				const t = along / length;
+				const depth = getGelDepth(travelled + along, phases);
+				inner.push({
+					x: start.x + dx * t + normal.x * depth,
+					y: start.y + dy * t + normal.y * depth,
+				});
+			}
+
+			travelled += length;
+		});
+
+		// The whole canvas, less the inside of the traced line, is the band.
+		// The part past the edge never shows: renderPaint() clips to the body.
+		gel.beginPath();
+		gel.rect(0, 0, canvas.width, canvas.height);
+		inner.forEach(({ x, y }, index) => {
+			if (index === 0) {
+				gel.moveTo(x, y);
+			} else {
+				gel.lineTo(x, y);
+			}
+		});
+		gel.closePath();
+		gel.fillStyle = "#ffffff";
+		gel.fill("evenodd");
+
+		this.gelCanvas = canvas;
+		return canvas;
+	}
+
+	/**
+	 * @param {Point} point A point in the arena.
+	 * @returns {Point} Where it is on the paint canvas: from the platform's centre, its turn and any resize undone.
+	 */
+	toPaintCanvas(point) {
+		const { position, angle } = this.body;
+		const dx = point.x - position.x;
+		const dy = point.y - position.y;
+		const cos = Math.cos(-angle);
+		const sin = Math.sin(-angle);
+
+		return {
+			x: this.paintReach.x + (dx * cos - dy * sin) / this.scale,
+			y: this.paintReach.y + (dx * sin + dy * cos) / this.scale,
+		};
 	}
 
 	/**
@@ -261,4 +438,34 @@ export default class Platform extends GameObject {
 		context.drawImage(this.paintCanvas, -this.paintReach.x, -this.paintReach.y);
 		context.restore();
 	}
+}
+
+/**
+ * How thick the gel band is at a point on the edge: the waves added up.
+ *
+ * @param {number} distance Pixels round the edge from where the layer starts.
+ * @param {number[]} phases Where each wave starts, in radians.
+ * @returns {number} Pixels from the edge to the band's inner side.
+ */
+function getGelDepth(distance, phases) {
+	// From -1 to 1.
+	const wave = GEL_WAVES.reduce(
+		(total, { length, weight }, index) =>
+			total +
+			weight * Math.sin((distance / length) * Math.PI * 2 + phases[index]),
+		0,
+	);
+
+	return GEL_MIN_DEPTH + ((GEL_MAX_DEPTH - GEL_MIN_DEPTH) * (wave + 1)) / 2;
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas A canvas to match.
+ * @returns {HTMLCanvasElement} A blank canvas the same size.
+ */
+function makeCanvasLike(canvas) {
+	const copy = document.createElement("canvas");
+	copy.width = canvas.width;
+	copy.height = canvas.height;
+	return copy;
 }
