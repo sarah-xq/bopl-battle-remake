@@ -42,6 +42,10 @@ const HELD_SCALE =
  * off the art: the grenade's centre goes on the little arm. The throw art has
  * no grenade of its own.
  *
+ * Both sheets are drawn throwing to the left: the face looks left and the
+ * grenade is held behind, on the right. Every other sheet faces right, so
+ * these are drawn mirrored from the player's facing (see isArtMirrored()).
+ *
  * @type {Record<"ground" | "air", { sheet: SpriteSheet, launchFrame: number, hands: Point[] }>}
  */
 const THROWS = {
@@ -171,6 +175,34 @@ export default class PlayerGrenadeState extends ThrowState {
 	}
 
 	/**
+	 * Aims with the mouse or the right stick, and turns the player to face
+	 * the side they're aiming at, so the throw art doesn't face away from it.
+	 * The side is the player's own left or right, which on a wall or ceiling
+	 * isn't the screen's.
+	 *
+	 * @returns {void}
+	 */
+	updateAim() {
+		super.updateAim();
+		const { angle } = this.player.body;
+		const towardsRight =
+			this.aim.x * Math.cos(angle) + this.aim.y * Math.sin(angle);
+
+		if (towardsRight !== 0) {
+			this.player.facingRight = towardsRight > 0;
+		}
+	}
+
+	/**
+	 * The throw art faces left, so it's mirrored when the player faces right.
+	 *
+	 * @returns {boolean} Whether to draw the throw art flipped.
+	 */
+	isArtMirrored() {
+		return this.player.facingRight;
+	}
+
+	/**
 	 * Throws a real Grenade from the hand in the aimed direction, carrying the
 	 * player's own speed and whatever is left of the fuse. The held one stops
 	 * being drawn here.
@@ -254,7 +286,7 @@ export default class PlayerGrenadeState extends ThrowState {
 			return { x: position.x, y: position.y };
 		}
 
-		const flip = player.facingRight ? 1 : -1;
+		const flip = this.isArtMirrored() ? -1 : 1;
 		const scale = player.renderScale;
 		// From the pivot (the body's centre) to the hand, before rotating.
 		const localX = (hand.x + frame.offset.x) * scale * flip;
@@ -275,7 +307,11 @@ export default class PlayerGrenadeState extends ThrowState {
 	 * @returns {void}
 	 */
 	render(context) {
-		super.render(context);
+		this.player.renderFrame(
+			context,
+			this.player.body.angle,
+			!this.isArtMirrored(),
+		);
 		this.renderAimVector(context);
 		this.renderHeldGrenade(context);
 	}
@@ -306,9 +342,9 @@ export default class PlayerGrenadeState extends ThrowState {
 		const centre = length - DASH_RADIUS;
 		const turn = Math.acos(DASH_RADIUS / centre);
 		// Starts just past the player's edge, on the side it's thrown to.
-		const { position, circleRadius } = this.player.body;
+		const { position } = this.player.body;
 		const speed = Math.hypot(x, y);
-		const start = (circleRadius ?? 0) + DASH_GAP;
+		const start = this.player.getEdgeDistance({ x, y }) + DASH_GAP;
 
 		context.save();
 		context.translate(
