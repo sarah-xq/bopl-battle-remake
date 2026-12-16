@@ -1,10 +1,7 @@
+import { GamepadButton } from "@lib/Controller.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import {
-	CANVAS_HEIGHT,
-	CANVAS_WIDTH,
-	ROUND_COUNTDOWN,
-} from "@src/config/game.js";
+import { CANVAS_WIDTH, ROUND_COUNTDOWN } from "@src/config/game.js";
 import { maps } from "@src/config/maps.js";
 import { StateName } from "@src/enums.js";
 import Arena from "@src/objects/Arena.js";
@@ -254,7 +251,13 @@ export default class RoundSetupState extends State {
 			return;
 		}
 
-		if (this.game.input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		const { controller, input } = this.game;
+		const controllerBack = this.activeProps.players.some(
+			({ gamepadIndex }) =>
+				gamepadIndex !== undefined &&
+				controller.isButtonPressed(gamepadIndex, GamepadButton.Back),
+		);
+		if (input.isKeyPressed(Input.KEYS.ESCAPE) || controllerBack) {
 			this.game.stateMachine.change(StateName.TitleScreen);
 			return;
 		}

@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import Sprite from "@lib/Sprite.js";
@@ -161,10 +162,19 @@ export default class RoundEndState extends State {
 	update(dt) {
 		this.timer.update(dt);
 
-		const { input, stateMachine } = this.game;
+		const { controller, input, stateMachine } = this.game;
 		const { players, mapIndex } = this.activeProps;
 
-		if (input.isKeyPressed(Input.KEYS.ENTER)) {
+		const gamepads = players
+			.map((slot) => slot.gamepadIndex)
+			.filter((index) => index !== undefined);
+
+		if (
+			input.isKeyPressed(Input.KEYS.ENTER) ||
+			gamepads.some((index) =>
+				controller.isButtonPressed(index, GamepadButton.Start),
+			)
+		) {
 			const outgoingArena = this.arena;
 			this.arena = undefined;
 
@@ -174,7 +184,12 @@ export default class RoundEndState extends State {
 				mapIndex: mapIndex + 1,
 				outgoingArena,
 			});
-		} else if (input.isKeyPressed(Input.KEYS.ESCAPE)) {
+		} else if (
+			input.isKeyPressed(Input.KEYS.ESCAPE) ||
+			gamepads.some((index) =>
+				controller.isButtonPressed(index, GamepadButton.B),
+			)
+		) {
 			stateMachine.change(StateName.TitleScreen);
 		}
 	}
@@ -234,7 +249,7 @@ export default class RoundEndState extends State {
 
 		renderOutlinedText(
 			context,
-			"Enter for the next round, Escape for the main menu",
+			"Enter / Start for next round    Esc / B for main menu",
 			CANVAS_WIDTH / 2 + slide.triangle,
 			CANVAS_HEIGHT - 24,
 			{ size: 18, lineWidth: 3 },

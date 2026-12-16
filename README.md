@@ -1,5 +1,20 @@
 # Final Project
 
+## Local multiplayer
+
+Open **Play** from the title screen. Each controller presses **A** to join, uses the D-pad to change abilities or colour, then presses **A** to ready up. One player can join with a mouse by clicking an empty card and ready up with its check mark. Once everyone is ready, press **Start** on a joined controller or click **START!**. A solo player gets a practice dummy.
+
+| Action | Xbox controller | Keyboard and mouse |
+| --- | --- | --- |
+| Move | Left stick | A / D |
+| Aim | Right stick | Mouse |
+| Jump | A | Space |
+| First ability | X | Left click |
+| Second ability | Y | Middle click |
+| Third ability | B | Right click |
+
+Press **Start** or **Enter** on the results screen for the next round. **B** or **Escape** returns to the main menu from results. During play, use **View** or **Escape** to return to the menu.
+
 - [ ] Read the [project requirements](http://game.singh.gg/docs/project/requirements).
 - [ ] Replace the sample proposal below with the one for your game idea.
 - [ ] Submit your proposal by November 17 @ 23:59 and get it greenlit by Vik.
