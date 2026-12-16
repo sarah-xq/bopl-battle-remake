@@ -27,7 +27,7 @@ export const abilityDefinitions = {
 		throwStateName: ThrowStateName.Bow,
 		cooldown: 2,
 	},
-	"death-laser": { stateName: PlayerStateName.DeathLaser, cooldown: 4 },
+	"death-laser": { stateName: PlayerStateName.DeathLaser, cooldown: 5.7 },
 	rock: { stateName: PlayerStateName.Rock, cooldown: 2 },
 	"rock-throw": { stateName: PlayerStateName.RockThrow, cooldown: 3 },
 };

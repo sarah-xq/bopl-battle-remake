@@ -291,7 +291,7 @@ export const abilitySheets = {
 			frame(139, 1259, 199, 183, -96, -85),
 		],
 	},
-	/** Death Laser: firing in the air. 17 frames from beamAir.png. */
+	/** Death Laser: firing in the air. 13 frames from beamAir.png. */
 	deathLaserAir: {
 		image: ImageName.LaserAir,
 		pixelsPerUnit: 60,
@@ -309,10 +309,6 @@ export const abilitySheets = {
 			frame(10, 1057, 148, 310, -80, -93),
 			frame(2, 1372, 148, 308, -80, -92),
 			frame(5, 1688, 147, 308, -81, -91),
-			frame(162, 1502, 150, 309, -82, -130),
-			frame(159, 1822, 138, 149, -73, -72),
-			frame(291, 467, 200, 103, -107, -42),
-			frame(321, 1703, 139, 175, -76, -87),
 		],
 	},
 	/** Death Laser: firing on the ground. 12 frames from Beam_ground.png. */
@@ -480,6 +476,34 @@ export const effectSheets = {
 			frame(861, 850, 334, 272, -157, -189),
 			frame(1269, 851, 328, 271, -158, -188),
 			frame(1732, 852, 271, 270, -104, -187),
+		],
+	},
+	/** Death Laser: the orb burst at the front of the beam. 6 frames from beamOrb.png. */
+	laserOrb: {
+		image: ImageName.LaserOrb,
+		pixelsPerUnit: 60,
+		frames: [
+			frame(375, 22, 192, 158),
+			frame(1165, 48, 214, 213),
+			frame(1421, 17, 181, 216),
+			frame(37, 178, 185, 194),
+			frame(887, 179, 213, 197),
+			frame(1057, 736, 165, 183),
+		],
+	},
+	/** Death Laser: the impact burst at the end of the beam. 8 frames from beamHit.png. */
+	laserHit: {
+		image: ImageName.LaserHit,
+		pixelsPerUnit: 60,
+		frames: [
+			frame(877, 8, 138, 232),
+			frame(876, 256, 129, 248),
+			frame(12, 354, 212, 253),
+			frame(469, 327, 170, 279),
+			frame(14, 631, 153, 245),
+			frame(844, 788, 152, 241),
+			frame(6, 887, 147, 234),
+			frame(375, 876, 141, 245),
 		],
 	},
 };
