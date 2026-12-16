@@ -10,13 +10,12 @@ const { Bodies, Body, Vector, Vertices } = matter;
 // Launch speeds are in pixels per physics step.
 const MIN_SPEED = 10;
 const MAX_SPEED = 44;
-const ART_SCALE = 0.15;
-// How far a stuck arrow's tip sinks into the platform, in pixels: about a
-// fifth of the arrow, hidden behind the platform.
-const EMBED_DEPTH = 11;
+// How much of a stuck arrow sinks into the platform, as a share of its
+// length: about a fifth, hidden behind the platform.
+const EMBED_SHARE = 0.22;
 const TIP_OFFSET = { x: -41, y: -4 };
-// How much of the impact velocity transfers per pixel of arrow length.
-const KNOCKBACK_PER_PIXEL = 0.003;
+// How much of the arrow's velocity a hit passes on to what it hits.
+const KNOCKBACK = 0.15;
 
 /**
  * Returns the first fraction along the arrow tip's path that touches a
@@ -102,12 +101,24 @@ export default class Arrow extends Projectile {
 		this.loadSheet(projectileSheets.arrow);
 		// The art points up. Anchor its tip on the physics body.
 		this.frames = [{ ...this.frames[0], offset: TIP_OFFSET }];
+		/**
+		 * Drawn as big as the arrow nocked in the shooter's bow: the same
+		 * screen pixels per Bopl unit as the shooter's art when it's fired,
+		 * so a grown or shrunk player fires a matching arrow.
+		 */
+		this.artScale =
+			(owner.renderScale * owner.pixelsPerUnit) / this.pixelsPerUnit;
 		this.alignWithVelocity();
 	}
 
 	/** @returns {number} Art scale in arena pixels per sprite pixel. */
 	get renderScale() {
-		return ART_SCALE;
+		return this.artScale;
+	}
+
+	/** @returns {number} The arrow's length in arena pixels. */
+	getLength() {
+		return this.frames[0].height * this.renderScale;
 	}
 
 	/** @param {GameSprite} sprite The arrow's sprite. */
@@ -175,7 +186,7 @@ export default class Arrow extends Projectile {
 				const contact = Vector.add(start, Vector.mult(travel, fraction));
 				const penetration = Vector.mult(
 					Vector.normalise(this.body.velocity),
-					EMBED_DEPTH,
+					this.getLength() * EMBED_SHARE,
 				);
 				this.embed(target, Vector.add(contact, penetration));
 				return;
@@ -226,18 +237,14 @@ export default class Arrow extends Projectile {
 	}
 
 	/**
-	 * Adds a kick in the direction of flight based on arrow length and speed.
+	 * Adds a kick in the direction of flight based on the arrow's speed.
 	 * @param {MatterBody} body The body struck by the arrow.
 	 */
 	applyKnockback(body) {
 		if (body.isStatic) {
 			return;
 		}
-		const arrowLength = this.frames[0].height * this.renderScale;
-		const knockback = Vector.mult(
-			this.body.velocity,
-			arrowLength * KNOCKBACK_PER_PIXEL,
-		);
+		const knockback = Vector.mult(this.body.velocity, KNOCKBACK);
 		Body.setVelocity(body, Vector.add(body.velocity, knockback));
 	}
 

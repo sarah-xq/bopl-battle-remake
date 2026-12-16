@@ -9,9 +9,9 @@ import { ImageName } from "../enums.js";
 import { PLAYER_BODY_UNITS } from "./sprites.js";
 
 /**
- * Screen pixels per Bopl unit: the player's art is drawn at a 20-pixel
- * radius for its PLAYER_BODY_UNITS-wide body (PLAYER_ART_RADIUS in
- * Player.js, written out here to avoid a circular import).
+ * Screen pixels per Bopl unit: a 20-pixel radius for the player's
+ * PLAYER_BODY_UNITS-wide body. The player's own art is drawn a little
+ * smaller than this (PLAYER_ART_RADIUS in Player.js).
  */
 export const SCREEN_PIXELS_PER_UNIT = (20 * 2) / PLAYER_BODY_UNITS;
 

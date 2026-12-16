@@ -14,12 +14,9 @@ const { Bodies, Body, Composite } = matter;
 export const GRENADE_ART_UNITS = 84 / 45;
 
 /**
- * How big the grenade is in the arena, in pixels: its art's own size next to
- * the player's. The player's art is drawn at a radius of 20 pixels for its
- * 2.06-unit body (PLAYER_ART_RADIUS and PLAYER_BODY_UNITS), so a unit is
- * 20 / 1.03 pixels and the 1.87-unit ball comes out about 18 pixels across
- * its radius. Written out rather than imported from Player.js, which would
- * be a circular import.
+ * How big the grenade is in the arena, in pixels. A Bopl unit is 20 / 1.03
+ * pixels (SCREEN_PIXELS_PER_UNIT), so the 1.87-unit ball comes out about
+ * 18 pixels across its radius.
  */
 export const GRENADE_RADIUS = 18;
 

@@ -33,9 +33,12 @@ const CONTACT_TOLERANCE = 2;
 
 // The physics body. Smaller than the art, so the art sinks a little into
 // whatever the player stands on instead of floating on top of it.
-export const PLAYER_RADIUS = 14;
+export const PLAYER_RADIUS = 12;
 // How big the art is drawn, as the radius of the body it was sized for.
-export const PLAYER_ART_RADIUS = 20;
+// Platforms and other art are sized in Bopl units of 20 / 1.03 pixels (see
+// SCREEN_PIXELS_PER_UNIT), which would make this 20; the player is drawn a
+// little smaller than that, so they don't look too big for the arena.
+export const PLAYER_ART_RADIUS = 17;
 // The body is a squashed circle: as tall as a circle of PLAYER_RADIUS, which
 // keeps the player sitting snugly on the ground, but this many times as wide,
 // to match the blob's shape. circleRadius stays the half-height.
