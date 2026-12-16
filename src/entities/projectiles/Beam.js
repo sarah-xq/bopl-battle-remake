@@ -6,7 +6,7 @@ import {
 	pickRandomElement,
 } from "@lib/Random.js";
 import Vector from "@lib/Vector.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
+import { ArenaView } from "@src/config/game.js";
 import { SoundName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
@@ -88,6 +88,11 @@ export default class Beam extends Projectile {
 
 	/** The sparks along the laser. */
 	effects = new ParticleSystem();
+
+	/** @returns {boolean} Never: the laser is light, and its body just marks where it was fired. */
+	canSplash() {
+		return false;
+	}
 
 	/**
 	 * Fires a laser from the gun's muzzle.
@@ -216,10 +221,10 @@ export default class Beam extends Projectile {
 	 */
 	isOffScreen({ x, y }) {
 		return (
-			x < -OFF_SCREEN_MARGIN ||
-			x > CANVAS_WIDTH + OFF_SCREEN_MARGIN ||
-			y < -OFF_SCREEN_MARGIN ||
-			y > CANVAS_HEIGHT + OFF_SCREEN_MARGIN
+			x < ArenaView.left - OFF_SCREEN_MARGIN ||
+			x > ArenaView.right + OFF_SCREEN_MARGIN ||
+			y < ArenaView.top - OFF_SCREEN_MARGIN ||
+			y > ArenaView.bottom + OFF_SCREEN_MARGIN
 		);
 	}
 

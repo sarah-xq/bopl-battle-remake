@@ -65,6 +65,11 @@ export default class Grenade extends Projectile {
 	/** @type {Animation<number> | undefined} */
 	explosion;
 
+	/** @returns {boolean} Whether it can still fall into the water: not once it has gone off. */
+	canSplash() {
+		return super.canSplash() && !this.explosion;
+	}
+
 	/**
 	 * Builds a grenade's body and throws it.
 	 *

@@ -459,6 +459,40 @@ export const projectileSheets = {
  */
 export const effectSheets = {
 	/**
+	 * Something falling into the water: a column of water shoots up and falls
+	 * back into ripples. 23 frames from WaterSplash.png, anchored at the
+	 * bottom centre, where the water's surface is.
+	 */
+	splash: {
+		image: ImageName.WaterSplash,
+		pixelsPerUnit: 35,
+		frames: [
+			frame(0, 0, 467, 545, -233.5, -545),
+			frame(467, 0, 467, 545, -233.5, -545),
+			frame(934, 0, 467, 545, -233.5, -545),
+			frame(1401, 0, 467, 545, -233.5, -545),
+			frame(1868, 0, 467, 545, -233.5, -545),
+			frame(2335, 0, 467, 545, -233.5, -545),
+			frame(2802, 0, 467, 545, -233.5, -545),
+			frame(3269, 0, 467, 545, -233.5, -545),
+			frame(0, 545, 467, 545, -233.5, -545),
+			frame(467, 545, 467, 545, -233.5, -545),
+			frame(931, 545, 467, 545, -233.5, -545),
+			frame(1401, 545, 467, 545, -233.5, -545),
+			frame(1868, 545, 467, 545, -233.5, -545),
+			frame(2335, 545, 467, 545, -233.5, -545),
+			frame(2802, 545, 467, 545, -233.5, -545),
+			frame(3269, 545, 467, 545, -233.5, -545),
+			frame(0, 1090, 467, 545, -233.5, -545),
+			frame(467, 1090, 467, 545, -233.5, -545),
+			frame(934, 1090, 467, 545, -233.5, -545),
+			frame(1401, 1090, 467, 545, -233.5, -545),
+			frame(1868, 1090, 467, 545, -233.5, -545),
+			frame(2335, 1090, 467, 545, -233.5, -545),
+			frame(2802, 1090, 467, 545, -233.5, -545),
+		],
+	},
+	/**
 	 * Grenade explosion: white flash, fireball, then smoke. Frames 1 to 14 from
 	 * MineExplosion.png; frame 0, a black dot, is left out.
 	 */
@@ -516,3 +550,40 @@ export const boulderSheets = [
 		frames: [frame(34, 32, 189, 189, -93, -96)],
 	},
 ];
+
+/**
+ * The arena's scenery: foam drifting on the water, and the big clouds on
+ * the horizon behind the platforms.
+ */
+export const scenerySheets = {
+	/** A fleck of foam forming and fading on the water. 7 frames from WaterWave.png. */
+	foam: {
+		image: ImageName.WaterFoam,
+		pixelsPerUnit: 35,
+		frames: [
+			frame(0, 0, 73, 27),
+			frame(73, 0, 73, 27),
+			frame(146, 0, 73, 27),
+			frame(0, 27, 73, 27),
+			frame(73, 27, 73, 27),
+			frame(146, 27, 73, 27),
+			frame(0, 54, 73, 27),
+		],
+	},
+	/**
+	 * The sky's pieces from SkyComp_optimized.png: two banks of puffy clouds,
+	 * cut flat along the bottom to sit on the horizon (pieces 7 and 0), and
+	 * the little cubes that float in the sky (pieces 2, 5, 4 and 6).
+	 */
+	sky: {
+		image: ImageName.SkyClouds,
+		pixelsPerUnit: 60,
+		clouds: [frame(1714, 1031, 2374, 1017), frame(10, 854, 1715, 1194)],
+		cubes: [
+			frame(1839, 1, 593, 476),
+			frame(2799, 142, 676, 752),
+			frame(3576, 185, 379, 382),
+			frame(3701, 721, 169, 121),
+		],
+	},
+};

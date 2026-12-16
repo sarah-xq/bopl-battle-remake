@@ -1,6 +1,7 @@
 import { GamepadButton } from "@lib/Controller.js";
 import Input from "@lib/Input.js";
 import { InputDevice } from "@src/enums.js";
+import { screenToArena } from "@src/services/camera.js";
 
 const STICK_DEAD_ZONE = 0.2;
 const MOUSE_ABILITIES = [
@@ -113,7 +114,8 @@ export default class PlayerControls {
 	 */
 	getAimDirection(origin, fallback) {
 		if (this.usesKeyboard) {
-			const cursor = this.game.input.getMousePosition();
+			// The mouse is on the screen; the player is in the zoomed-out arena.
+			const cursor = screenToArena(this.game.input.getMousePosition());
 			const x = cursor.x - origin.x;
 			const y = cursor.y - origin.y;
 			const length = Math.hypot(x, y);

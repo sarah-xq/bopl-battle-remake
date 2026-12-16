@@ -1,4 +1,4 @@
-import { CANVAS_WIDTH, DebugSettings, WATER_LEVEL } from "@src/config/game.js";
+import { ArenaView, DebugSettings, WATER_LEVEL } from "@src/config/game.js";
 import { loadSprites } from "@src/frames.js";
 import { matter, world } from "@src/services/physics.js";
 
@@ -317,12 +317,21 @@ export default class GameObject {
 	}
 
 	/**
+	 * @returns {boolean} Whether the object's centre has gone below the water's surface.
+	 */
+	isInWater() {
+		return this.body.position.y > WATER_LEVEL;
+	}
+
+	/**
 	 * @returns {boolean} Whether the object has sunk into the water or left either side of the arena.
 	 */
 	didFallOutOfBounds() {
 		const { min, max } = this.body.bounds;
 
-		return min.y > WATER_LEVEL || max.x < 0 || min.x > CANVAS_WIDTH;
+		return (
+			min.y > WATER_LEVEL || max.x < ArenaView.left || min.x > ArenaView.right
+		);
 	}
 
 	/**

@@ -8,6 +8,9 @@ import {
 	PlayerStateName,
 	SoundName,
 } from "@src/enums.js";
+import Scenery from "@src/objects/Scenery.js";
+import WaterSplash from "@src/objects/WaterSplash.js";
+import { applyArenaCamera } from "@src/services/camera.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -64,6 +67,13 @@ export default class Arena {
 	/** @type {Projectile[]} */
 	projectiles = [];
 
+	/**
+	 * Splashes playing where things fell into the water.
+	 *
+	 * @type {WaterSplash[]}
+	 */
+	splashes = [];
+
 	/** @type {Player[]} */
 	players = [];
 
@@ -78,6 +88,7 @@ export default class Arena {
 		this.game = game;
 		this.map = map;
 		this.background = game.images.get(map.background);
+		this.scenery = new Scenery(game);
 
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
@@ -102,6 +113,12 @@ export default class Arena {
 		}
 
 		this.stepPhysics(dt);
+		this.scenery.update(dt);
+		this.checkWater();
+		this.splashes.forEach((splash) => {
+			splash.update(dt);
+		});
+		this.splashes = this.splashes.filter((splash) => !splash.isDone);
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
@@ -158,6 +175,7 @@ export default class Arena {
 
 		this.players = [];
 		this.projectiles = [];
+		this.splashes = [];
 		this.platforms = this.platforms.filter((platform) => {
 			if (platform instanceof PlatformRock) {
 				platform.removeBody();
@@ -222,6 +240,45 @@ export default class Arena {
 				b.onCollide(a, pair);
 			}
 		});
+	}
+
+	/**
+	 * Anything but a platform that falls into the water is gone: a player
+	 * drowns, with no splat, and a projectile is removed. Either way the water
+	 * splashes where it went in. Checked straight after the physics step, so
+	 * it happens before objects check for leaving the arena themselves.
+	 *
+	 * @returns {void}
+	 */
+	checkWater() {
+		this.players.forEach((player) => {
+			if (!player.isDead && player.isInWater()) {
+				this.splash(player);
+				player.changeState(PlayerStateName.Death, { drowned: true });
+			}
+		});
+
+		this.projectiles.forEach((projectile) => {
+			if (projectile.canSplash() && projectile.isInWater()) {
+				this.splash(projectile);
+				projectile.removeBody();
+			}
+		});
+	}
+
+	/**
+	 * Plays a splash, and its sound, where an object went into the water.
+	 *
+	 * @param {GameObject} object What fell in.
+	 * @returns {void}
+	 */
+	splash(object) {
+		const { min, max } = object.body.bounds;
+
+		this.splashes.push(
+			new WaterSplash(this.game, object.body.position.x, max.x - min.x),
+		);
+		this.game.sounds.play(SoundName.WaterSplash);
 	}
 
 	/**
@@ -298,19 +355,11 @@ export default class Arena {
 		context.fillStyle = SKY_COLOUR;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-		const scale = Math.max(
-			CANVAS_WIDTH / this.background.width,
-			CANVAS_HEIGHT / this.background.height,
-		);
-		const width = this.background.width * scale;
-		const height = this.background.height * scale;
-		this.background.render(
-			context,
-			(CANVAS_WIDTH - width) / 2,
-			(CANVAS_HEIGHT - height) / 2,
-			width,
-			height,
-		);
+		this.scenery.renderBackdrop(context, this.background);
+
+		// Everything from here on is in arena pixels, zoomed out.
+		context.save();
+		applyArenaCamera(context);
 
 		// Arrows stuck in a wall go behind the platforms, so only the shaft
 		// poking out shows.
@@ -326,6 +375,19 @@ export default class Arena {
 				object.render(context);
 			},
 		);
+
+		// The water covers whatever sinks into it, with the arena reflected in
+		// it; splashes rise out of it.
+		this.scenery.renderWater(context, () => {
+			[...this.platforms, ...this.players].forEach((object) => {
+				object.render(context);
+			});
+		});
+		this.splashes.forEach((splash) => {
+			splash.render(context);
+		});
+
+		context.restore();
 	}
 
 	/**

@@ -207,6 +207,24 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
+		name: ImageName.WaterSplash,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WaterSplash.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.WaterFoam,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WaterWave.png",
+		width: 256,
+		height: 128,
+	},
+	{
+		name: ImageName.SkyClouds,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SkyComp_optimized.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
 		name: ImageName.Ray,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/QuantumTransform.png",
 		width: 2048,

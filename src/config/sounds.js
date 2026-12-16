@@ -29,6 +29,7 @@ export const soundGroups = {
 	"ray-shot": 1,
 	"ray-reload": 1,
 	"ray-hit": 1,
+	"water-splash": 1,
 	swallow: 1,
 };
 
@@ -66,6 +67,7 @@ const soundFiles = {
 	"ray-shot-1": "SCIFIWeapon5.ogg",
 	"ray-reload-1": "Sci Fi Pistol Reload 1.ogg",
 	"ray-hit-1": "Warp Zap 4.ogg",
+	"water-splash-1": "Small Water Splash.ogg",
 	"swallow-1": "Swallow_1.ogg",
 };
 

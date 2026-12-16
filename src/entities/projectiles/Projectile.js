@@ -18,6 +18,13 @@ export default class Projectile extends GameObject {
 	afterPhysicsStep() {}
 
 	/**
+	 * @returns {boolean} Whether this can fall into the water: the arena then removes it with a splash.
+	 */
+	canSplash() {
+		return !this.shouldCleanUp && !this.isDead;
+	}
+
+	/**
 	 * @returns {boolean} Whether the arena draws this behind the platforms, as for an arrow stuck in a wall.
 	 */
 	isBehindPlatforms() {
