@@ -4,7 +4,7 @@ import {
 	PLAYER_RADIUS,
 	PLAYER_WIDTH_RATIO,
 } from "@src/entities/Player.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
 import { engine, matter } from "@src/services/physics.js";
 import PlayerState from "./PlayerState.js";
 
@@ -26,6 +26,13 @@ const ROCK_RADIUS = 36;
 
 /** How heavy the rock is next to the blob. Light enough to fly off whatever it hits. */
 const ROCK_WEIGHT = 0.25;
+
+/**
+ * How fast the rock starts spinning, next to rolling: 1 turns it as if it
+ * rolled without slipping at the speed the player was moving, so more spins
+ * it faster than that.
+ */
+const SPIN_PER_ROLL = 1.5;
 
 /** Below this speed, in pixels per step, a touching rock counts as resting on the platform. */
 const REST_SPEED = 0.8;
@@ -68,6 +75,7 @@ export default class PlayerRockState extends PlayerState {
 
 		this.remaining = ROCK_DURATION;
 		this.crushed.clear();
+		const spin = this.getStartingSpin();
 		// The rock is a round ball, not the blob's squashed circle.
 		player.setWidthRatio(1);
 		this.playerArtBodyUnits = player.artBodyUnits;
@@ -104,6 +112,35 @@ export default class PlayerRockState extends PlayerState {
 		body.frictionAir = 0.004;
 		// A ball rolls, so let impacts spin it instead of holding the blob's angle.
 		Body.setInertia(body, (body.mass * ROCK_RADIUS ** 2) / 2);
+		// Keeps rolling the way the player was going.
+		Body.setAngularVelocity(body, spin);
+		this.game.sounds.play(SoundName.RockTransform);
+	}
+
+	/**
+	 * How fast the rock spins as it forms, from the way the player was moving:
+	 * as a ball rolling along the surface they were on, or along the floor in
+	 * the air. Moving right across a floor spins it clockwise.
+	 *
+	 * @returns {number} Angular velocity in radians per step.
+	 */
+	getStartingSpin() {
+		const { player } = this;
+		const { velocity } = player.body;
+		const surfaceNormal = player.isOnGround ? player.surfaceNormal : null;
+		// Up, away from the surface rolled along.
+		const up = surfaceNormal ?? { x: 0, y: -1 };
+		// Moving with a platform isn't rolling along it.
+		const platform = surfaceNormal ? player.boundPlatform : null;
+		const platformVelocity = platform?.body.velocity ?? { x: 0, y: 0 };
+		const relative = {
+			x: velocity.x - platformVelocity.x,
+			y: velocity.y - platformVelocity.y,
+		};
+		// The speed along the surface, rightward from up.
+		const along = up.x * relative.y - up.y * relative.x;
+
+		return (along / ROCK_RADIUS) * SPIN_PER_ROLL;
 	}
 
 	/**

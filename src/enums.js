@@ -149,6 +149,7 @@ export const SoundName = {
 	MenuClickLoud: "menu-click-loud-1",
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
+	RockTransform: "rock-transform-1",
 	RayShot: "ray-shot-1",
 	RayReload: "ray-reload-1",
 	RayHit: "ray-hit-1",

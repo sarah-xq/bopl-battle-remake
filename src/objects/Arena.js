@@ -1,7 +1,13 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
+import Platform from "@src/entities/platforms/Platform.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
-import { EventName, InputDevice, SoundName } from "@src/enums.js";
+import {
+	EventName,
+	InputDevice,
+	PlayerStateName,
+	SoundName,
+} from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -24,6 +30,27 @@ const EAT_TIER_GAP = 2;
 const EAT_REACH = 4;
 // Seconds the whole arena freezes when someone is eaten.
 const EAT_HITSTOP = 0.1;
+
+// Squishing: two platforms touching a player count as pressing from opposite
+// sides when the directions they push in are at least this far apart: -1 is
+// head on, -0.5 is 120 degrees.
+const SQUISH_OPPOSITION = -0.5;
+// How fast, in pixels per physics step, the two platforms must be closing
+// in on the player to squish them.
+const SQUISH_CLOSING_SPEED = 0.3;
+// How deep, in pixels, the two platforms can sink into the player between
+// them before the player is squished even if nothing is moving: the gap is
+// too narrow for them to fit.
+const SQUISH_DEPTH = 8;
+
+/**
+ * Where a platform touches a player, for squishing.
+ *
+ * @typedef {object} SquishContact
+ * @property {Platform} platform The platform touching the player.
+ * @property {Point} normal The way it pushes, from the platform into the player.
+ * @property {number} depth How far it overlaps the player, in pixels.
+ */
 
 /**
  * Everything in play for one round: the map's platforms, the players, and
@@ -85,6 +112,7 @@ export default class Arena {
 		);
 
 		this.checkEating();
+		this.checkSquishing();
 
 		this.platforms = this.platforms.filter((object) => !object.shouldCleanUp);
 		this.projectiles = this.projectiles.filter(
@@ -192,6 +220,57 @@ export default class Arena {
 			if (a && b) {
 				a.onCollide(b, pair);
 				b.onCollide(a, pair);
+			}
+		});
+	}
+
+	/**
+	 * Squishes every player caught between two platforms pressing in from
+	 * opposite sides: a moving platform shoving them into another, or two
+	 * closing in. Standing in a gap between still platforms is safe, unless
+	 * it's too narrow for the player to fit at all. Invulnerable players,
+	 * like a rock, can't be squished.
+	 *
+	 * @returns {void}
+	 */
+	checkSquishing() {
+		/** @type {Map<Player, SquishContact[]>} */
+		const contacts = new Map();
+
+		/** @type {MatterPair[]} */
+		const pairs = engine.pairs.list;
+
+		pairs.forEach((pair) => {
+			if (!pair.isActive || pair.isSensor) {
+				return;
+			}
+
+			const a = pair.bodyA.parent.entity;
+			const b = pair.bodyB.parent.entity;
+			const player = a instanceof Player ? a : b instanceof Player ? b : null;
+			const platform =
+				a instanceof Platform ? a : b instanceof Platform ? b : null;
+
+			if (!player || !platform || player.isDead || player.isInvulnerable) {
+				return;
+			}
+
+			// Matter points the normal from bodyB towards bodyA. Turn it to
+			// point from the platform into the player.
+			const { normal, depth } = pair.collision;
+			const sign = player === a ? 1 : -1;
+			const list = contacts.get(player) ?? [];
+			list.push({
+				platform,
+				normal: { x: normal.x * sign, y: normal.y * sign },
+				depth,
+			});
+			contacts.set(player, list);
+		});
+
+		contacts.forEach((list, player) => {
+			if (isSquished(list)) {
+				player.changeState(PlayerStateName.Death);
 			}
 		});
 	}
@@ -306,4 +385,50 @@ export default class Arena {
 		Events.off(engine, EventName.BeforeUpdate, this.onBeforeUpdate);
 		Composite.clear(world, false);
 	}
+}
+
+/**
+ * Whether two of the platforms touching a player squish them: they press in
+ * from opposite sides, and are either closing in or already overlap the
+ * player too deeply for them to fit.
+ *
+ * @param {SquishContact[]} contacts Every platform touching one player.
+ * @returns {boolean} Whether the player is squished.
+ */
+function isSquished(contacts) {
+	return contacts.some((first, index) =>
+		contacts.slice(index + 1).some((second) => {
+			if (first.platform === second.platform) {
+				return false;
+			}
+
+			const facing =
+				first.normal.x * second.normal.x + first.normal.y * second.normal.y;
+
+			if (facing > SQUISH_OPPOSITION) {
+				return false;
+			}
+
+			// How fast each platform moves into the player, together.
+			const closing =
+				getSpeedAlong(first.platform, first.normal) +
+				getSpeedAlong(second.platform, second.normal);
+
+			return (
+				closing > SQUISH_CLOSING_SPEED ||
+				first.depth + second.depth > SQUISH_DEPTH
+			);
+		}),
+	);
+}
+
+/**
+ * @param {Platform} platform A platform touching a player.
+ * @param {Point} direction The way it pushes into the player.
+ * @returns {number} How fast it moves that way, in pixels per physics step.
+ */
+function getSpeedAlong(platform, direction) {
+	const { velocity } = platform.body;
+
+	return velocity.x * direction.x + velocity.y * direction.y;
 }

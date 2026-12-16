@@ -64,6 +64,8 @@ declare global {
 		bodyA: MatterBody;
 		bodyB: MatterBody;
 		isActive: boolean;
+		/** Whether either body is a sensor, so nothing is pushed apart. */
+		isSensor: boolean;
 		collision: { normal: Point; depth: number };
 	};
 
