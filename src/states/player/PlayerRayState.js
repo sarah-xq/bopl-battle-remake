@@ -74,11 +74,7 @@ export default class PlayerRayState extends ThrowState {
 		this.userReleased = false;
 		this.hasFired = false;
 
-		this.animation = new Animation(
-			range(0, AIM_FRAME),
-			FRAME_INTERVAL,
-			1,
-		);
+		this.animation = new Animation(range(0, AIM_FRAME), FRAME_INTERVAL, 1);
 		this.player.loadSheet(SHEET);
 		this.player.currentFrame = 0;
 		this.updateAim();
@@ -137,11 +133,7 @@ export default class PlayerRayState extends ThrowState {
 		this.userReleased = true;
 		const from = Math.max(this.player.currentFrame + 1, AIM_FRAME + 1);
 
-		this.animation = new Animation(
-			range(from, LAST_FRAME),
-			FRAME_INTERVAL,
-			1,
-		);
+		this.animation = new Animation(range(from, LAST_FRAME), FRAME_INTERVAL, 1);
 		this.player.currentFrame = this.animation.getCurrentFrame();
 	}
 

@@ -17,7 +17,7 @@ const FRAME_INTERVAL = 0.04;
  *
  * Owner: Caio Nunes (Shrink + Grow Ray).
  * @see Player.eat()
- * @extends {PlayerState<{ victim?: Player }>}
+ * @extends {PlayerState<{ victim?: Player } | undefined>}
  */
 export default class PlayerEatState extends PlayerState {
 	/** Where the bite happened, held for the whole animation. */

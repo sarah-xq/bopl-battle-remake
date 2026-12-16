@@ -1,10 +1,10 @@
 import StateMachine from "@lib/StateMachine.js";
+import { BeamMode } from "@src/entities/projectiles/Beam.js";
 import { ThrowStateName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import PlayerBowState from "./PlayerBowState.js";
 import PlayerGrenadeState from "./PlayerGrenadeState.js";
 import PlayerRayState from "./PlayerRayState.js";
-import { BeamMode } from "@src/entities/projectiles/Beam.js";
 import PlayerState from "./PlayerState.js";
 import ThrowState from "./ThrowState.js";
 

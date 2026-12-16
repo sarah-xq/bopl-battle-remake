@@ -148,8 +148,8 @@ export default class Beam extends Projectile {
 	 * @returns {{ end: Point, target: GameObject | undefined }} Where the laser stops, and what it hit there.
 	 */
 	trace() {
-		const targets = Composite.allBodies(world).filter((body) =>
-			this.canHit(body),
+		const targets = Composite.allBodies(world).filter(
+			(/** @type {MatterBody} */ body) => this.canHit(body),
 		);
 		let point = { ...this.start };
 
