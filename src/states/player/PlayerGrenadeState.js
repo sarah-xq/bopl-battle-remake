@@ -14,6 +14,9 @@ const FRAME_INTERVAL = 0.08;
 const WIND_UP_TIME = 0.16;
 // How fast the grenade leaves the hand, in pixels per physics step.
 const THROW_SPEED = 12;
+const AIM_LENGTH = 80;
+const AIM_HEAD_LENGTH = 12;
+const AIM_HEAD_HALF_WIDTH = 6;
 
 // Draws the held grenade at the size the thrown one will be, so it doesn't
 // change size when the real one spawns. Same sum as GameObject.renderScale.
@@ -91,6 +94,7 @@ export default class PlayerGrenadeState extends ThrowState {
 		);
 		this.player.loadSheet(sheet);
 		this.player.currentFrame = 0;
+		this.updateAim();
 
 		// Hold the wind-up pose, unless the button was already let go.
 		this.timer.after(WIND_UP_TIME, () => {
@@ -121,11 +125,12 @@ export default class PlayerGrenadeState extends ThrowState {
 	update(dt) {
 		super.update(dt);
 
-		if (
-			!this.hasLaunched &&
-			this.throwArt &&
-			this.player.currentFrame >= this.throwArt.launchFrame
-		) {
+		if (this.hasLaunched || !this.throwArt) {
+			return;
+		}
+
+		this.updateAim();
+		if (this.player.currentFrame >= this.throwArt.launchFrame) {
 			this.launchProjectile();
 		}
 	}
@@ -138,22 +143,31 @@ export default class PlayerGrenadeState extends ThrowState {
 	 */
 	launchProjectile() {
 		this.hasLaunched = true;
-		const { arena, body } = this.player;
+		const { arena } = this.player;
 
 		if (!arena) {
 			return;
 		}
 
 		this.updateAim();
-		const velocity = {
-			x: body.velocity.x + this.aim.x * THROW_SPEED,
-			y: body.velocity.y + this.aim.y * THROW_SPEED,
-		};
-
 		this.game.sounds.play(SoundName.GrenadeThrow);
 		arena.addProjectile(
-			Grenade.throw(this.game, this.player, this.getHandPosition(), velocity),
+			Grenade.throw(
+				this.game,
+				this.player,
+				this.getHandPosition(),
+				this.getLaunchVelocity(),
+			),
 		);
+	}
+
+	/** The grenade's initial velocity, including the player's momentum. */
+	getLaunchVelocity() {
+		const { velocity } = this.player.body;
+		return {
+			x: velocity.x + this.aim.x * THROW_SPEED,
+			y: velocity.y + this.aim.y * THROW_SPEED,
+		};
 	}
 
 	/**
@@ -188,14 +202,50 @@ export default class PlayerGrenadeState extends ThrowState {
 	}
 
 	/**
-	 * Draws the player, then the grenade in their hand until it's thrown.
+	 * Draws the player, the aim indicator, and the grenade in their hand.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
 	 */
 	render(context) {
 		super.render(context);
+		this.renderAimVector(context);
 		this.renderHeldGrenade(context);
+	}
+
+	/**
+	 * Shows the initial direction from the hand until the grenade leaves it.
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 */
+	renderAimVector(context) {
+		if (this.hasLaunched) {
+			return;
+		}
+
+		const { x, y } = this.getLaunchVelocity();
+		if (x === 0 && y === 0) {
+			return;
+		}
+
+		const origin = this.getHandPosition();
+		context.save();
+		context.translate(origin.x, origin.y);
+		context.rotate(Math.atan2(y, x));
+		context.lineCap = "round";
+		context.lineJoin = "round";
+		context.beginPath();
+		context.moveTo(0, 0);
+		context.lineTo(AIM_LENGTH, 0);
+		context.moveTo(AIM_LENGTH - AIM_HEAD_LENGTH, -AIM_HEAD_HALF_WIDTH);
+		context.lineTo(AIM_LENGTH, 0);
+		context.lineTo(AIM_LENGTH - AIM_HEAD_LENGTH, AIM_HEAD_HALF_WIDTH);
+		context.lineWidth = 5;
+		context.strokeStyle = "#1b2740";
+		context.stroke();
+		context.lineWidth = 2;
+		context.strokeStyle = "#fff8ee";
+		context.stroke();
+		context.restore();
 	}
 
 	/**
