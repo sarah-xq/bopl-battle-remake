@@ -91,6 +91,13 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		});
 	}
 
+	/**
+	 * @returns {boolean} Whether the rock is held overhead, waiting for the button to be let go.
+	 */
+	isHoldingAbility() {
+		return Boolean(this.heldRock) && !this.releaseQueued;
+	}
+
 	/** @param {number} dt Seconds since the previous update. */
 	update(dt) {
 		const { animation } = this;

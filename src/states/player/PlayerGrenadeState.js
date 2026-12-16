@@ -130,6 +130,13 @@ export default class PlayerGrenadeState extends ThrowState {
 	}
 
 	/**
+	 * @returns {boolean} Whether the grenade is still in the hand with the button held. One that went off in the hand isn't held any more.
+	 */
+	isHeld() {
+		return !this.userReleased && !this.hasLaunched;
+	}
+
+	/**
 	 * Leaving early, like the platform vanishing mid-hold, still throws the
 	 * grenade, so it's never stuck in the hand.
 	 *

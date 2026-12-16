@@ -24,6 +24,13 @@ export default class ThrowState extends PlayerState {
 	/** The share of gravity once the button is let go and the throw plays out. */
 	releasedGravityScale = 0.3;
 
+	/**
+	 * @returns {boolean} Whether the button is still held to aim or charge.
+	 */
+	isHeld() {
+		return !this.userReleased;
+	}
+
 	/** Ability slot that started this throw. */
 	abilitySlot = 0;
 

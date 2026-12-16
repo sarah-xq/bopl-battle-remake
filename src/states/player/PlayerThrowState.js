@@ -63,6 +63,15 @@ export default class PlayerThrowState extends PlayerState {
 	}
 
 	/**
+	 * @returns {boolean} Whether the throw's button is still held.
+	 */
+	isHoldingAbility() {
+		const power = this.throwStates.currentState;
+
+		return power instanceof ThrowState && power.isHeld();
+	}
+
+	/**
 	 * Floats the player while the button is held, then a little less once
 	 * it's let go. A share of gravity works the same at every size, unlike a
 	 * fixed upward push, which would lift a shrunk player.

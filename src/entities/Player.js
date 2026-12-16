@@ -57,6 +57,13 @@ const ICON_SIZE = 20;
 const BADGE_SIZE = 30;
 const BADGE_FILL = "#20a0e0";
 const BADGE_RING = "#006080";
+// The shadow over an ability on cooldown: a dark wedge that clears
+// clockwise from the top as the cooldown runs out, inside the badge's ring.
+const COOLDOWN_SHADOW = "rgba(0, 0, 0, 0.55)";
+const COOLDOWN_SHADOW_RADIUS = BADGE_SIZE / 2 - 2;
+// Seconds for the ability icons to fade out when an ability is held, and back
+// in once it's let go.
+const ICON_FADE_TIME = 0.15;
 
 /**
  * Where the three badges float, as offsets from the player's centre in pixels:
@@ -157,6 +164,9 @@ export default class Player extends GameObject {
 	 * braked away.
 	 */
 	verticalBrakeTime = 0;
+
+	/** How visible the ability icons are, from 0 to 1: they fade out while an ability is held. */
+	abilityIconAlpha = 1;
 
 	/** @type {Point | null} Unit vector straight out of the surface the player stands on. */
 	surfaceNormal = null;
@@ -274,16 +284,27 @@ export default class Player extends GameObject {
 
 	/**
 	 * Ticks ability cooldowns, runs the current state, and eliminates the
-	 * player once they fall into the water.
+	 * player once they fall into the water. Every cooldown pauses, and the
+	 * icons fade out, while an ability's button is held.
 	 *
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
 	 */
 	update(dt) {
 		this.controls.update();
-		this.abilities.forEach((ability) => {
-			ability.update(dt);
-		});
+
+		const isHolding = this.isHoldingAbility();
+
+		if (!isHolding) {
+			this.abilities.forEach((ability) => {
+				ability.update(dt);
+			});
+		}
+
+		const fade = dt / ICON_FADE_TIME;
+		this.abilityIconAlpha = isHolding
+			? Math.max(0, this.abilityIconAlpha - fade)
+			: Math.min(1, this.abilityIconAlpha + fade);
 		this.stateMachine.update(dt);
 
 		if (!this.isDead && this.didFallOutOfBounds()) {
@@ -302,8 +323,8 @@ export default class Player extends GameObject {
 
 	/**
 	 * Draws the player's three abilities in a small arc above their head, as
-	 * Bopl does. A rock has no hands to use them with, so they go away while
-	 * transformed.
+	 * Bopl does, each shadowed while it's on cooldown. A rock has no hands to
+	 * use them with, so they go away while transformed.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @returns {void}
@@ -320,7 +341,10 @@ export default class Player extends GameObject {
 			return;
 		}
 
-		if (this.stateMachine.currentState instanceof PlayerRockState) {
+		if (
+			this.stateMachine.currentState instanceof PlayerRockState ||
+			this.abilityIconAlpha <= 0
+		) {
 			return;
 		}
 
@@ -335,6 +359,9 @@ export default class Player extends GameObject {
 			BADGE_RING,
 		);
 		const centre = this.body.position;
+
+		context.save();
+		context.globalAlpha *= this.abilityIconAlpha;
 
 		this.abilities.forEach((ability, index) => {
 			const frame = ABILITY_ICON_FRAMES[ability.type];
@@ -375,7 +402,20 @@ export default class Player extends GameObject {
 				width,
 				height,
 			);
+
+			renderCooldownShadow(context, x, y, ability.getCooldownProgress());
 		});
+
+		context.restore();
+	}
+
+	/**
+	 * @returns {boolean} Whether the player is holding an ability's button down.
+	 */
+	isHoldingAbility() {
+		const state = this.stateMachine.currentState;
+
+		return state instanceof PlayerState && state.isHoldingAbility();
 	}
 
 	/**
@@ -603,4 +643,34 @@ export default class Player extends GameObject {
 			Query.collides(probe, [platform.body]).length > 0
 		);
 	}
+}
+
+/**
+ * Shades an ability's badge for the part of its cooldown still to go: a
+ * dark wedge from the top, clockwise, that shrinks back to the top as the
+ * cooldown runs out, like a clock wiping it clean.
+ *
+ * @param {CanvasRenderingContext2D} context Rendering context.
+ * @param {number} x The badge's centre.
+ * @param {number} y The badge's centre.
+ * @param {number} progress How much of the cooldown is left, from 0 to 1.
+ * @returns {void}
+ */
+function renderCooldownShadow(context, x, y, progress) {
+	if (progress <= 0) {
+		return;
+	}
+
+	const top = -Math.PI / 2;
+	// The cleared part grows clockwise from the top; the rest stays dark.
+	const start = top + (1 - progress) * Math.PI * 2;
+
+	context.save();
+	context.fillStyle = COOLDOWN_SHADOW;
+	context.beginPath();
+	context.moveTo(x, y);
+	context.arc(x, y, COOLDOWN_SHADOW_RADIUS, start, top + Math.PI * 2);
+	context.closePath();
+	context.fill();
+	context.restore();
 }
