@@ -11,8 +11,8 @@ export const UI_FONT = "sans-serif";
 // Press this key in game to show or hide the debug panel and body outlines.
 export const DEBUG_TOGGLE_KEY = "Q";
 
-// Bopl Battle is played by up to this many players at once.
-export const MAX_PLAYERS = 4;
+// Number of player slots offered by the local lobby.
+export const MAX_PLAYERS = 2;
 
 // Seconds the round setup counts down before play begins.
 export const ROUND_COUNTDOWN = 0;

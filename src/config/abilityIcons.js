@@ -1,15 +1,13 @@
 import { AbilityType } from "@src/enums.js";
 
 /**
- * The abilities every player can cycle through, in order.
+ * Implemented abilities available in the local lobby.
  *
  * @type {readonly AbilityTypeName[]}
  */
 export const ABILITY_ORDER = [
 	AbilityType.Grenade,
-	AbilityType.Ray,
 	AbilityType.Bow,
-	AbilityType.DeathLaser,
 	AbilityType.Rock,
 	AbilityType.RockThrow,
 ];
@@ -47,9 +45,7 @@ export const ABILITY_ICON_FRAMES = {
  */
 export const DEFAULT_ABILITY_SETS = [
 	[AbilityType.Grenade, AbilityType.Bow, AbilityType.Rock],
-	[AbilityType.Ray, AbilityType.DeathLaser, AbilityType.RockThrow],
-	[AbilityType.Bow, AbilityType.RockThrow, AbilityType.Grenade],
-	[AbilityType.DeathLaser, AbilityType.Ray, AbilityType.Rock],
+	[AbilityType.Bow, AbilityType.Grenade, AbilityType.RockThrow],
 ];
 
 /** The static Bopl face used on the compact READY! card. */

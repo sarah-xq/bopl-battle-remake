@@ -1,3 +1,4 @@
+import { GamepadButton } from "@lib/Controller.js";
 import { Easing } from "@lib/Easing.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
@@ -94,6 +95,7 @@ const CARD_TEXT = "#0d4a73";
 const WELL_FILL = "rgba(8, 59, 91, 0.1)";
 const WELL_BORDER = "#0f527d";
 const START_FILL = "#1c82bd";
+const GAMEPAD_ABILITY_LABELS = ["X", "Y", "B"];
 const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
 
 /** Tinted copies of the black component sprites, keyed by frame and colour. */
@@ -284,6 +286,8 @@ const mixColour = (from, to, amount) => {
  * @typedef {object} AbilitySelectSlot
  * @property {number} index
  * @property {boolean} joined
+ * @property {number | null} gamepadIndex Null for keyboard and mouse.
+ * @property {number} selectedRow Ability row focused by the controller, or the colour row.
  * @property {boolean} ready
  * @property {number} colourIndex
  * @property {AbilityTypeName[]} abilities
@@ -323,7 +327,7 @@ const controlKey = (control) => {
 };
 
 /**
- * The lobby for up to four local players. A player's card grows out of their
+ * The lobby for two local players. A player's card grows out of their
  * join box, the header previews what is hovered, and readied players collapse
  * into compact faces while START waits at the top.
  */
@@ -392,6 +396,8 @@ export default class AbilitySelectState extends State {
 		this.slots = Array.from({ length: MAX_PLAYERS }, (_, index) => ({
 			index,
 			joined: false,
+			gamepadIndex: null,
+			selectedRow: 0,
 			ready: false,
 			colourIndex: index % PLAYER_COLOURS.length,
 			abilities: [...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0])],
@@ -416,6 +422,7 @@ export default class AbilitySelectState extends State {
 	update(dt) {
 		this.elapsed += dt;
 		this.introElapsed = Math.min(this.introElapsed + dt, INTRO_TOTAL);
+		if (!this.pendingAction) this.removeDisconnectedPlayers();
 
 		this.abilityPops.forEach((pops) => {
 			for (let row = 0; row < pops.length; row += 1) {
@@ -490,10 +497,7 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		if (
-			this.introElapsed < INTRO_TOTAL ||
-			this.slots.some((slot) => slot.joined && slot.joinElapsed < JOIN_DURATION)
-		) {
+		if (this.introElapsed < INTRO_TOTAL) {
 			this.hoveredControl = null;
 			this.hoveredControlKey = "";
 			setCursor(this.game, CursorName.None);
@@ -520,6 +524,16 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
+		this.updateControllers();
+		if (
+			this.pendingAction ||
+			this.leavingSlot !== null ||
+			this.unreadySlot !== null ||
+			this.slots.some((slot) => slot.joined && slot.joinElapsed < JOIN_DURATION)
+		) {
+			return;
+		}
+
 		const mouse = input.getMousePosition();
 		const control = this.controlAt(mouse);
 		const key = control ? controlKey(control) : "";
@@ -537,6 +551,116 @@ export default class AbilitySelectState extends State {
 		}
 	}
 
+	/** Removes unplugged controllers so their slots are available to join again. */
+	removeDisconnectedPlayers() {
+		for (const slot of this.slots) {
+			if (
+				slot.gamepadIndex === null ||
+				this.game.controller.isConnected(slot.gamepadIndex)
+			) {
+				continue;
+			}
+			this.resetSlot(slot.index);
+			if (this.leavingSlot === slot.index) this.leavingSlot = null;
+			if (this.unreadySlot === slot.index) this.unreadySlot = null;
+		}
+	}
+
+	/** @returns {boolean} Whether the shared keyboard and mouse can still join. */
+	canJoinWithKeyboard() {
+		return !this.slots.some(
+			(slot) => slot.joined && slot.gamepadIndex === null,
+		);
+	}
+
+	/** Each controller joins and edits its own card through its browser index. */
+	updateControllers() {
+		const { controller } = this.game;
+
+		for (const index of controller.indices) {
+			const slot = this.slots.find((slot) => slot.gamepadIndex === index);
+			if (!slot) {
+				const empty = this.slots.find((slot) => !slot.joined);
+				if (empty && controller.isButtonPressed(index, GamepadButton.A)) {
+					this.joinSlot(empty, index);
+				}
+				continue;
+			}
+
+			if (slot.joinElapsed < JOIN_DURATION) continue;
+
+			if (controller.isButtonPressed(index, GamepadButton.B)) {
+				this.backFromSlot(slot.index);
+				return;
+			}
+
+			if (!slot.ready) this.updateControllerCard(slot, index);
+		}
+
+		if (
+			this.areAllJoinedReady() &&
+			this.slots.some(
+				({ gamepadIndex }) =>
+					gamepadIndex !== null &&
+					controller.isButtonPressed(gamepadIndex, GamepadButton.Start),
+			)
+		) {
+			this.activate({ type: "start" });
+		} else if (
+			this.joinOrder.length === 0 &&
+			controller.isAnyButtonPressed(GamepadButton.B)
+		) {
+			this.leaveLobby();
+		}
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot
+	 * @param {number} index The controller that owns this card.
+	 */
+	updateControllerCard(slot, index) {
+		const { controller, sounds } = this.game;
+		if (controller.isButtonPressed(index, GamepadButton.A)) {
+			this.activate({ type: "ready", slot: slot.index });
+			return;
+		}
+
+		const rowCount = slot.abilities.length + 1;
+		if (controller.isButtonPressed(index, GamepadButton.DpadUp)) {
+			slot.selectedRow = (slot.selectedRow + rowCount - 1) % rowCount;
+			sounds.play(SoundName.MenuTap);
+		} else if (controller.isButtonPressed(index, GamepadButton.DpadDown)) {
+			slot.selectedRow = (slot.selectedRow + 1) % rowCount;
+			sounds.play(SoundName.MenuTap);
+		}
+
+		const direction = controller.isButtonPressed(index, GamepadButton.DpadLeft)
+			? -1
+			: controller.isButtonPressed(index, GamepadButton.DpadRight)
+				? 1
+				: 0;
+		if (direction === 0) return;
+
+		if (slot.selectedRow === slot.abilities.length) {
+			this.activate({ type: "colour", slot: slot.index, direction });
+		} else {
+			this.cycleAbility(slot.index, slot.selectedRow, direction);
+		}
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot An empty player slot.
+	 * @param {number | null} gamepadIndex The joining controller, or null for mouse and keyboard.
+	 */
+	joinSlot(slot, gamepadIndex) {
+		slot.joined = true;
+		slot.gamepadIndex = gamepadIndex;
+		this.joinOrder.push(slot.index);
+		this.hoveredControl = null;
+		this.hoveredControlKey = "";
+		this.game.sounds.play(SoundName.Accept);
+	}
+
 	/**
 	 * @param {Point} mouse Mouse position.
 	 * @returns {SelectControl | null} The control under the mouse, if any.
@@ -552,7 +676,10 @@ export default class AbilitySelectState extends State {
 
 		for (const slot of this.slots) {
 			if (!slot.joined) {
-				if (isOverButton(mouse, joinArea(slot.index))) {
+				if (
+					this.canJoinWithKeyboard() &&
+					isOverButton(mouse, joinArea(slot.index))
+				) {
 					return { type: "join", slot: slot.index };
 				}
 
@@ -609,12 +736,16 @@ export default class AbilitySelectState extends State {
 	activate(control) {
 		if (control.type === "start") {
 			this.game.sounds.play(SoundName.Collect5);
+			const match = this.buildMatchProps();
 			this.beginOutro(() => {
+				this.removeDisconnectedPlayers();
+				if (match.players.length !== this.joinOrder.length) {
+					this.introElapsed = 0;
+					this.startElapsed = 0;
+					return;
+				}
 				this.game.music.stop();
-				this.game.stateMachine.change(
-					StateName.RoundSetup,
-					this.buildMatchProps(),
-				);
+				this.game.stateMachine.change(StateName.RoundSetup, match);
 			});
 			return;
 		}
@@ -626,17 +757,7 @@ export default class AbilitySelectState extends State {
 		}
 
 		if (control.type === "join") {
-			if (slot.joined) {
-				return;
-			}
-
-			slot.joined = true;
-			slot.joinElapsed = 0;
-			slot.readyElapsed = 0;
-			this.joinOrder.push(slot.index);
-			this.hoveredControl = null;
-			this.hoveredControlKey = "";
-			this.game.sounds.play(SoundName.Accept);
+			this.joinSlot(slot, null);
 			return;
 		}
 
@@ -728,15 +849,18 @@ export default class AbilitySelectState extends State {
 			.map((slot) => ({
 				index: slot.index,
 				colour: PLAYER_COLOURS[slot.colourIndex].hex,
-				inputDevice:
-					slot.index === 0 ? InputDevice.Keyboard : InputDevice.Gamepad,
-				...(slot.index > 0 ? { gamepadIndex: slot.index - 1 } : {}),
+				...(slot.gamepadIndex === null
+					? { inputDevice: InputDevice.Keyboard }
+					: {
+							inputDevice: InputDevice.Gamepad,
+							gamepadIndex: slot.gamepadIndex,
+						}),
 				abilities: [...slot.abilities],
 			}));
 
 		return {
 			players,
-			scores: players.map(() => 0),
+			scores: Array.from({ length: MAX_PLAYERS }, () => 0),
 			mapIndex: 0,
 		};
 	}
@@ -762,28 +886,33 @@ export default class AbilitySelectState extends State {
 	 * @returns {void}
 	 */
 	leaveLobby() {
-		this.game.sounds.play(SoundName.AcceptReverse);
 		const newest = this.joinOrder[this.joinOrder.length - 1];
 
 		if (newest === undefined) {
+			this.game.sounds.play(SoundName.AcceptReverse);
 			this.beginOutro(() =>
 				this.game.stateMachine.change(StateName.TitleScreen),
 			);
 			return;
 		}
 
+		this.backFromSlot(newest);
+	}
+
+	/** @param {number} index The player whose ready or joined status should be undone. */
+	backFromSlot(index) {
+		this.game.sounds.play(SoundName.AcceptReverse);
 		this.hoveredControl = null;
 		this.hoveredControlKey = "";
 		setCursor(this.game, CursorName.None);
 
-		if (this.slots[newest]?.ready) {
-			this.unreadySlot = newest;
+		if (this.slots[index].ready) {
+			this.unreadySlot = index;
 			this.unreadyElapsed = 0;
 			return;
 		}
 
-		this.joinOrder.pop();
-		this.leavingSlot = newest;
+		this.leavingSlot = index;
 		this.leaveElapsed = 0;
 	}
 
@@ -800,7 +929,10 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
+		this.joinOrder = this.joinOrder.filter((joined) => joined !== index);
 		slot.joined = false;
+		slot.gamepadIndex = null;
+		slot.selectedRow = 0;
 		slot.ready = false;
 		slot.abilities = [
 			...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0]),
@@ -937,6 +1069,12 @@ export default class AbilitySelectState extends State {
 			return PLAYER_COLOURS[slot.colourIndex].name.toUpperCase();
 		}
 
+		if (slot.gamepadIndex !== null) {
+			return slot.selectedRow < slot.abilities.length
+				? ABILITY_LABELS[slot.abilities[slot.selectedRow]]
+				: PLAYER_COLOURS[slot.colourIndex].name.toUpperCase();
+		}
+
 		return "COLOR";
 	}
 
@@ -1059,22 +1197,34 @@ export default class AbilitySelectState extends State {
 		context.strokeStyle = border;
 		context.stroke();
 
-		renderMenuText(context, "CLICK TO", area.x + JOIN_SIZE / 2, y + 70, {
-			size: 26,
-			fill: text,
-			letterSpacing: 2,
-			stretch: 1,
-			weight: 0,
-			squish: 0.92,
-		});
-		renderMenuText(context, "JOIN!", area.x + JOIN_SIZE / 2, y + 108, {
-			size: 26,
-			fill: text,
-			letterSpacing: 2,
-			stretch: 1,
-			weight: 0,
-			squish: 0.92,
-		});
+		renderMenuText(
+			context,
+			this.canJoinWithKeyboard() ? "CLICK OR" : "PRESS A",
+			area.x + JOIN_SIZE / 2,
+			y + 70,
+			{
+				size: 26,
+				fill: text,
+				letterSpacing: 2,
+				stretch: 1,
+				weight: 0,
+				squish: 0.92,
+			},
+		);
+		renderMenuText(
+			context,
+			this.canJoinWithKeyboard() ? "PRESS A" : "TO JOIN",
+			area.x + JOIN_SIZE / 2,
+			y + 108,
+			{
+				size: 26,
+				fill: text,
+				letterSpacing: 2,
+				stretch: 1,
+				weight: 0,
+				squish: 0.92,
+			},
+		);
 		context.restore();
 	}
 
@@ -1170,12 +1320,16 @@ export default class AbilitySelectState extends State {
 				this.hoveredControl?.type === "colour" &&
 				this.hoveredControl.slot === slot.index &&
 				this.hoveredControl.direction === direction;
+			const focused =
+				!slot.ready &&
+				slot.gamepadIndex !== null &&
+				slot.selectedRow === slot.abilities.length;
 			this.drawChevron(
 				context,
 				x + width / 2,
 				COLOUR_CENTRE_Y,
 				direction,
-				hovered,
+				hovered || focused,
 			);
 		}
 	}
@@ -1204,7 +1358,10 @@ export default class AbilitySelectState extends State {
 		context.fillStyle = WELL_FILL;
 		context.fill();
 		context.lineWidth = 4;
-		context.strokeStyle = WELL_BORDER;
+		context.strokeStyle =
+			!slot.ready && slot.gamepadIndex !== null && slot.selectedRow === row
+				? ORANGE.fill
+				: WELL_BORDER;
 		context.stroke();
 		context.restore();
 
@@ -1235,7 +1392,14 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		this.drawAbilityKey(context, x + 20, centreY, row);
+		if (slot.gamepadIndex !== null) {
+			renderMenuText(context, GAMEPAD_ABILITY_LABELS[row], x + 38, centreY, {
+				size: 24,
+				fill: CARD_TEXT,
+			});
+		} else {
+			this.drawAbilityKey(context, x + 20, centreY, row);
+		}
 	}
 
 	/**
@@ -1372,7 +1536,7 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		if (slot.index > 0) {
+		if (slot.gamepadIndex !== null) {
 			const controller = INPUT_ICON_FRAMES.controller;
 			const height = 58;
 			const width = height * (controller.width / controller.height);
@@ -1663,19 +1827,25 @@ export default class AbilitySelectState extends State {
 	renderHint(context) {
 		context.save();
 		context.beginPath();
-		context.roundRect(1094, 674, 162, 30, 15);
+		context.roundRect(CANVAS_WIDTH / 2 - 320, 674, 640, 30, 15);
 		context.fillStyle = HINT_PLATE;
 		context.fill();
 		context.restore();
 
-		renderMenuText(context, "ESC TO GO BACK", 1175, 689, {
-			size: 13,
-			fill: "#e1f4ff",
-			letterSpacing: 1.2,
-			stretch: 1,
-			weight: 0,
-			squish: 0.92,
-		});
+		renderMenuText(
+			context,
+			"D-PAD: EDIT   A: READY   START: PLAY   B / ESC: BACK",
+			CANVAS_WIDTH / 2,
+			689,
+			{
+				size: 13,
+				fill: "#e1f4ff",
+				letterSpacing: 1.2,
+				stretch: 1,
+				weight: 0,
+				squish: 0.92,
+			},
+		);
 	}
 
 	/**

@@ -3,7 +3,7 @@
  *
  * Sarah Soucy, Caio Nunes, Jimmy Rashed
  *
- * A couch multiplayer game for up to 4 players, who battle with abilities in
+ * A couch multiplayer game for up to 2 players, who battle with abilities in
  * an arena of floating platforms over water. The last player standing wins
  * the round. Everything that moves is simulated by the Matter.js physics engine.
  *

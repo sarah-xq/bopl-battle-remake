@@ -49,12 +49,12 @@ export const PlatformShape = {
 };
 
 /** How a player is controlled. */
-export const InputDevice = {
+export const InputDevice = /** @type {const} */ ({
 	Keyboard: "keyboard",
 	Gamepad: "gamepad",
 	/** No input at all: the demo's dummy player. */
 	None: "none",
-};
+});
 
 /**
  * The values reference Matter's own event names, so don't change them.

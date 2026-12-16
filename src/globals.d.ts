@@ -144,11 +144,14 @@ declare global {
 	type PlayerSlot = {
 		readonly index: number;
 		readonly colour: string;
-		/** An InputDevice. */
-		readonly inputDevice: string;
-		readonly gamepadIndex?: number;
 		readonly abilities: readonly AbilityTypeName[];
-	};
+	} & (
+		| { readonly inputDevice: "gamepad"; readonly gamepadIndex: number }
+		| {
+				readonly inputDevice: "keyboard" | "none";
+				readonly gamepadIndex?: never;
+		  }
+	);
 
 	/** What carries over from round to round in a match. */
 	type MatchProps = {

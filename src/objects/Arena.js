@@ -1,8 +1,7 @@
-import Sprite from "@lib/Sprite.js";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, WATER_LEVEL } from "@src/config/game.js";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
-import { EventName, ImageName, InputDevice } from "@src/enums.js";
+import { EventName, InputDevice } from "@src/enums.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
@@ -74,27 +73,28 @@ export default class Arena {
 	}
 
 	/**
-	 * Spawns the first joined player, plus a dummy at the next spawn point for
-	 * them to fight, until multiplayer input is wired up.
+	 * Spawns each joined player at their slot's spawn point. Solo games keep
+	 * the practice dummy at the other spawn.
 	 *
 	 * @param {readonly PlayerSlot[]} slots The players who joined.
 	 * @returns {void}
 	 */
 	spawnPlayers(slots) {
-		const players = slots
-			.slice(0, 1)
-			.map((slot) => new Player(this.game, slot, this.map.spawns[0]));
-
-		/** @type {PlayerSlot} */
-		const dummySlot = {
-			index: players.length,
-			colour: DUMMY_COLOUR,
-			inputDevice: InputDevice.None,
-			abilities: [],
-		};
-		players.push(
-			new Player(this.game, dummySlot, this.map.spawns[players.length]),
+		const players = slots.map(
+			(slot) => new Player(this.game, slot, this.map.spawns[slot.index]),
 		);
+
+		if (players.length === 1) {
+			const index = 1 - players[0].slot.index;
+			/** @type {PlayerSlot} */
+			const dummy = {
+				index,
+				colour: DUMMY_COLOUR,
+				inputDevice: InputDevice.None,
+				abilities: [],
+			};
+			players.push(new Player(this.game, dummy, this.map.spawns[index]));
+		}
 
 		this.players = players;
 
