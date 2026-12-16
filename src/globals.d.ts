@@ -211,6 +211,10 @@ declare global {
 		readonly stretch?: number;
 		readonly weight?: number;
 		readonly squish?: number;
+		/** A colour to outline each letter in, like the winner screen's black edge. */
+		readonly outline?: string;
+		/** How far the outline reaches past the letter, in pixels. */
+		readonly outlineWidth?: number;
 	};
 
 	/** One title screen button: its label, its pill and its text style. */

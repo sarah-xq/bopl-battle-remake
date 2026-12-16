@@ -21,14 +21,23 @@ export class LetterSprite {
 	/**
 	 * @param {string} letter The character this sprite draws.
 	 * @param {HTMLCanvasElement} canvas The pre-rendered glyph.
+	 * @param {number} [overhang] How far an outline pokes out each side, in pixels.
 	 */
-	constructor(letter, canvas) {
+	constructor(letter, canvas, overhang = 0) {
 		this.letter = letter;
 		this.canvas = canvas;
-		/** Width in logical pixels. */
+		/** Width in logical pixels, outline included. */
 		this.width = canvas.width / RESOLUTION;
 		/** Height in logical pixels. */
 		this.height = canvas.height / RESOLUTION;
+		/**
+		 * How far the outline reaches past the letter on each side, in
+		 * logical pixels. It overlaps the next letter rather than pushing it
+		 * along, so an outline doesn't change the spacing.
+		 */
+		this.overhang = overhang;
+		/** How far along the next letter starts, in logical pixels. */
+		this.advance = this.width - overhang * 2;
 	}
 
 	/**
@@ -74,6 +83,8 @@ const isMenuFontLoaded = () => {
  * @param {number} stretch How much taller than normal the letter is drawn.
  * @param {number} weight How thick the letter's outline is, in pixels.
  * @param {number} squish How much narrower than normal the letter is drawn.
+ * @param {string | undefined} outline Colour of an outline round the letter, if any.
+ * @param {number} outlineWidth How far the outline reaches past the letter, in pixels.
  * @returns {LetterSprite} The pre-rendered letter.
  */
 const createLetterSprite = (
@@ -84,6 +95,8 @@ const createLetterSprite = (
 	stretch,
 	weight,
 	squish,
+	outline,
+	outlineWidth,
 ) => {
 	if (!measureContext) {
 		throw new Error("Could not create a 2D context for the menu font.");
@@ -92,10 +105,13 @@ const createLetterSprite = (
 	const font = `${size}px "${FontName.Menu}"`;
 	measureContext.font = font;
 
+	// Room for the outline on both sides of the letter.
+	const border = outline ? outlineWidth : 0;
 	const width = Math.ceil(
 		(measureContext.measureText(letter).width * squish +
 			letterSpacing +
-			weight) *
+			weight +
+			border * 2) *
 			RESOLUTION,
 	);
 	const lineHeight = size * LETTER_HEIGHT;
@@ -111,19 +127,33 @@ const createLetterSprite = (
 	}
 
 	context.scale(RESOLUTION, RESOLUTION);
-	context.translate(weight / 2, (lineHeight * stretch) / 2);
+	context.translate(weight / 2 + border, (lineHeight * stretch) / 2);
 	context.scale(squish, stretch);
 	context.font = font;
-	context.fillStyle = fill;
-	context.strokeStyle = fill;
-	context.lineWidth = weight;
 	context.lineJoin = "round";
 	context.textAlign = "left";
 	context.textBaseline = "middle";
-	context.strokeText(letter, 0, 0);
+
+	// The outline goes underneath, as a wider stroke, so the letter sits on it.
+	if (outline) {
+		context.strokeStyle = outline;
+		context.lineWidth = weight + outlineWidth * 2;
+		context.strokeText(letter, 0, 0);
+	}
+
+	context.fillStyle = fill;
+
+	// Thickens the letter. With an outline and no weight, skip it: a line
+	// width of 0 is ignored, so it would keep the outline's and cover it.
+	if (weight > 0 || !outline) {
+		context.strokeStyle = fill;
+		context.lineWidth = weight;
+		context.strokeText(letter, 0, 0);
+	}
+
 	context.fillText(letter, 0, 0);
 
-	return new LetterSprite(letter, canvas);
+	return new LetterSprite(letter, canvas, border);
 };
 
 /**
@@ -132,14 +162,23 @@ const createLetterSprite = (
  * don't keep the fallback font's shapes.
  *
  * @param {string} text The label to lay out.
- * @param {MenuTextStyle} style Font size, colour, letter spacing and stretch.
+ * @param {MenuTextStyle} style Font size, colour, letter spacing, stretch and outline.
  * @returns {LetterSprite[]} One sprite per character, in order.
  */
 export const getLetterSprites = (
 	text,
-	{ size, fill, letterSpacing = 0, stretch = 1, weight = 0, squish = 1 },
+	{
+		size,
+		fill,
+		letterSpacing = 0,
+		stretch = 1,
+		weight = 0,
+		squish = 1,
+		outline,
+		outlineWidth = 0,
+	},
 ) => {
-	const key = `${size}|${fill}|${letterSpacing}|${stretch}|${weight}|${squish}|${text}`;
+	const key = `${size}|${fill}|${letterSpacing}|${stretch}|${weight}|${squish}|${outline}|${outlineWidth}|${text}`;
 	const cached = cache.get(key);
 
 	if (cached) {
@@ -155,6 +194,8 @@ export const getLetterSprites = (
 			stretch,
 			weight,
 			squish,
+			outline,
+			outlineWidth,
 		),
 	);
 

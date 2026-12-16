@@ -41,31 +41,25 @@ export const renderOutlinedText = (
  * @param {string} text What to write, in capitals for the menu.
  * @param {number} x Centre of the whole label.
  * @param {number} y Middle of the whole label.
- * @param {MenuTextStyle} style How big it is, its colour, spacing and stretch.
+ * @param {MenuTextStyle} style How big it is, its colour, spacing, stretch and outline.
  * @returns {number} The label's width, so a button can size itself around it.
  */
-export const renderMenuText = (
-	context,
-	text,
-	x,
-	y,
-	{ size, fill, letterSpacing = 0, stretch = 1, weight = 0, squish = 1 },
-) => {
-	const sprites = getLetterSprites(text, {
-		size,
-		fill,
-		letterSpacing,
-		stretch,
-		weight,
-		squish,
-	});
+export const renderMenuText = (context, text, x, y, style) => {
+	const sprites = getLetterSprites(text, style);
+	const letterSpacing = style.letterSpacing ?? 0;
 	const width =
-		sprites.reduce((total, sprite) => total + sprite.width, 0) - letterSpacing;
+		sprites.reduce((total, sprite) => total + sprite.advance, 0) -
+		letterSpacing;
 	let letterX = x - width / 2;
 
 	sprites.forEach((sprite) => {
-		sprite.render(context, letterX, y - sprite.height / 2 + 1);
-		letterX += sprite.width;
+		// An outline pokes out to the left of where the letter starts.
+		sprite.render(
+			context,
+			letterX - sprite.overhang,
+			y - sprite.height / 2 + 1,
+		);
+		letterX += sprite.advance;
 	});
 
 	return width;
