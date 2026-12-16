@@ -65,6 +65,23 @@ export default class RoundedRectanglePlatform extends Platform {
 	}
 
 	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} width Unrotated width, in pixels.
+	 * @param {number} height Unrotated height, in pixels.
+	 * @returns {void}
+	 */
+	traceShape(context, width, height) {
+		context.beginPath();
+		context.roundRect(
+			-width / 2,
+			-height / 2,
+			width,
+			height,
+			Math.min(this.cornerRadius, width / 2, height / 2),
+		);
+	}
+
+	/**
 	 * The rectangle connecting the rounded corners' centres, in the
 	 * platform's own frame: centred on (0, 0) and unrotated. A tilted
 	 * platform's inner rectangle is tilted too, so measure against it with

@@ -22,6 +22,7 @@ export const SCREEN_PIXELS_PER_UNIT = (20 * 2) / PLAYER_BODY_UNITS;
  * @property {number} imageHeight The whole image's height, in pixels.
  * @property {{ x: number, y: number, width: number, height: number }} outline The box the art's opaque pixels fill.
  * @property {number} [cornerRadius] The outline's corner radius, for rounded rectangles.
+ * @property {number} lineWidth How thick the black line round the art's edge is, in image pixels. It's cut off and every platform draws the same line instead (see Platform.render()).
  * @property {string} [boulder] The boulder Rock Throw carves out of this platform, in the same style.
  */
 
@@ -34,6 +35,7 @@ export const platformSprites = {
 		imageHeight: 352,
 		outline: { x: 15, y: 6, width: 2017, height: 339 },
 		cornerRadius: 169,
+		lineWidth: 4,
 		boulder: ImageName.Boulder2,
 	},
 	// SnowBlockBig.png: a square with small rounded corners.
@@ -43,6 +45,7 @@ export const platformSprites = {
 		imageHeight: 812,
 		outline: { x: 6, y: 6, width: 800, height: 800 },
 		cornerRadius: 96,
+		lineWidth: 6,
 		boulder: ImageName.Boulder2,
 	},
 	// SnowBlockCircle.png.
@@ -51,39 +54,46 @@ export const platformSprites = {
 		imageWidth: 487,
 		imageHeight: 487,
 		outline: { x: 3, y: 3, width: 480, height: 480 },
+		lineWidth: 5,
 		boulder: ImageName.Boulder2,
 	},
 	// boulder_0000 to boulder_0004: the rocks Rock Throw carves out, one per
-	// platform style (ice, grass, snow, plain, metal).
+	// platform style (ice, grass, snow, plain, metal). Their outlines are the
+	// circle itself, measured from the images: Bopl's boxes leave a margin.
 	[ImageName.Boulder0]: {
 		pixelsPerUnit: 34.86328,
 		imageWidth: 255,
 		imageHeight: 256,
-		outline: { x: 34, y: 35, width: 187, height: 186 },
+		outline: { x: 38, y: 38, width: 179, height: 180 },
+		lineWidth: 3,
 	},
 	[ImageName.Boulder1]: {
 		pixelsPerUnit: 34.86328,
 		imageWidth: 255,
 		imageHeight: 256,
-		outline: { x: 29, y: 33, width: 201, height: 190 },
+		outline: { x: 38, y: 38, width: 179, height: 180 },
+		lineWidth: 3,
 	},
 	[ImageName.Boulder2]: {
 		pixelsPerUnit: 34.86328,
 		imageWidth: 255,
 		imageHeight: 256,
-		outline: { x: 34, y: 35, width: 187, height: 186 },
+		outline: { x: 38, y: 38, width: 179, height: 180 },
+		lineWidth: 3,
 	},
 	[ImageName.Boulder3]: {
 		pixelsPerUnit: 34.86328,
 		imageWidth: 255,
 		imageHeight: 256,
-		outline: { x: 34, y: 35, width: 187, height: 186 },
+		outline: { x: 38, y: 38, width: 179, height: 180 },
+		lineWidth: 3,
 	},
 	[ImageName.Boulder4]: {
 		pixelsPerUnit: 34.86328,
 		imageWidth: 255,
 		imageHeight: 256,
-		outline: { x: 34, y: 32, width: 189, height: 189 },
+		outline: { x: 36, y: 35, width: 184, height: 183 },
+		lineWidth: 3,
 	},
 };
 

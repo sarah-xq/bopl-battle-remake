@@ -21,6 +21,11 @@ const GEL_WAVES = [
 // Pixels of edge between the points that trace the band's inner side.
 const GEL_SAMPLE = 3;
 
+// Every platform's outline, the same whatever its art: the art's own black
+// line is cut off, since each image's is a different thickness once scaled.
+const OUTLINE_WIDTH = 1.25;
+const OUTLINE_COLOUR = "#16161c";
+
 // Seconds resizeTo() takes to reach the new size: quick, but smooth rather
 // than a jump.
 const RESIZE_TWEEN_TIME = 0.2;
@@ -436,14 +441,18 @@ export default class Platform extends GameObject {
 
 		const art = platformSprites[this.definition.image ?? ""];
 		if (art) {
-			// Fit the art's outline, not the whole image, to the body, so the
-			// transparent margin hangs outside it and the edges line up.
-			const scaleX = width / art.outline.width;
-			const scaleY = height / art.outline.height;
+			// Fit the inside of the art's black line to the body, and cut off
+			// everything past the body's edge: the line goes, and the body's
+			// smooth shape is the edge instead of the image's pixels.
+			const { outline, lineWidth } = art;
+			const scaleX = width / (outline.width - lineWidth * 2);
+			const scaleY = height / (outline.height - lineWidth * 2);
+			this.traceShape(context, width, height);
+			context.clip();
 			sprite.render(
 				context,
-				-(art.outline.x + art.outline.width / 2) * scaleX,
-				-(art.outline.y + art.outline.height / 2) * scaleY,
+				-(outline.x + outline.width / 2) * scaleX,
+				-(outline.y + outline.height / 2) * scaleY,
 				art.imageWidth * scaleX,
 				art.imageHeight * scaleY,
 			);
@@ -455,9 +464,52 @@ export default class Platform extends GameObject {
 
 		this.renderPaint(context);
 
+		if (art) {
+			this.renderOutline(context, width, height);
+		}
+
 		if (DebugSettings.isEnabled) {
 			this.renderDebug(context);
 		}
+	}
+
+	/**
+	 * Traces the platform's shape in its own frame: centred on (0, 0) and
+	 * unrotated. Subclasses trace their real curves; this is the plain box.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} width Unrotated width, in pixels.
+	 * @param {number} height Unrotated height, in pixels.
+	 * @returns {void}
+	 */
+	traceShape(context, width, height) {
+		context.beginPath();
+		context.rect(-width / 2, -height / 2, width, height);
+	}
+
+	/**
+	 * Draws the line round the platform's edge, over the art and the paint.
+	 * It's clipped to the shape, so it sits just inside the edge, where the
+	 * art's own line was.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} width Unrotated width, in pixels.
+	 * @param {number} height Unrotated height, in pixels.
+	 * @returns {void}
+	 */
+	renderOutline(context, width, height) {
+		const { position, angle } = this.body;
+
+		context.save();
+		context.translate(position.x, position.y);
+		context.rotate(angle);
+		this.traceShape(context, width, height);
+		context.clip();
+		// Half the stroke falls outside the clip.
+		context.lineWidth = OUTLINE_WIDTH * 2;
+		context.strokeStyle = OUTLINE_COLOUR;
+		context.stroke();
+		context.restore();
 	}
 
 	/**
@@ -474,11 +526,13 @@ export default class Platform extends GameObject {
 
 		const { position, angle } = this.body;
 
+		const { width, height } = this.getBodySize();
+
 		context.save();
-		this.traceBody(context);
-		context.clip();
 		context.translate(position.x, position.y);
 		context.rotate(angle);
+		this.traceShape(context, width, height);
+		context.clip();
 		context.scale(this.scale, this.scale);
 		context.drawImage(this.paintCanvas, -this.paintReach.x, -this.paintReach.y);
 		context.restore();
