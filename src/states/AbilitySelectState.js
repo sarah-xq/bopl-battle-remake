@@ -47,8 +47,8 @@ const INPUT_LABEL = { x: -105, y: 33, width: 150 };
 const INPUT_MOUSE = { x: 57, y: 22, height: 76 };
 
 const HEADER_Y = CARD_Y + 24;
-const COLOUR_TOP = CARD_Y + 48;
-const COLOUR_SIZE = 30;
+const AVATAR_GROUND_TOP = CARD_BOTTOM - 86;
+const COLOUR_CENTRE_Y = AVATAR_GROUND_TOP - 30;
 
 const SLOT_RADIUS = 42;
 const SLOT_ICON_SIZE = 104;
@@ -178,15 +178,19 @@ const joinArea = (index) => ({
 });
 
 /**
- * @param {number} index Slot.
- * @param {number} choice Colour index.
- * @returns {ButtonArea} The swatch's click area.
+ * @param {number} slot Slot.
+ * @param {number} centreY Row centre.
+ * @param {-1 | 1} direction Left or right arrow.
+ * @returns {ButtonArea} The arrow's click area.
  */
-const colourArea = (index, choice) => ({
-	x: columnCentre(index) + (choice - PLAYER_COLOURS.length / 2) * COLOUR_SIZE,
-	y: COLOUR_TOP,
-	width: COLOUR_SIZE,
-	height: COLOUR_SIZE,
+const arrowArea = (slot, centreY, direction) => ({
+	x:
+		columnCentre(slot) +
+		direction * (CARD_WIDTH / 2 - ARROW_CENTRE) -
+		ARROW_HIT_WIDTH / 2,
+	y: centreY - ARROW_HIT_HEIGHT / 2,
+	width: ARROW_HIT_WIDTH,
+	height: ARROW_HIT_HEIGHT,
 });
 
 /**
@@ -209,15 +213,7 @@ const abilityArea = (slot, row, part) => {
 		};
 	}
 
-	return {
-		x:
-			part < 0
-				? columnX(slot) + ARROW_CENTRE - ARROW_HIT_WIDTH / 2
-				: columnX(slot) + CARD_WIDTH - ARROW_CENTRE - ARROW_HIT_WIDTH / 2,
-		y: centreY - ARROW_HIT_HEIGHT / 2,
-		width: ARROW_HIT_WIDTH,
-		height: ARROW_HIT_HEIGHT,
-	};
+	return arrowArea(slot, centreY, part);
 };
 
 /**
@@ -302,7 +298,7 @@ const mixColour = (from, to, amount) => {
  * @typedef {{ type: "join"; slot: number }
  *   | { type: "ready"; slot: number }
  *   | { type: "unready"; slot: number }
- *   | { type: "colour"; slot: number; choice: number }
+ *   | { type: "colour"; slot: number; direction: -1 | 1 }
  *   | { type: "ability"; slot: number; row: number; direction: -1 | 0 | 1 }
  *   | { type: "start" }} SelectControl
  */
@@ -316,7 +312,7 @@ const controlKey = (control) => {
 		return `ability:${control.slot}:${control.row}:${control.direction}`;
 	}
 	if (control.type === "colour") {
-		return `colour:${control.slot}:${control.choice}`;
+		return `colour:${control.slot}:${control.direction}`;
 	}
 
 	if ("slot" in control) {
@@ -578,11 +574,12 @@ export default class AbilitySelectState extends State {
 				return { type: "ready", slot: slot.index };
 			}
 
-			const choice = PLAYER_COLOURS.findIndex((_, index) =>
-				isOverButton(mouse, colourArea(slot.index, index)),
-			);
-			if (choice !== -1) {
-				return { type: "colour", slot: slot.index, choice };
+			for (const direction of /** @type {const} */ ([-1, 1])) {
+				if (
+					isOverButton(mouse, arrowArea(slot.index, COLOUR_CENTRE_Y, direction))
+				) {
+					return { type: "colour", slot: slot.index, direction };
+				}
 			}
 
 			for (let row = 0; row < slot.abilities.length; row += 1) {
@@ -663,7 +660,8 @@ export default class AbilitySelectState extends State {
 		}
 
 		if (control.type === "colour") {
-			slot.colourIndex = control.choice;
+			const count = PLAYER_COLOURS.length;
+			slot.colourIndex = (slot.colourIndex + control.direction + count) % count;
 			this.game.sounds.play(SoundName.Accept);
 			return;
 		}
@@ -936,7 +934,7 @@ export default class AbilitySelectState extends State {
 		}
 
 		if (control?.type === "colour" && control.slot === slot.index) {
-			return PLAYER_COLOURS[control.choice].name.toUpperCase();
+			return PLAYER_COLOURS[slot.colourIndex].name.toUpperCase();
 		}
 
 		return "COLOR";
@@ -1154,41 +1152,32 @@ export default class AbilitySelectState extends State {
 			squish: 0.92,
 		});
 
-		this.drawColourChoices(context, slot);
 		slot.abilities.forEach((ability, row) => {
 			this.drawAbilityRow(context, slot, ability, row);
 		});
 		this.drawAvatar(context, slot);
+		this.drawColourArrows(context, slot);
 	}
 
 	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
 	 */
-	drawColourChoices(context, slot) {
-		context.save();
-		PLAYER_COLOURS.forEach(({ hex }, choice) => {
-			const { x, y, width, height } = colourArea(slot.index, choice);
-			const selected = slot.colourIndex === choice;
+	drawColourArrows(context, slot) {
+		for (const direction of /** @type {const} */ ([-1, 1])) {
+			const { x, width } = arrowArea(slot.index, COLOUR_CENTRE_Y, direction);
 			const hovered =
 				this.hoveredControl?.type === "colour" &&
 				this.hoveredControl.slot === slot.index &&
-				this.hoveredControl.choice === choice;
-			context.beginPath();
-			context.arc(
+				this.hoveredControl.direction === direction;
+			this.drawChevron(
+				context,
 				x + width / 2,
-				y + height / 2,
-				hovered ? 12 : 10,
-				0,
-				Math.PI * 2,
+				COLOUR_CENTRE_Y,
+				direction,
+				hovered,
 			);
-			context.fillStyle = hex;
-			context.fill();
-			context.lineWidth = selected ? 4 : 2;
-			context.strokeStyle = selected ? "#ffffff" : CARD_BORDER;
-			context.stroke();
-		});
-		context.restore();
+		}
 	}
 
 	/**
@@ -1455,7 +1444,7 @@ export default class AbilitySelectState extends State {
 		const bopl = this.game.images.get(ImageName.PlayerIdle);
 		const frame = this.idleFrame();
 		const ground = this.game.images.get(ImageName.MediumCapsule);
-		const groundTop = CARD_BOTTOM - 86;
+		const groundTop = AVATAR_GROUND_TOP;
 
 		if (ground) {
 			const groundWidth = 230;
