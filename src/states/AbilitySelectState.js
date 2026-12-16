@@ -44,8 +44,9 @@ const JOIN_RADIUS = 34;
 
 const INPUT_HEADER_Y = 62;
 const INPUT_HEADER_RADIUS = 58;
-const INPUT_LABEL = { x: -105, y: 33, width: 150 };
-const INPUT_MOUSE = { x: 57, y: 22, height: 76 };
+const INPUT_KEYBOARD_WIDTH = 66;
+const INPUT_MOUSE_HEIGHT = 34;
+const INPUT_ICON_GAP = 6;
 
 const HEADER_Y = CARD_Y + 24;
 const AVATAR_GROUND_TOP = CARD_BOTTOM - 86;
@@ -1504,7 +1505,7 @@ export default class AbilitySelectState extends State {
 	/**
 	 * Draws the blue input badge above a card with the keyboard-and-mouse art
 	 * from MouseIndicators.png. The circle is drawn behind the card so its lower
-	 * arc is covered by the card's top edge, and the input art sits across it.
+	 * arc is covered by the card's top edge, and the device icons sit inside it.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
@@ -1547,23 +1548,24 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		const label = INPUT_ICON_FRAMES.keyboard;
-		const labelHeight = INPUT_LABEL.width * (label.height / label.width);
+		const { keyboard, mouse } = INPUT_ICON_FRAMES;
+		const keyboardHeight =
+			INPUT_KEYBOARD_WIDTH * (keyboard.height / keyboard.width);
+		const mouseWidth = INPUT_MOUSE_HEIGHT * (mouse.width / mouse.height);
+		const groupWidth = INPUT_KEYBOARD_WIDTH + INPUT_ICON_GAP + mouseWidth;
+		const left = centreX - groupWidth / 2;
 
 		context.drawImage(
 			graphic.image,
-			label.x,
-			label.y,
-			label.width,
-			label.height,
-			centreX + INPUT_LABEL.x,
-			INPUT_LABEL.y,
-			INPUT_LABEL.width,
-			labelHeight,
+			keyboard.x,
+			keyboard.y,
+			keyboard.width,
+			keyboard.height,
+			left,
+			INPUT_HEADER_Y - keyboardHeight / 2,
+			INPUT_KEYBOARD_WIDTH,
+			keyboardHeight,
 		);
-
-		const mouse = INPUT_ICON_FRAMES.mouse;
-		const mouseWidth = INPUT_MOUSE.height * (mouse.width / mouse.height);
 
 		context.drawImage(
 			graphic.image,
@@ -1571,10 +1573,10 @@ export default class AbilitySelectState extends State {
 			mouse.y,
 			mouse.width,
 			mouse.height,
-			centreX + INPUT_MOUSE.x,
-			INPUT_MOUSE.y,
+			left + INPUT_KEYBOARD_WIDTH + INPUT_ICON_GAP,
+			INPUT_HEADER_Y - INPUT_MOUSE_HEIGHT / 2,
 			mouseWidth,
-			INPUT_MOUSE.height,
+			INPUT_MOUSE_HEIGHT,
 		);
 	}
 
