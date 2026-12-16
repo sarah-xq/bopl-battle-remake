@@ -8,6 +8,8 @@ const { Body, Composite, Constraint } = matter;
 
 const PLAY_ANCHOR_STIFFNESS = 0.025;
 const PLAY_ANCHOR_DAMPING = 0.55;
+const TRACK_COLOUR = "#000000";
+const TRACK_ALPHA = 0.65;
 
 /**
  * Base class for every platform players stand on. Subclasses build the Matter
@@ -30,8 +32,27 @@ export default class Platform extends GameObject {
 	 */
 	paintCanvas;
 
+	/**
+	 * Black beam tracks, kept on their own layer so overlapping strokes do not
+	 * build up darker spots when drawn transparently over the paint.
+	 *
+	 * @type {HTMLCanvasElement | undefined}
+	 */
+	trackCanvas;
+
 	/** How far the paint canvas reaches either side of its centre, in pixels. */
 	paintReach = { x: 0, y: 0 };
+
+	/** Where the platform's tether holds it, in arena pixels. */
+	restPosition = { x: 0, y: 0 };
+
+	/**
+	 * Last paint-canvas point each track maker left, so its next point joins
+	 * onto the same track.
+	 *
+	 * @type {WeakMap<object, Point>}
+	 */
+	trackPoints = new WeakMap();
 
 	/**
 	 * @param {GameServices} game Browser and game services.
@@ -41,6 +62,7 @@ export default class Platform extends GameObject {
 	constructor(game, body, definition) {
 		super(game, body);
 		this.definition = definition;
+		this.restPosition = { x: definition.x, y: definition.y };
 		this.sprite = definition.image
 			? game.images.get(definition.image)
 			: undefined;
@@ -126,22 +148,92 @@ export default class Platform extends GameObject {
 			return;
 		}
 
-		// Into the platform's frame: undo its position, then its rotation.
-		const { position, angle: platformAngle } = this.body;
-		const dx = point.x - position.x;
-		const dy = point.y - position.y;
-		const cos = Math.cos(-platformAngle);
-		const sin = Math.sin(-platformAngle);
+		const canvasPoint = this.toPaintPoint(point);
 
 		paint.save();
 		paint.globalAlpha = alpha;
-		paint.translate(
-			this.paintReach.x + dx * cos - dy * sin,
-			this.paintReach.y + dx * sin + dy * cos,
-		);
-		paint.rotate(angle - platformAngle);
+		paint.translate(canvasPoint.x, canvasPoint.y);
+		paint.rotate(angle - this.body.angle);
 		image.render(paint, -width / 2, -height / 2, width, height);
 		paint.restore();
+	}
+
+	/**
+	 * Leaves a straight, even black track from where this source last touched
+	 * the platform to its new contact point. The line has one constant width,
+	 * so it does not swell or thin out like the walking slime trail.
+	 *
+	 * @param {object} source The beam that owns the track.
+	 * @param {Point} point The new contact point, in the arena.
+	 * @param {number} thickness Track width in pixels.
+	 * @returns {void}
+	 */
+	paintTrack(source, point, thickness) {
+		const canvas = this.getTrackCanvas();
+		const paint = canvas.getContext("2d");
+
+		if (!paint) {
+			return;
+		}
+
+		const local = this.toPaintPoint(point);
+		const last = this.trackPoints.get(source);
+
+		if (last && Math.hypot(local.x - last.x, local.y - last.y) < 0.01) {
+			return;
+		}
+
+		paint.save();
+		paint.strokeStyle = TRACK_COLOUR;
+		paint.fillStyle = TRACK_COLOUR;
+		paint.lineWidth = thickness;
+		paint.lineCap = "round";
+		paint.lineJoin = "round";
+
+		if (last) {
+			paint.beginPath();
+			paint.moveTo(last.x, last.y);
+			paint.lineTo(local.x, local.y);
+			paint.stroke();
+		} else {
+			paint.beginPath();
+			paint.arc(local.x, local.y, thickness / 2, 0, Math.PI * 2);
+			paint.fill();
+		}
+
+		paint.restore();
+		this.trackPoints.set(source, local);
+	}
+
+	/**
+	 * Stops a track at the current point, so a later contact starts a new mark
+	 * instead of drawing a line back to the old one.
+	 *
+	 * @param {object} source The beam that owns the track.
+	 * @returns {void}
+	 */
+	endTrack(source) {
+		this.trackPoints.delete(source);
+	}
+
+	/**
+	 * Converts an arena point into paint-canvas coordinates: undo the platform's
+	 * position, then its rotation, then move to the canvas centre.
+	 *
+	 * @param {Point} point A point in the arena.
+	 * @returns {Point} The same point on the paint canvas.
+	 */
+	toPaintPoint(point) {
+		const { position, angle } = this.body;
+		const dx = point.x - position.x;
+		const dy = point.y - position.y;
+		const cos = Math.cos(-angle);
+		const sin = Math.sin(-angle);
+
+		return {
+			x: this.paintReach.x + dx * cos - dy * sin,
+			y: this.paintReach.y + dx * sin + dy * cos,
+		};
 	}
 
 	/**
@@ -159,6 +251,22 @@ export default class Platform extends GameObject {
 		this.paintCanvas.height = this.paintReach.y * 2;
 
 		return this.paintCanvas;
+	}
+
+	/**
+	 * @returns {HTMLCanvasElement} The track canvas, matching the paint canvas.
+	 */
+	getTrackCanvas() {
+		if (this.trackCanvas) {
+			return this.trackCanvas;
+		}
+
+		this.getPaintCanvas();
+		this.trackCanvas = document.createElement("canvas");
+		this.trackCanvas.width = this.paintReach.x * 2;
+		this.trackCanvas.height = this.paintReach.y * 2;
+
+		return this.trackCanvas;
 	}
 
 	/** @param {CanvasRenderingContext2D} context */
@@ -209,7 +317,7 @@ export default class Platform extends GameObject {
 	 * @returns {void}
 	 */
 	renderPaint(context) {
-		if (!this.paintCanvas) {
+		if (!this.paintCanvas && !this.trackCanvas) {
 			return;
 		}
 
@@ -220,11 +328,21 @@ export default class Platform extends GameObject {
 		context.clip();
 		context.translate(position.x, position.y);
 		context.rotate(angle);
-		context.drawImage(
-			this.paintCanvas,
-			-this.paintReach.x,
-			-this.paintReach.y,
-		);
+		if (this.paintCanvas) {
+			context.drawImage(
+				this.paintCanvas,
+				-this.paintReach.x,
+				-this.paintReach.y,
+			);
+		}
+		if (this.trackCanvas) {
+			context.globalAlpha = TRACK_ALPHA;
+			context.drawImage(
+				this.trackCanvas,
+				-this.paintReach.x,
+				-this.paintReach.y,
+			);
+		}
 		context.restore();
 	}
 }

@@ -10,6 +10,11 @@ const { Body } = matter;
 // How fast the beam can swing toward the cursor, in radians per second.
 const TURN_SPEED = 0.14;
 
+// Where the beam starts, in pixels ahead of the player's centre at normal size:
+// just past the ground art's face, and at the orb in the air firing art.
+const GROUND_EMITTER_OFFSET = 32;
+const AIR_EMITTER_OFFSET = 50;
+
 /** Seconds the beam charges before it fires when started on the ground. */
 export const DEATH_LASER_GROUNDED_STARTUP = 1.2;
 /** Seconds the beam charges before it fires when started in the air. */
@@ -43,6 +48,12 @@ export default class PlayerDeathLaserState extends PlayerState {
 	/** Angle the beam currently points at, in radians. */
 	aimAngle = 0;
 
+	/** Whether the air firing sheet is loaded. Its art points down instead of right. */
+	airSheet = false;
+
+	/** Body angle to put back when the ability ends. */
+	previousBodyAngle = 0;
+
 	/** @type {Laser | undefined} */
 	laser;
 
@@ -66,6 +77,8 @@ export default class PlayerDeathLaserState extends PlayerState {
 		this.movementLock = true;
 		this.phase = "charge";
 		this.remaining = chargeDuration;
+		this.airSheet = !grounded;
+		this.previousBodyAngle = body.angle;
 		this.aimAtCursor();
 		this.game.sounds.play(SoundName.BeamChargeup);
 
@@ -89,7 +102,13 @@ export default class PlayerDeathLaserState extends PlayerState {
 		player.currentFrame = 0;
 
 		if (player.arena) {
-			this.laser = new Laser(this.game, player, this.aim, true);
+			this.laser = new Laser(
+				this.game,
+				player,
+				this.aim,
+				true,
+				grounded ? GROUND_EMITTER_OFFSET : AIR_EMITTER_OFFSET,
+			);
 			player.arena.addProjectile(this.laser);
 		}
 	}
@@ -112,6 +131,8 @@ export default class PlayerDeathLaserState extends PlayerState {
 		this.animation = undefined;
 		this.movementLock = false;
 		this.player.gravityDirection = null;
+		Body.setAngle(this.player.body, this.previousBodyAngle);
+		Body.setAngularVelocity(this.player.body, 0);
 		super.exit();
 	}
 
@@ -247,17 +268,25 @@ export default class PlayerDeathLaserState extends PlayerState {
 
 	/**
 	 * Rebuilds the unit aim vector from the beam's angle and turns the player
-	 * to face along the beam.
+	 * sprite to point along the beam. The ground sheet faces right and mirrors
+	 * for leftward aim; the air sheet already points down.
 	 *
 	 * @returns {void}
 	 */
 	applyAim() {
+		const { player } = this;
 		this.aim = {
 			x: Math.cos(this.aimAngle),
 			y: Math.sin(this.aimAngle),
 		};
 		if (Math.abs(this.aim.x) > 0.001) {
-			this.player.facingRight = this.aim.x > 0;
+			player.facingRight = this.aim.x > 0;
 		}
+
+		const mirrored = player.facingRight ? 0 : Math.PI;
+		const rotation = this.airSheet
+			? this.aimAngle - Math.PI / 2
+			: this.aimAngle - mirrored;
+		Body.setAngle(player.body, rotation);
 	}
 }

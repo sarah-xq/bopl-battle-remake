@@ -63,7 +63,24 @@ export default class RoundedRectanglePlatform extends Platform {
 	/** The rectangle connecting the rounded corners' centres. */
 	get innerRectangle() {
 		const { x, y } = this.body.position;
-		return Rectangle.fromCenter(x, y, this.innerWidth, this.innerHeight);
+		return this.innerRectangleAt(x, y);
+	}
+
+	/**
+	 * The inner rectangle around a chosen centre, used for anchored platform
+	 * geometry so a shifted platform does not move its riders.
+	 *
+	 * @param {number} centerX Centre x in the arena.
+	 * @param {number} centerY Centre y in the arena.
+	 * @returns {Rectangle} The inner rectangle at that centre.
+	 */
+	innerRectangleAt(centerX, centerY) {
+		return Rectangle.fromCenter(
+			centerX,
+			centerY,
+			this.innerWidth,
+			this.innerHeight,
+		);
 	}
 
 	/** @param {CanvasRenderingContext2D} context */

@@ -153,7 +153,15 @@ export default class Player extends GameObject {
 	get renderScale() {
 		return super.renderScale * (PLAYER_ART_RADIUS / PLAYER_RADIUS);
 	}
-	
+
+	/**
+	 * How much bigger or smaller the player's body is than its normal size.
+	 *
+	 * @returns {number} 1 at normal size, below 1 when shrunk, above 1 when grown.
+	 */
+	get sizeScale() {
+		return (this.body.circleRadius ?? PLAYER_RADIUS) / PLAYER_RADIUS;
+	}
 
 	/**
 	 * @param {GameServices} game Browser and game services.

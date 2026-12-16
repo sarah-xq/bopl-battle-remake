@@ -80,12 +80,13 @@ export default class PlayerGroundedState extends PlayerState {
 		Body.setAngularVelocity(body, 0);
 
 		// The player's right, along the surface: the normal turned a quarter clockwise.
+		// Do not add platform velocity: a pushed platform can shift under a player
+		// without dragging them along.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		const platformVelocity = player.boundPlatform.body.velocity;
 		Body.setVelocity(body, {
-			x: platformVelocity.x + tangent.x * speed,
-			y: platformVelocity.y + tangent.y * speed,
+			x: tangent.x * speed,
+			y: tangent.y * speed,
 		});
 
 		// Fall toward the surface rather than down the screen.
@@ -106,18 +107,39 @@ export default class PlayerGroundedState extends PlayerState {
 	/**
 	 * The point inside the bound platform that its edge is measured from: the
 	 * nearest point on a rounded rectangle's inner rectangle, or a circle's centre.
+	 * Anchored platforms use their tether position, so shifting them does not
+	 * carry the players standing on them.
 	 *
 	 * @returns {Point}
 	 */
 	getSurfaceAnchor() {
 		const platform = this.player.boundPlatform;
 		const { position } = this.player.body;
+		const center = this.getPlatformCenter();
 
 		if (platform instanceof RoundedRectanglePlatform) {
-			return platform.innerRectangle.closestPoint(position.x, position.y);
+			return platform
+				.innerRectangleAt(center.x, center.y)
+				.closestPoint(position.x, position.y);
 		}
 
-		return { x: platform.body.position.x, y: platform.body.position.y };
+		return { x: center.x, y: center.y };
+	}
+
+	/**
+	 * The centre of the bound platform's surface. Anchored platforms stay at
+	 * their tether point for riders, even while the platform itself is pushed.
+	 *
+	 * @returns {Point} Centre in arena pixels.
+	 */
+	getPlatformCenter() {
+		const platform = this.player.boundPlatform;
+
+		if (!platform) {
+			return { x: 0, y: 0 };
+		}
+
+		return platform.anchor ? platform.restPosition : platform.body.position;
 	}
 
 	/**
@@ -144,7 +166,9 @@ export default class PlayerGroundedState extends PlayerState {
 	calculateNormal() {
 		if (this.player.boundPlatform instanceof RoundedRectanglePlatform) {
 			const { position } = this.player.body;
-			const { x, y, width, height } = this.player.boundPlatform.innerRectangle;
+			const center = this.getPlatformCenter();
+			const { x, y, width, height } =
+				this.player.boundPlatform.innerRectangleAt(center.x, center.y);
 
 			// The point on the inner rectangle nearest the player's centre.
 			const closestPointX = Math.min(Math.max(position.x, x), x + width);
@@ -252,7 +276,7 @@ export default class PlayerGroundedState extends PlayerState {
 
 		else if (this.player.boundPlatform instanceof CirclePlatform) {
 			// A circle's normal points straight out from its centre.
-			const center = this.player.boundPlatform.body.position;
+			const center = this.getPlatformCenter();
 			const { position } = this.player.body;
 			const dx = position.x - center.x;
 			const dy = position.y - center.y;

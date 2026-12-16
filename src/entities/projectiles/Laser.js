@@ -1,5 +1,6 @@
 import { WATER_LEVEL } from "@src/config/game.js";
 import { effectSheets } from "@src/config/sprites.js";
+import Platform from "@src/entities/platforms/Platform.js";
 import { ImageName, PlayerStateName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
@@ -9,8 +10,8 @@ const { Bodies, Body, Vector, Vertices } = matter;
 /** Width of the beam in pixels at normal player size. */
 export const BASE_BEAM_WIDTH = 24;
 
-// How far from the owner's centre the beam starts, so it leaves past the art.
-const EMITTER_OFFSET = 22;
+// How far from the owner's centre the beam starts by default, so it leaves past the art.
+const EMITTER_OFFSET = 32;
 // How far the beam can travel in total, in pixels.
 const MAX_RANGE = 900;
 // How many times the beam can reflect off the water before it stops.
@@ -27,6 +28,12 @@ const WATER_NORMAL = { x: 0, y: -1 };
 // How much the beam's width pulses while firing.
 const PULSE_SPEED = 22;
 const PULSE_AMOUNT = 0.08;
+
+// How hard the beam pushes an anchored platform along the beam, at normal player size.
+const PLATFORM_PUSH_FORCE = 1.44;
+// How hard the beam accelerates a loose body along the beam, per unit of mass.
+// Kept near gravity's scale so light bodies are not flung away in one frame.
+const LOOSE_PUSH_ACCELERATION = 0.0002;
 const BEAM_GLOW_COLOUR = "rgba(255, 225, 80, 0.35)";
 const BEAM_GLOW_EXTRA = 10;
 const BEAM_COLOUR = "#ffe04a";
@@ -257,6 +264,39 @@ function distanceToSegment(point, start, end) {
 }
 
 /**
+ * Finds the unit direction a beam segment travels in.
+ *
+ * @param {LaserSegment} segment The segment to measure.
+ * @returns {Point} Unit direction, or zero for a zero-length segment.
+ */
+function segmentDirection(segment) {
+	const dx = segment.end.x - segment.start.x;
+	const dy = segment.end.y - segment.start.y;
+	const length = Math.hypot(dx, dy);
+
+	if (length === 0) {
+		return { x: 0, y: 0 };
+	}
+
+	return { x: dx / length, y: dy / length };
+}
+
+/**
+ * Finds a body's reach from its centre for beam touch checks.
+ *
+ * @param {MatterBody} body The body to measure.
+ * @returns {number} Radius in pixels.
+ */
+function bodyRadius(body) {
+	if (body.circleRadius) {
+		return body.circleRadius;
+	}
+
+	const { min, max } = body.bounds;
+	return Math.max(max.x - min.x, max.y - min.y) / 2;
+}
+
+/**
  * Makes a tinted copy of a burst frame, cached by colour and frame.
  *
  * @param {CanvasImageSource} image The loaded burst sheet.
@@ -302,7 +342,9 @@ function tintedFrame(image, frame, colour) {
 /**
  * A continuous beam whose thickness scales with its owner's size. It shows an
  * animated orb at its front while charging, stops when it hits a platform,
- * reflects off the water, and eliminates other players it touches.
+ * reflects off the water, and eliminates other players it touches. It pushes
+ * objects along the beam at their centre of mass and leaves a black track on a
+ * platform it hits.
  *
  * Owner: Sarah Soucy (Death Laser).
  * @see src/states/player/PlayerDeathLaserState.js
@@ -329,6 +371,15 @@ export default class Laser extends Projectile {
 	/** How wide the beam is drawn, in pixels. */
 	beamWidth = BASE_BEAM_WIDTH;
 
+	/** How far from the owner's centre the beam starts, in pixels at normal size. */
+	emitterOffset = EMITTER_OFFSET;
+
+	/** Platform the beam stops on, if it hit one. @type {Platform | undefined} */
+	hitPlatform;
+
+	/** Platform currently receiving this beam's black track. @type {Platform | undefined} */
+	trackPlatform;
+
 	/**
 	 * Builds a beam at its owner. Its tiny sensor body has no collisions; the
 	 * beam finds platforms and the water surface with its own raycast.
@@ -337,8 +388,15 @@ export default class Laser extends Projectile {
 	 * @param {Player} owner Player firing the beam.
 	 * @param {Point} aim Direction the beam starts in.
 	 * @param {boolean} [charging=false] Whether the beam starts in its charge-up.
+	 * @param {number} [emitterOffset=EMITTER_OFFSET] How far from the owner's centre the beam starts.
 	 */
-	constructor(game, owner, aim, charging = false) {
+	constructor(
+		game,
+		owner,
+		aim,
+		charging = false,
+		emitterOffset = EMITTER_OFFSET,
+	) {
 		const { position } = owner.body;
 		const body = Bodies.circle(position.x, position.y, 1, {
 			isStatic: true,
@@ -349,6 +407,7 @@ export default class Laser extends Projectile {
 		super(game, body, owner);
 		this.aim = unitDirection(aim, owner.facingRight ? 1 : -1);
 		this.isCharging = charging;
+		this.emitterOffset = emitterOffset;
 		this.refresh();
 	}
 
@@ -391,6 +450,8 @@ export default class Laser extends Projectile {
 		this.elapsed += dt;
 		this.refresh();
 		this.killTouchedPlayers();
+		this.pushTouchedObjects();
+		this.paintTrack();
 	}
 
 	/**
@@ -404,10 +465,13 @@ export default class Laser extends Projectile {
 		const position = this.owner.body.position;
 
 		Body.setPosition(this.body, { x: position.x, y: position.y });
+		this.beamWidth = BASE_BEAM_WIDTH * this.owner.sizeScale;
+		this.hitPlatform = undefined;
 
+		const emitterDistance = this.emitterOffset * this.owner.sizeScale;
 		let start = {
-			x: position.x + this.aim.x * EMITTER_OFFSET,
-			y: position.y + this.aim.y * EMITTER_OFFSET,
+			x: position.x + this.aim.x * emitterDistance,
+			y: position.y + this.aim.y * emitterDistance,
 		};
 		this.origin = start;
 
@@ -454,6 +518,7 @@ export default class Laser extends Projectile {
 			if (platformHit) {
 				segments.push({ start, end: platformHit.point });
 				this.endDirection = direction;
+				this.hitPlatform = platformHit.platform;
 				break;
 			}
 
@@ -493,16 +558,153 @@ export default class Laser extends Projectile {
 			}
 
 			const radius = beamRadius + (player.body.circleRadius ?? 0);
-			const { x, y } = player.body.position;
-			const touches = this.segments.some(
-				(segment) =>
-					distanceToSegment({ x, y }, segment.start, segment.end) <= radius,
-			);
 
-			if (touches) {
+			if (this.touchingSegment(player.body.position, radius)) {
 				player.changeState(PlayerStateName.Death);
 			}
 		}
+	}
+
+	/**
+	 * Finds the first beam segment a point lies within.
+	 *
+	 * @param {Point} point Point to test.
+	 * @param {number} radius Distance from the segment that counts as touching.
+	 * @returns {LaserSegment | null} The touching segment, or null if none touches.
+	 */
+	touchingSegment(point, radius) {
+		return (
+			this.segments.find(
+				(segment) =>
+					distanceToSegment(point, segment.start, segment.end) <= radius,
+			) ?? null
+		);
+	}
+
+	/**
+	 * Pushes every movable object the beam touches along the beam's direction.
+	 * The force always goes through the body's centre of mass, so the angle
+	 * where the beam meets the object does not change the push. Players killed
+	 * by the beam are skipped; invulnerable players and loose objects still get
+	 * pushed.
+	 *
+	 * @returns {void}
+	 */
+	pushTouchedObjects() {
+		if (this.isCharging || this.segments.length === 0) {
+			return;
+		}
+
+		const arena = this.owner.arena;
+		if (!arena) {
+			return;
+		}
+
+		const sizeFactor = this.beamWidth / BASE_BEAM_WIDTH;
+		const beamRadius = this.beamWidth / 2;
+		const pushed = new Set();
+
+		if (this.hitPlatform && !this.hitPlatform.shouldCleanUp) {
+			const segment = this.segments[this.segments.length - 1];
+			const direction = segment ? segmentDirection(segment) : this.aim;
+
+			if (direction.x !== 0 || direction.y !== 0) {
+				this.pushObject(this.hitPlatform, direction, sizeFactor);
+				pushed.add(this.hitPlatform);
+			}
+		}
+
+		for (const player of arena.players) {
+			if (
+				player === this.owner ||
+				player.isDead ||
+				player.shouldCleanUp ||
+				player.body.isStatic ||
+				pushed.has(player)
+			) {
+				continue;
+			}
+
+			const radius = beamRadius + (player.body.circleRadius ?? 0);
+			const segment = this.touchingSegment(player.body.position, radius);
+
+			if (segment) {
+				this.pushObject(player, segmentDirection(segment), sizeFactor);
+				pushed.add(player);
+			}
+		}
+
+		for (const projectile of arena.projectiles) {
+			if (
+				projectile === this ||
+				!projectile.canBeKnockedBack() ||
+				pushed.has(projectile)
+			) {
+				continue;
+			}
+
+			const radius = beamRadius + bodyRadius(projectile.body);
+			const segment = this.touchingSegment(projectile.body.position, radius);
+
+			if (segment) {
+				this.pushObject(projectile, segmentDirection(segment), sizeFactor);
+				pushed.add(projectile);
+			}
+		}
+	}
+
+	/**
+	 * Applies a push force at an object's centre of mass, along the beam.
+	 * Anchored platforms need a fixed force to shift against their tether;
+	 * loose bodies use a mass-scaled force so their push stays controlled.
+	 *
+	 * @param {GameObject} object The object to push.
+	 * @param {Point} direction Unit direction of the beam.
+	 * @param {number} sizeFactor How much bigger the beam is than normal.
+	 * @returns {void}
+	 */
+	pushObject(object, direction, sizeFactor) {
+		const { body } = object;
+
+		if (body.isStatic || body.mass <= 0) {
+			return;
+		}
+
+		const anchored = object instanceof Platform && Boolean(object.anchor);
+		const strength = anchored
+			? PLATFORM_PUSH_FORCE * sizeFactor
+			: body.mass * LOOSE_PUSH_ACCELERATION * sizeFactor;
+
+		object.push({
+			x: direction.x * strength,
+			y: direction.y * strength,
+		});
+	}
+
+	/**
+	 * Paints a constant-width black track on the platform the beam hits. The
+	 * track moves with the platform and stays after the beam ends.
+	 *
+	 * @returns {void}
+	 */
+	paintTrack() {
+		const platform = this.hitPlatform;
+		const segment = this.segments[this.segments.length - 1];
+
+		if (this.isCharging || !platform || !segment || platform.shouldCleanUp) {
+			if (this.trackPlatform) {
+				this.trackPlatform.endTrack(this);
+				this.trackPlatform = undefined;
+			}
+			return;
+		}
+
+		if (this.trackPlatform !== platform) {
+			this.trackPlatform?.endTrack(this);
+			this.trackPlatform = platform;
+		}
+
+		platform.paintTrack(this, segment.end, this.beamWidth);
 	}
 
 	/**
