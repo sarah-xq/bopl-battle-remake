@@ -233,7 +233,16 @@ export default class Arena {
 			height,
 		);
 
-		[...this.platforms, ...this.players, ...this.projectiles].forEach(
+		// Arrows stuck in a wall go behind the platforms, so only the shaft
+		// poking out shows.
+		const behind = this.projectiles.filter((projectile) =>
+			projectile.isBehindPlatforms(),
+		);
+		const inFront = this.projectiles.filter(
+			(projectile) => !projectile.isBehindPlatforms(),
+		);
+
+		[...behind, ...this.platforms, ...this.players, ...inFront].forEach(
 			(object) => {
 				object.render(context);
 			},

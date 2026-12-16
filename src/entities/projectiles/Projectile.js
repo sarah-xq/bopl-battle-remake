@@ -17,6 +17,13 @@ export default class Projectile extends GameObject {
 	/** Resolves projectile movement after one fixed physics step. */
 	afterPhysicsStep() {}
 
+	/**
+	 * @returns {boolean} Whether the arena draws this behind the platforms, as for an arrow stuck in a wall.
+	 */
+	isBehindPlatforms() {
+		return false;
+	}
+
 	/** @returns {boolean} Whether an impact can redirect this projectile. */
 	canBeKnockedBack() {
 		return !this.body.isStatic && !this.shouldCleanUp && !this.isDead;

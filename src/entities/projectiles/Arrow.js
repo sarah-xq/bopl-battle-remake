@@ -11,7 +11,9 @@ const { Bodies, Body, Vector, Vertices } = matter;
 const MIN_SPEED = 10;
 const MAX_SPEED = 44;
 const ART_SCALE = 0.15;
-const EMBED_DEPTH = 3;
+// How far a stuck arrow's tip sinks into the platform, in pixels: about a
+// fifth of the arrow, hidden behind the platform.
+const EMBED_DEPTH = 11;
 const TIP_OFFSET = { x: -41, y: -4 };
 // How much of the impact velocity transfers per pixel of arrow length.
 const KNOCKBACK_PER_PIXEL = 0.003;
@@ -194,6 +196,13 @@ export default class Arrow extends Projectile {
 				this.canHitOwner = !Vertices.contains(this.owner.body.vertices, end);
 			}
 		}
+	}
+
+	/**
+	 * @returns {boolean} Whether the arrow is stuck in a platform, so it's drawn behind it, sunk into the wall.
+	 */
+	isBehindPlatforms() {
+		return Boolean(this.embedded);
 	}
 
 	/**
