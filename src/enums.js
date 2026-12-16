@@ -111,6 +111,7 @@ export const ImageName = {
 	Grenade: "grenade",
 	Explosion: "explosion",
 	WaterSplash: "water-splash",
+	MachoSmoke: "macho-smoke",
 	WaterFoam: "water-foam",
 	SkyClouds: "sky-clouds",
 	Ray: "ray",
@@ -157,6 +158,7 @@ export const SoundName = {
 	RayReload: "ray-reload-1",
 	RayHit: "ray-hit-1",
 	WaterSplash: "water-splash-1",
+	RockPickup: "rock-pickup-1",
 	Swallow: "swallow-1",
 };
 

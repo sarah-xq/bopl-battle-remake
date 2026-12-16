@@ -213,6 +213,12 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
+		name: ImageName.MachoSmoke,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MachoSmoke.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
 		name: ImageName.WaterFoam,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WaterWave.png",
 		width: 256,

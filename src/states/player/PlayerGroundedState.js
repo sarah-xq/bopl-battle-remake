@@ -43,7 +43,9 @@ export default class PlayerGroundedState extends PlayerState {
 	handleHorizontalMovement(dt) {
 		const { player } = this;
 
-		if (!player.boundPlatform) {
+		// A thrown boulder that fell in the water has gone, so let go of it.
+		if (!player.boundPlatform || player.boundPlatform.shouldCleanUp) {
+			player.boundPlatform = null;
 			player.isOnGround = false;
 			player.changeState(PlayerStateName.Fall);
 			return;
@@ -88,10 +90,17 @@ export default class PlayerGroundedState extends PlayerState {
 		// The player's right, along the surface: the normal turned a quarter clockwise.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		const platformVelocity = platform.body.velocity;
+		// Ride along with the platform, spin included: a player stuck to a
+		// rolling boulder is carried round with it, down against the ground.
+		const platformBody = platform.body;
+		const spin = platformBody.angularVelocity;
+		const offset = {
+			x: body.position.x - platformBody.position.x,
+			y: body.position.y - platformBody.position.y,
+		};
 		Body.setVelocity(body, {
-			x: platformVelocity.x + tangent.x * speed,
-			y: platformVelocity.y + tangent.y * speed,
+			x: platformBody.velocity.x - spin * offset.y + tangent.x * speed,
+			y: platformBody.velocity.y + spin * offset.x + tangent.y * speed,
 		});
 
 		// Fall toward the surface rather than down the screen.

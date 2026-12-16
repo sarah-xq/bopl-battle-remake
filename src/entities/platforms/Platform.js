@@ -21,6 +21,10 @@ const GEL_WAVES = [
 // Pixels of edge between the points that trace the band's inner side.
 const GEL_SAMPLE = 3;
 
+// Seconds resizeTo() takes to reach the new size: quick, but smooth rather
+// than a jump.
+const RESIZE_TWEEN_TIME = 0.2;
+
 const PLAY_ANCHOR_STIFFNESS = 0.025;
 const PLAY_ANCHOR_DAMPING = 0.55;
 
@@ -121,17 +125,58 @@ export default class Platform extends GameObject {
 	}
 
 	/**
-	 * Resizes the body around its centre while preserving rotation locks.
+	 * A resize from resizeTo() playing out: the whole change as a ratio, how
+	 * much of it is done, and how long it's been going.
+	 *
+	 * @type {{ ratio: number, applied: number, elapsed: number } | null}
+	 */
+	scaleTween = null;
+
+	/**
+	 * Grows or shrinks the platform to a new size over RESIZE_TWEEN_TIME,
+	 * around its centre, keeping rotation locks.
+	 *
 	 * @param {number} scale Size relative to the original platform.
+	 * @returns {void}
 	 */
 	resizeTo(scale) {
-		const ratio = scale / this.scale;
+		// Pick up from wherever a resize already under way has got to.
+		this.scaleTween = { ratio: scale / this.scale, applied: 1, elapsed: 0 };
+	}
+
+	/**
+	 * Plays the Shrink + Grow Ray's resize, then any resize from resizeTo().
+	 * The tween works in ratios, so the two can run at once.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	updateSize(dt) {
+		super.updateSize(dt);
+
+		const tween = this.scaleTween;
+		if (!tween) {
+			return;
+		}
+
+		tween.elapsed = Math.min(RESIZE_TWEEN_TIME, tween.elapsed + dt);
+		const t = tween.elapsed / RESIZE_TWEEN_TIME;
+		// Eases out: fast at first, settling into the new size.
+		const eased = 1 - (1 - t) ** 3;
+		const target = 1 + (tween.ratio - 1) * eased;
+		const step = target / tween.applied;
+
 		const rotationLocked = this.body.inertia === Infinity;
-		Body.scale(this.body, ratio, ratio);
+		Body.scale(this.body, step, step);
 		if (rotationLocked) {
 			Body.setInertia(this.body, Infinity);
 		}
-		this.scale = scale;
+		this.scale *= step;
+		tween.applied = target;
+
+		if (t >= 1) {
+			this.scaleTween = null;
+		}
 	}
 
 	/**

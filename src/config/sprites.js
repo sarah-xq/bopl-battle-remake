@@ -459,6 +459,28 @@ export const projectileSheets = {
  */
 export const effectSheets = {
 	/**
+	 * Rock Throw: the dust that bursts up as the rock is pulled out of the
+	 * ground. 11 frames from MachoSmoke.png, drawn in black to be tinted,
+	 * anchored where they touch the ground.
+	 */
+	machoSmoke: {
+		image: ImageName.MachoSmoke,
+		pixelsPerUnit: 45,
+		frames: [
+			frame(15, 1284, 556, 182, -259, -137),
+			frame(617, 1171, 606, 259, -279, -210),
+			frame(1346, 1, 636, 316, -283, -250),
+			frame(671, 5, 661, 341, -301, -275),
+			frame(1315, 768, 617, 387, -279, -320),
+			frame(655, 786, 602, 371, -292, -301),
+			frame(10, 873, 602, 393, -298, -320),
+			frame(12, 444, 630, 421, -317, -347),
+			frame(671, 354, 638, 427, -321, -354),
+			frame(1338, 329, 641, 429, -319, -358),
+			frame(12, 1, 652, 435, -326, -363),
+		],
+	},
+	/**
 	 * Something falling into the water: a column of water shoots up and falls
 	 * back into ripples. 23 frames from WaterSplash.png, anchored at the
 	 * bottom centre, where the water's surface is.

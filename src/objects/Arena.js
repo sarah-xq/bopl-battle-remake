@@ -68,11 +68,12 @@ export default class Arena {
 	projectiles = [];
 
 	/**
-	 * Splashes playing where things fell into the water.
+	 * One-off effects playing in the arena, like splashes where things fell
+	 * into the water and the dust of a rock being pulled out of the ground.
 	 *
-	 * @type {WaterSplash[]}
+	 * @type {ArenaEffect[]}
 	 */
-	splashes = [];
+	effects = [];
 
 	/** @type {Player[]} */
 	players = [];
@@ -115,10 +116,10 @@ export default class Arena {
 		this.stepPhysics(dt);
 		this.scenery.update(dt);
 		this.checkWater();
-		this.splashes.forEach((splash) => {
-			splash.update(dt);
+		this.effects.forEach((effect) => {
+			effect.update(dt);
 		});
-		this.splashes = this.splashes.filter((splash) => !splash.isDone);
+		this.effects = this.effects.filter((effect) => !effect.isDone);
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
@@ -175,7 +176,7 @@ export default class Arena {
 
 		this.players = [];
 		this.projectiles = [];
-		this.splashes = [];
+		this.effects = [];
 		this.platforms = this.platforms.filter((platform) => {
 			if (platform instanceof PlatformRock) {
 				platform.removeBody();
@@ -243,9 +244,9 @@ export default class Arena {
 	}
 
 	/**
-	 * Anything but a platform that falls into the water is gone: a player
-	 * drowns, with no splat, and a projectile is removed. Either way the water
-	 * splashes where it went in. Checked straight after the physics step, so
+	 * Anything but a map platform that falls into the water is gone: a player
+	 * drowns, with no splat, and a projectile or a thrown boulder is removed.
+	 * Either way the water splashes where it went in. Checked straight after the physics step, so
 	 * it happens before objects check for leaving the arena themselves.
 	 *
 	 * @returns {void}
@@ -264,6 +265,27 @@ export default class Arena {
 				projectile.removeBody();
 			}
 		});
+
+		// A boulder still held overhead is static, so only thrown ones sink.
+		this.platforms.forEach((platform) => {
+			if (
+				platform instanceof PlatformRock &&
+				!platform.body.isStatic &&
+				!platform.shouldCleanUp &&
+				platform.isInWater()
+			) {
+				this.splash(platform);
+				platform.removeBody();
+			}
+		});
+	}
+
+	/**
+	 * @param {ArenaEffect} effect A one-off effect to play until it's done.
+	 * @returns {void}
+	 */
+	addEffect(effect) {
+		this.effects.push(effect);
 	}
 
 	/**
@@ -275,7 +297,7 @@ export default class Arena {
 	splash(object) {
 		const { min, max } = object.body.bounds;
 
-		this.splashes.push(
+		this.addEffect(
 			new WaterSplash(this.game, object.body.position.x, max.x - min.x),
 		);
 		this.game.sounds.play(SoundName.WaterSplash);
@@ -377,14 +399,14 @@ export default class Arena {
 		);
 
 		// The water covers whatever sinks into it, with the arena reflected in
-		// it; splashes rise out of it.
+		// it; splashes and other effects play on top.
 		this.scenery.renderWater(context, () => {
 			[...this.platforms, ...this.players].forEach((object) => {
 				object.render(context);
 			});
 		});
-		this.splashes.forEach((splash) => {
-			splash.render(context);
+		this.effects.forEach((effect) => {
+			effect.render(context);
 		});
 
 		context.restore();

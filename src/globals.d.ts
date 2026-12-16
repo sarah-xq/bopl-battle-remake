@@ -36,6 +36,8 @@ declare global {
 		id: number;
 		position: Point;
 		velocity: Point;
+		/** How fast it turns, in radians per physics step. */
+		angularVelocity: number;
 		force: Point;
 		constraintImpulse: Point & { angle: number };
 		vertices: Point[];
@@ -57,6 +59,13 @@ declare global {
 		circleRadius?: number | null;
 		entity?: GameObject;
 		collisionFilter: { category: number; mask: number; group: number };
+	};
+
+	/** A one-off effect the arena plays until it's done, like a splash. */
+	type ArenaEffect = {
+		readonly isDone: boolean;
+		update(dt: number): void;
+		render(context: CanvasRenderingContext2D): void;
 	};
 
 	/** The pair of bodies in one Matter collision. */
