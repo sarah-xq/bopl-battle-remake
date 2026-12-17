@@ -275,7 +275,7 @@ None. Everything outside `lib/` is our own code.
 ---
 
 ## 🎬 Final Submission
-Video shared with Vik in Teams on the 16th of December 2026. Our itch.io page is _link_.
+Video shared with Vik in Teams on the 16th of December 2026. Our itch.io page can be accessed [Here](https://kildara.itch.io/bopl-battle-remake-for-a-class-only)
 
 ## 🧪 Playtest
 What our playtesters told us:
