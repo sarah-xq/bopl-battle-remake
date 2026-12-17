@@ -62,6 +62,16 @@ export default class Grenade extends Projectile {
 		return !this.hasExploded && super.canBeKnockedBack();
 	}
 
+	/**
+	 * Arrows stick in a grenade as they would in a platform, and fall away
+	 * when it goes off. They don't set it off.
+	 *
+	 * @returns {boolean} Whether the grenade is still there to stick in.
+	 */
+	canHoldArrows() {
+		return this.canBeKnockedBack();
+	}
+
 	/** @type {Animation<number> | undefined} */
 	explosion;
 

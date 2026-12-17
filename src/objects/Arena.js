@@ -400,9 +400,13 @@ export default class Arena {
 		const behind = this.projectiles.filter((projectile) =>
 			projectile.isBehindPlatforms(),
 		);
-		const inFront = this.projectiles.filter(
-			(projectile) => !projectile.isBehindPlatforms(),
-		);
+		// Arrows stuck in a grenade go behind it, so they look sunk into it.
+		const inFront = this.projectiles
+			.filter((projectile) => !projectile.isBehindPlatforms())
+			.sort(
+				(a, b) =>
+					Number(b.isBehindProjectiles()) - Number(a.isBehindProjectiles()),
+			);
 
 		[...behind, ...this.platforms, ...this.players, ...inFront].forEach(
 			(object) => {
