@@ -171,7 +171,7 @@ export default class Arena {
 
 	/**
 	 * Exits each player's current state and empties the physics world for the
-	 * next round. 
+	 * next round.
 	 *
 	 * @returns {void}
 	 */
