@@ -51,6 +51,14 @@ export default class Projectile extends GameObject {
 	}
 
 	/**
+	 * Draws effects that must sit above every projectile, like hit bursts.
+	 *
+	 * @param {CanvasRenderingContext2D} _context Rendering context.
+	 * @returns {void}
+	 */
+	renderOverlay(_context) {}
+
+	/**
 	 * @param {GameObject} _other The object this projectile touched.
 	 * @param {MatterPair} _pair Matter's details of the collision.
 	 * @returns {void}

@@ -57,17 +57,26 @@ export default class PlayerDeathLaserState extends PlayerState {
 	/** @type {Laser | undefined} */
 	laser;
 
+	/** Ability slot that started this laser. */
+	abilitySlot = 0;
+
 	/**
 	 * Starts charging: the player hovers, faces the cursor, plays the firing
 	 * sprites, plays the charge sound, and adds a charging beam to the arena.
-	 * The charge is slightly longer in the air than on the ground.
+	 * The charge is slightly longer in the air than on the ground. The
+	 * cooldown only starts once the beam ends.
 	 *
-	 * @param {unknown} [props] Transition data.
+	 * @param {{ abilitySlot?: number }} [props] Transition data.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
 		const { player } = this;
+		this.abilitySlot = props?.abilitySlot ?? 0;
+		const ability = player.abilities[this.abilitySlot];
+		if (ability) {
+			ability.cooldownRemaining = 0;
+		}
 		const { body } = player;
 		const grounded = player.isOnGround;
 		const chargeDuration = grounded
@@ -217,6 +226,11 @@ export default class PlayerDeathLaserState extends PlayerState {
 			this.laser.removeBody();
 		}
 		this.laser = undefined;
+
+		const ability = this.player.abilities[this.abilitySlot];
+		if (ability) {
+			ability.cooldownRemaining = ability.definition.cooldown;
+		}
 	}
 
 	/**

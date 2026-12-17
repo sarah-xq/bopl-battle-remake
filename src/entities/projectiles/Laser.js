@@ -12,8 +12,10 @@ export const BASE_BEAM_WIDTH = 24;
 
 // How far from the owner's centre the beam starts by default, so it leaves past the art.
 const EMITTER_OFFSET = 32;
-// How far the beam can travel in total, in pixels.
+// How far the beam can travel before it reflects, in pixels.
 const MAX_RANGE = 900;
+// How far a reflected beam travels, in pixels: far enough to leave the arena.
+const REFLECTED_RANGE = 100000;
 // How many times the beam can reflect off the water before it stops.
 const MAX_BOUNCES = 1;
 // How far past the water surface the reflected ray starts, so it clears it.
@@ -29,6 +31,15 @@ const WATER_NORMAL = { x: 0, y: -1 };
 const PULSE_SPEED = 22;
 const PULSE_AMOUNT = 0.08;
 
+// How far a merged beam travels, in pixels: far enough to leave the arena.
+const COMBINED_RANGE = 100000;
+// Each merged beam adds this fraction to the combined beam's width and push.
+const COMBINE_WIDTH_BONUS = 0.5;
+// Beams crossing at more than 90 degrees (a dot below this) clash instead of merge.
+const INTERFERENCE_DOT = 0;
+// Smallest sine used when pulling clashing beams back to their edges.
+const CLASH_ANGLE_EPSILON = 1e-6;
+
 // How hard the beam pushes an anchored platform along the beam, at normal player size.
 const PLATFORM_PUSH_FORCE = 1.44;
 // How hard the beam accelerates a loose body along the beam, per unit of mass.
@@ -37,6 +48,8 @@ const LOOSE_PUSH_ACCELERATION = 0.0002;
 const BEAM_GLOW_COLOUR = "rgba(255, 225, 80, 0.35)";
 const BEAM_GLOW_EXTRA = 10;
 const BEAM_COLOUR = "#ffe04a";
+const COMBINED_GLOW_COLOUR = "rgba(120, 235, 255, 0.45)";
+const COMBINED_BEAM_COLOUR = "#8ff0ff";
 const CORE_COLOUR = "#ffffff";
 const CORE_RATIO = 0.62;
 
@@ -46,7 +59,10 @@ const HIT_FRAMES = effectSheets.laserHit.frames;
 const FRAME_INTERVAL = 0.06;
 const ORB_SIZE = 64;
 const HIT_SIZE = 80;
-const BURST_CORE_RATIO = 0.58;
+// How thick the coloured rim around a burst's white inside is, in sheet pixels.
+const BURST_RIM = 6;
+// Alpha above this counts as part of a burst frame's shape.
+const BURST_ALPHA_THRESHOLD = 32;
 
 // Tinted copies of burst frames, so each colour is built once.
 const tintedFrames = new Map();
@@ -72,6 +88,7 @@ const tintedFrames = new Map();
  * @typedef {object} LaserSegment
  * @property {Point} start Where the piece starts.
  * @property {Point} end Where the piece ends.
+ * @property {boolean} [reflected] Whether the piece comes after a water reflection.
  */
 
 /**
@@ -282,6 +299,175 @@ function segmentDirection(segment) {
 }
 
 /**
+ * Measures how long a path of segments is.
+ *
+ * @param {LaserSegment[]} segments The path to measure.
+ * @returns {number} Total length in pixels.
+ */
+function pathLength(segments) {
+	let total = 0;
+
+	for (const segment of segments) {
+		total += Math.hypot(
+			segment.end.x - segment.start.x,
+			segment.end.y - segment.start.y,
+		);
+	}
+
+	return total;
+}
+
+/**
+ * Keeps only the part of a path before a distance from its start.
+ *
+ * @param {LaserSegment[]} segments The path to cut.
+ * @param {number} maxDistance How far along the path to keep, in pixels.
+ * @returns {LaserSegment[]} The shortened path.
+ */
+function clipSegments(segments, maxDistance) {
+	/** @type {LaserSegment[]} */
+	const clipped = [];
+	let travelled = 0;
+
+	for (const segment of segments) {
+		const dx = segment.end.x - segment.start.x;
+		const dy = segment.end.y - segment.start.y;
+		const length = Math.hypot(dx, dy);
+
+		if (travelled + length <= maxDistance + EDGE_EPSILON) {
+			clipped.push(segment);
+			travelled += length;
+			continue;
+		}
+
+		const allowed = maxDistance - travelled;
+		if (allowed > MIN_HIT_DISTANCE && length > 0) {
+			const ratio = Math.max(0, Math.min(1, allowed / length));
+			clipped.push({
+				start: segment.start,
+				end: {
+					x: segment.start.x + dx * ratio,
+					y: segment.start.y + dy * ratio,
+				},
+				reflected: segment.reflected,
+			});
+		}
+		break;
+	}
+
+	return clipped;
+}
+
+/**
+ * Finds where two segments cross. Collinear opposing segments clash where they
+ * overlap.
+ *
+ * @param {Point} aStart Where the first segment starts.
+ * @param {Point} aEnd Where the first segment ends.
+ * @param {Point} bStart Where the second segment starts.
+ * @param {Point} bEnd Where the second segment ends.
+ * @returns {{ point: Point, t: number } | null} Where the first segment is cut, and how far along it, or null.
+ */
+function segmentIntersection(aStart, aEnd, bStart, bEnd) {
+	const rX = aEnd.x - aStart.x;
+	const rY = aEnd.y - aStart.y;
+	const sX = bEnd.x - bStart.x;
+	const sY = bEnd.y - bStart.y;
+	const rLength = Math.hypot(rX, rY);
+	const denominator = rX * sY - rY * sX;
+	const toBX = bStart.x - aStart.x;
+	const toBY = bStart.y - aStart.y;
+
+	if (Math.abs(denominator) < PARALLEL_EPSILON) {
+		if (rLength === 0) {
+			return null;
+		}
+
+		const perpendicular = Math.abs(rX * toBY - rY * toBX) / rLength;
+		if (perpendicular > MIN_HIT_DISTANCE) {
+			return null;
+		}
+
+		const bStartT = (toBX * rX + toBY * rY) / (rLength * rLength);
+		const bEndT =
+			((bEnd.x - aStart.x) * rX + (bEnd.y - aStart.y) * rY) /
+			(rLength * rLength);
+		const overlapStart = Math.max(0, Math.min(bStartT, bEndT));
+		const overlapEnd = Math.min(1, Math.max(bStartT, bEndT));
+
+		if (overlapStart > overlapEnd + EDGE_EPSILON) {
+			return null;
+		}
+
+		const t = Math.max(0, Math.min(1, overlapStart));
+		return {
+			point: { x: aStart.x + rX * t, y: aStart.y + rY * t },
+			t,
+		};
+	}
+
+	const t = (toBX * sY - toBY * sX) / denominator;
+	const u = (toBX * rY - toBY * rX) / denominator;
+
+	if (
+		t < -EDGE_EPSILON ||
+		t > 1 + EDGE_EPSILON ||
+		u < -EDGE_EPSILON ||
+		u > 1 + EDGE_EPSILON
+	) {
+		return null;
+	}
+
+	const clampedT = Math.max(0, Math.min(1, t));
+
+	return {
+		point: {
+			x: aStart.x + rX * clampedT,
+			y: aStart.y + rY * clampedT,
+		},
+		t: clampedT,
+	};
+}
+
+/**
+ * Picks the hex colour of a player's beam, falling back to the beam colour.
+ *
+ * @param {Player} player The player who owns a beam.
+ * @returns {string} A hex colour.
+ */
+function playerBeamColour(player) {
+	const colour = player.slot?.colour;
+
+	return typeof colour === "string" && colour.startsWith("#")
+		? colour
+		: BEAM_COLOUR;
+}
+
+/**
+ * Finds how far a clashing beam must stop before its centreline reaches the
+ * crossing, so the two beams' edges touch instead of sliding through each
+ * other.
+ *
+ * @param {Laser} first The beam being checked.
+ * @param {Laser} second The beam it clashes with.
+ * @param {Point} direction Unit travel direction of the first beam.
+ * @param {Point} otherDirection Unit travel direction of the second beam.
+ * @returns {number} Distance to pull back along the first beam, in pixels.
+ */
+function clashPullback(first, second, direction, otherDirection) {
+	const radius = (first.beamWidth + second.beamWidth) / 2;
+	const sine = Math.abs(
+		direction.x * otherDirection.y - direction.y * otherDirection.x,
+	);
+
+	if (sine < CLASH_ANGLE_EPSILON) {
+		return radius;
+	}
+
+	return radius / sine;
+}
+
+/**
  * Finds a body's reach from its centre for beam touch checks.
  *
  * @param {MatterBody} body The body to measure.
@@ -297,11 +483,38 @@ function bodyRadius(body) {
 }
 
 /**
- * Makes a tinted copy of a burst frame, cached by colour and frame.
+ * Splits a hex colour into its red, green and blue parts.
+ *
+ * @param {string} colour A hex colour like "#ffe04a".
+ * @returns {[number, number, number]} The colour's channels, from 0 to 255.
+ */
+function hexToRgb(colour) {
+	const value = Number.parseInt(colour.slice(1), 16);
+
+	return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/**
+ * Adds an alpha value to a hex colour.
+ *
+ * @param {string} colour A hex colour like "#ffe04a".
+ * @param {number} alpha Opacity from 0 to 1.
+ * @returns {string} An rgba colour string.
+ */
+function colourWithAlpha(colour, alpha) {
+	const [red, green, blue] = hexToRgb(colour);
+
+	return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+/**
+ * Makes a tinted copy of a burst frame, cached by colour and frame. The whole
+ * burst shape is filled white, with a rim in the given colour, so the inside
+ * stays white on every frame.
  *
  * @param {CanvasImageSource} image The loaded burst sheet.
  * @param {AnchoredFrame} frame The part of the sheet to tint.
- * @param {string} colour Fill colour.
+ * @param {string} colour Rim colour.
  * @returns {HTMLCanvasElement} The tinted copy.
  */
 function tintedFrame(image, frame, colour) {
@@ -312,9 +525,10 @@ function tintedFrame(image, frame, colour) {
 		return cached;
 	}
 
+	const { width, height } = frame;
 	const canvas = document.createElement("canvas");
-	canvas.width = frame.width;
-	canvas.height = frame.height;
+	canvas.width = width;
+	canvas.height = height;
 	const context = canvas.getContext("2d");
 
 	if (context) {
@@ -322,16 +536,125 @@ function tintedFrame(image, frame, colour) {
 			image,
 			frame.x,
 			frame.y,
-			frame.width,
-			frame.height,
+			width,
+			height,
 			0,
 			0,
-			frame.width,
-			frame.height,
+			width,
+			height,
 		);
-		context.globalCompositeOperation = "source-in";
-		context.fillStyle = colour;
-		context.fillRect(0, 0, frame.width, frame.height);
+		const imageData = context.getImageData(0, 0, width, height);
+		const pixels = imageData.data;
+		const total = width * height;
+		const solid = new Uint8Array(total);
+
+		for (let index = 0; index < total; index += 1) {
+			if (pixels[index * 4 + 3] > BURST_ALPHA_THRESHOLD) {
+				solid[index] = 1;
+			}
+		}
+
+		// Flood fill the transparent background outside the burst from the
+		// frame's edges, so holes inside the burst stay part of its shape.
+		const exterior = new Uint8Array(total);
+		/** @type {number[]} */
+		const queue = [];
+
+		/** @param {number} index Pixel index to add to the outside. */
+		const enqueue = (index) => {
+			if (!solid[index] && !exterior[index]) {
+				exterior[index] = 1;
+				queue.push(index);
+			}
+		};
+
+		for (let x = 0; x < width; x += 1) {
+			enqueue(x);
+			enqueue((height - 1) * width + x);
+		}
+		for (let y = 0; y < height; y += 1) {
+			enqueue(y * width);
+			enqueue(y * width + width - 1);
+		}
+		for (let head = 0; head < queue.length; head += 1) {
+			const index = queue[head];
+			const x = index % width;
+			const y = (index - x) / width;
+
+			if (x > 0) {
+				enqueue(index - 1);
+			}
+			if (x < width - 1) {
+				enqueue(index + 1);
+			}
+			if (y > 0) {
+				enqueue(index - width);
+			}
+			if (y < height - 1) {
+				enqueue(index + width);
+			}
+		}
+
+		// Measure each shape pixel's depth from the outside; deep pixels are
+		// the inside and turn white, shallow ones form the coloured rim.
+		const depth = new Int32Array(total).fill(-1);
+		/** @type {number[]} */
+		const edgeQueue = [];
+
+		for (let index = 0; index < total; index += 1) {
+			if (exterior[index]) {
+				depth[index] = 0;
+				edgeQueue.push(index);
+			}
+		}
+		for (let head = 0; head < edgeQueue.length; head += 1) {
+			const index = edgeQueue[head];
+			const x = index % width;
+			const y = (index - x) / width;
+			const nextDepth = depth[index] + 1;
+
+			if (x > 0 && depth[index - 1] === -1) {
+				depth[index - 1] = nextDepth;
+				edgeQueue.push(index - 1);
+			}
+			if (x < width - 1 && depth[index + 1] === -1) {
+				depth[index + 1] = nextDepth;
+				edgeQueue.push(index + 1);
+			}
+			if (y > 0 && depth[index - width] === -1) {
+				depth[index - width] = nextDepth;
+				edgeQueue.push(index - width);
+			}
+			if (y < height - 1 && depth[index + width] === -1) {
+				depth[index + width] = nextDepth;
+				edgeQueue.push(index + width);
+			}
+		}
+
+		const [red, green, blue] = hexToRgb(colour);
+
+		for (let index = 0; index < total; index += 1) {
+			if (exterior[index]) {
+				continue;
+			}
+
+			const pixel = index * 4;
+			if (pixels[pixel + 3] <= BURST_ALPHA_THRESHOLD) {
+				pixels[pixel + 3] = 255;
+			}
+
+			if (depth[index] > BURST_RIM) {
+				pixels[pixel] = 255;
+				pixels[pixel + 1] = 255;
+				pixels[pixel + 2] = 255;
+			} else {
+				pixels[pixel] = red;
+				pixels[pixel + 1] = green;
+				pixels[pixel + 2] = blue;
+			}
+		}
+
+		context.putImageData(imageData, 0, 0);
 	}
 
 	tintedFrames.set(key, canvas);
@@ -353,6 +676,36 @@ export default class Laser extends Projectile {
 	/** Straight pieces of the beam, from the player to its end. @type {LaserSegment[]} */
 	segments = [];
 
+	/** Straight pieces before beam interactions, for other beams to inspect. @type {LaserSegment[]} */
+	baseSegments = [];
+
+	/** Water bounce points, with the incoming beam's direction. @type {{ point: Point, direction: Point }[]} */
+	bouncePoints = [];
+
+	/** Where another beam stopped this beam by clashing. @type {Point | null} */
+	interferenceNode = null;
+
+	/** Where another beam stopped this beam by merging, if it did. @type {Point | null} */
+	mergePoint = null;
+
+	/** Where the other beam stops when the two beams collide. @type {Point | null} */
+	collisionOtherPoint = null;
+
+	/** Whether this beam draws the collision bursts for both beams. */
+	collisionLeader = false;
+
+	/** Direction the other colliding beam was travelling. */
+	collisionOtherDirection = { x: 1, y: 0 };
+
+	/** Colour of the other colliding beam. */
+	collisionOtherColour = BEAM_COLOUR;
+
+	/** Combined beam this beam leads after merging, if any. @type {LaserSegment | null} */
+	combinedSegment = null;
+
+	/** How much wider and stronger the combined beam is than a normal beam. */
+	combinedStrength = 1;
+
 	/** Unit direction the beam leaves its owner. */
 	aim = { x: 1, y: 0 };
 
@@ -370,6 +723,12 @@ export default class Laser extends Projectile {
 
 	/** How wide the beam is drawn, in pixels. */
 	beamWidth = BASE_BEAM_WIDTH;
+
+	/** The beam's colour, taken from its owner's colour. */
+	beamColour = BEAM_COLOUR;
+
+	/** The soft glow colour around the beam. */
+	beamGlowColour = BEAM_GLOW_COLOUR;
 
 	/** How far from the owner's centre the beam starts, in pixels at normal size. */
 	emitterOffset = EMITTER_OFFSET;
@@ -405,6 +764,8 @@ export default class Laser extends Projectile {
 		});
 
 		super(game, body, owner);
+		this.beamColour = playerBeamColour(owner);
+		this.beamGlowColour = colourWithAlpha(this.beamColour, 0.35);
 		this.aim = unitDirection(aim, owner.facingRight ? 1 : -1);
 		this.isCharging = charging;
 		this.emitterOffset = emitterOffset;
@@ -467,6 +828,13 @@ export default class Laser extends Projectile {
 		Body.setPosition(this.body, { x: position.x, y: position.y });
 		this.beamWidth = BASE_BEAM_WIDTH * this.owner.sizeScale;
 		this.hitPlatform = undefined;
+		this.interferenceNode = null;
+		this.mergePoint = null;
+		this.collisionOtherPoint = null;
+		this.collisionLeader = false;
+		this.combinedSegment = null;
+		this.combinedStrength = 1;
+		this.bouncePoints = [];
 
 		const emitterDistance = this.emitterOffset * this.owner.sizeScale;
 		let start = {
@@ -477,6 +845,7 @@ export default class Laser extends Projectile {
 
 		if (this.isCharging) {
 			this.segments = [];
+			this.baseSegments = [];
 			this.endDirection = this.aim;
 			return;
 		}
@@ -499,7 +868,11 @@ export default class Laser extends Projectile {
 				waterHit &&
 				(!platformHit || waterHit.distance < platformHit.distance)
 			) {
-				segments.push({ start, end: waterHit.point });
+				segments.push({
+					start,
+					end: waterHit.point,
+					reflected: bounce > 0,
+				});
 				remaining -= waterHit.distance;
 
 				if (bounce === MAX_BOUNCES || remaining <= MIN_HIT_DISTANCE) {
@@ -507,7 +880,11 @@ export default class Laser extends Projectile {
 					break;
 				}
 
+				const incoming = direction;
 				direction = reflect(direction, waterHit.normal);
+				// The reflected beam goes on with no length cap.
+				remaining = REFLECTED_RANGE;
+				this.bouncePoints.push({ point: waterHit.point, direction: incoming });
 				start = Vector.add(
 					waterHit.point,
 					Vector.mult(direction, SURFACE_OFFSET),
@@ -517,7 +894,11 @@ export default class Laser extends Projectile {
 			}
 
 			if (platformHit) {
-				segments.push({ start, end: platformHit.point });
+				segments.push({
+					start,
+					end: platformHit.point,
+					reflected: bounce > 0,
+				});
 				this.endDirection = direction;
 				this.hitPlatform = platformHit.platform;
 				break;
@@ -526,17 +907,171 @@ export default class Laser extends Projectile {
 			segments.push({
 				start,
 				end: Vector.add(start, Vector.mult(direction, remaining)),
+				reflected: bounce > 0,
 			});
 			this.endDirection = direction;
 			break;
 		}
 
+		this.baseSegments = segments;
 		this.segments = segments;
+		this.applyBeamInteractions();
 	}
 
 	/**
-	 * Eliminates every other living player whose body touches the beam. The
-	 * owner and invulnerable players are not hurt.
+	 * Finds where another firing beam first crosses this beam. A crossing at 90
+	 * degrees or less merges both beams into one combined beam that continues
+	 * between them. A crossing of more than 90 degrees makes both beams clash
+	 * and stop at the crossing.
+	 *
+	 * @returns {void}
+	 */
+	applyBeamInteractions() {
+		/** @type {Laser[]} */
+		const otherLasers = [];
+
+		for (const projectile of this.owner.arena?.projectiles ?? []) {
+			if (
+				projectile !== this &&
+				projectile instanceof Laser &&
+				!projectile.isCharging &&
+				!projectile.shouldCleanUp &&
+				!projectile.isDead &&
+				projectile.baseSegments.length > 0
+			) {
+				otherLasers.push(projectile);
+			}
+		}
+
+		/** @type {{ point: Point, distance: number, direction: Point, otherDirection: Point, reflected: boolean, other: Laser, merge: boolean } | null} */
+		let nearest = null;
+
+		for (const other of otherLasers) {
+			const crossing = this.findCrossing(other);
+			if (crossing && (!nearest || crossing.distance < nearest.distance)) {
+				nearest = { ...crossing, other };
+			}
+		}
+
+		if (!nearest) {
+			return;
+		}
+
+		if (nearest.distance < pathLength(this.baseSegments) - MIN_HIT_DISTANCE) {
+			this.hitPlatform = undefined;
+		}
+
+		// Clashing beams stop back from the crossing so their thick ends meet
+		// edge to edge instead of sliding through each other.
+		const pullback = nearest.merge
+			? 0
+			: clashPullback(
+					this,
+					nearest.other,
+					nearest.direction,
+					nearest.otherDirection,
+				);
+		const stopDistance = Math.max(0, nearest.distance - pullback);
+
+		this.segments = clipSegments(this.baseSegments, stopDistance);
+		const last = this.segments[this.segments.length - 1];
+		if (last) {
+			this.endDirection = segmentDirection(last);
+		}
+
+		this.collisionLeader = this.body.id < nearest.other.body.id;
+		this.collisionOtherDirection = nearest.otherDirection;
+		this.collisionOtherColour = playerBeamColour(nearest.other.owner);
+		this.collisionOtherPoint = Vector.sub(
+			nearest.point,
+			Vector.mult(nearest.otherDirection, pullback),
+		);
+
+		if (!nearest.merge) {
+			this.interferenceNode = last?.end ?? nearest.point;
+			return;
+		}
+
+		const combinedDirection = Vector.normalise(
+			Vector.add(nearest.direction, nearest.otherDirection),
+		);
+		this.mergePoint = last?.end ?? nearest.point;
+		this.collisionOtherPoint = this.mergePoint;
+
+		// Only the lower-id beam leads the combined beam, so it is drawn and
+		// pushes objects once.
+		if (this.body.id < nearest.other.body.id) {
+			this.combinedStrength = 1 + COMBINE_WIDTH_BONUS;
+			this.combinedSegment = {
+				start: nearest.point,
+				end: Vector.add(
+					nearest.point,
+					Vector.mult(combinedDirection, COMBINED_RANGE),
+				),
+				reflected: nearest.reflected,
+			};
+		}
+	}
+
+	/**
+	 * Finds the first place another beam crosses this beam along its path.
+	 *
+	 * @param {Laser} other The other beam.
+	 * @returns {{ point: Point, distance: number, direction: Point, otherDirection: Point, reflected: boolean, merge: boolean } | null} The crossing and how far along this beam it is, or null.
+	 */
+	findCrossing(other) {
+		let travelled = 0;
+		/** @type {{ point: Point, distance: number, direction: Point, otherDirection: Point, reflected: boolean, merge: boolean } | null} */
+		let nearest = null;
+
+		for (const segment of this.baseSegments) {
+			const direction = segmentDirection(segment);
+			const length = Math.hypot(
+				segment.end.x - segment.start.x,
+				segment.end.y - segment.start.y,
+			);
+
+			if (length === 0) {
+				continue;
+			}
+
+			for (const otherSegment of other.baseSegments) {
+				const crossing = segmentIntersection(
+					segment.start,
+					segment.end,
+					otherSegment.start,
+					otherSegment.end,
+				);
+				if (!crossing) {
+					continue;
+				}
+
+				const distance = travelled + crossing.t * length;
+				if (nearest && distance >= nearest.distance) {
+					continue;
+				}
+
+				const otherDirection = segmentDirection(otherSegment);
+				nearest = {
+					point: crossing.point,
+					distance,
+					direction,
+					otherDirection,
+					reflected: Boolean(segment.reflected),
+					merge: Vector.dot(direction, otherDirection) >= INTERFERENCE_DOT,
+				};
+			}
+
+			travelled += length;
+		}
+
+		return nearest;
+	}
+
+	/**
+	 * Eliminates every living player whose body touches the beam. The owner is
+	 * safe from their own beam until it reflects off the water, then they can
+	 * die to their own reflection. Invulnerable players are not hurt.
 	 *
 	 * @returns {void}
 	 */
@@ -546,24 +1081,53 @@ export default class Laser extends Projectile {
 		}
 
 		const players = this.owner.arena?.players ?? [];
-		const beamRadius = this.beamWidth / 2;
 
 		for (const player of players) {
-			if (
-				player === this.owner ||
-				player.isDead ||
-				player.isInvulnerable ||
-				player.shouldCleanUp
-			) {
+			if (player.isDead || player.isInvulnerable || player.shouldCleanUp) {
 				continue;
 			}
 
-			const radius = beamRadius + (player.body.circleRadius ?? 0);
+			const radius = player.body.circleRadius ?? 0;
+			const touching =
+				player === this.owner
+					? this.touchingReflection(player.body.position, radius)
+					: this.touchingAny(player.body.position, radius);
 
-			if (this.touchingSegment(player.body.position, radius)) {
+			if (touching) {
 				player.changeState(PlayerStateName.Death);
 			}
 		}
+	}
+
+	/**
+	 * Whether a point touches the part of this beam after a water reflection.
+	 *
+	 * @param {Point} point Point to test.
+	 * @param {number} targetRadius The target's own radius, in pixels.
+	 * @returns {boolean} Whether the reflected beam touches the point.
+	 */
+	touchingReflection(point, targetRadius) {
+		const radius = this.beamWidth / 2 + targetRadius;
+		const hit = this.segments.some(
+			/** Find a reflected segment that reaches the target. */ (segment) =>
+				segment.reflected &&
+				distanceToSegment(point, segment.start, segment.end) <= radius,
+		);
+
+		if (hit) {
+			return true;
+		}
+
+		const combined = this.combinedSegment;
+		if (!combined?.reflected) {
+			return false;
+		}
+
+		const combinedRadius =
+			(this.beamWidth * this.combinedStrength) / 2 + targetRadius;
+		return (
+			distanceToSegment(point, combined.start, combined.end) <= combinedRadius
+		);
 	}
 
 	/**
@@ -581,6 +1145,62 @@ export default class Laser extends Projectile {
 					distanceToSegment(point, segment.start, segment.end) <= radius,
 			) ?? null
 		);
+	}
+
+	/**
+	 * Whether a point is within a beam path or its combined beam.
+	 *
+	 * @param {Point} point Point to test.
+	 * @param {number} targetRadius The target's own radius, in pixels.
+	 * @returns {boolean} Whether any beam touches the point.
+	 */
+	touchingAny(point, targetRadius) {
+		if (this.touchingSegment(point, this.beamWidth / 2 + targetRadius)) {
+			return true;
+		}
+
+		const combined = this.combinedSegment;
+		if (!combined) {
+			return false;
+		}
+
+		const radius = (this.beamWidth * this.combinedStrength) / 2 + targetRadius;
+		return distanceToSegment(point, combined.start, combined.end) <= radius;
+	}
+
+	/**
+	 * Finds how the beam pushes a point, checking its own path first and then
+	 * its combined beam, which pushes harder.
+	 *
+	 * @param {Point} point Point to test.
+	 * @param {number} targetRadius The target's own radius, in pixels.
+	 * @returns {{ direction: Point, factor: number } | null} Push direction and strength, or null if nothing touches.
+	 */
+	pushFor(point, targetRadius) {
+		const segment = this.touchingSegment(
+			point,
+			this.beamWidth / 2 + targetRadius,
+		);
+		if (segment) {
+			return {
+				direction: segmentDirection(segment),
+				factor: this.beamWidth / BASE_BEAM_WIDTH,
+			};
+		}
+
+		const combined = this.combinedSegment;
+		if (combined) {
+			const radius =
+				(this.beamWidth * this.combinedStrength) / 2 + targetRadius;
+			if (distanceToSegment(point, combined.start, combined.end) <= radius) {
+				return {
+					direction: segmentDirection(combined),
+					factor: (this.beamWidth / BASE_BEAM_WIDTH) * this.combinedStrength,
+				};
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -603,7 +1223,6 @@ export default class Laser extends Projectile {
 		}
 
 		const sizeFactor = this.beamWidth / BASE_BEAM_WIDTH;
-		const beamRadius = this.beamWidth / 2;
 		const pushed = new Set();
 
 		if (this.hitPlatform && !this.hitPlatform.shouldCleanUp) {
@@ -627,11 +1246,13 @@ export default class Laser extends Projectile {
 				continue;
 			}
 
-			const radius = beamRadius + (player.body.circleRadius ?? 0);
-			const segment = this.touchingSegment(player.body.position, radius);
+			const push = this.pushFor(
+				player.body.position,
+				player.body.circleRadius ?? 0,
+			);
 
-			if (segment) {
-				this.pushObject(player, segmentDirection(segment), sizeFactor);
+			if (push) {
+				this.pushObject(player, push.direction, push.factor);
 				pushed.add(player);
 			}
 		}
@@ -645,11 +1266,13 @@ export default class Laser extends Projectile {
 				continue;
 			}
 
-			const radius = beamRadius + bodyRadius(projectile.body);
-			const segment = this.touchingSegment(projectile.body.position, radius);
+			const push = this.pushFor(
+				projectile.body.position,
+				bodyRadius(projectile.body),
+			);
 
-			if (segment) {
-				this.pushObject(projectile, segmentDirection(segment), sizeFactor);
+			if (push) {
+				this.pushObject(projectile, push.direction, push.factor);
 				pushed.add(projectile);
 			}
 		}
@@ -763,6 +1386,7 @@ export default class Laser extends Projectile {
 				this.aim,
 				ORB_SIZE,
 				width,
+				this.beamColour,
 			);
 			return;
 		}
@@ -773,19 +1397,25 @@ export default class Laser extends Projectile {
 
 		const segments = this.segments;
 
-		this.strokeBeam(context, BEAM_GLOW_COLOUR, width + BEAM_GLOW_EXTRA);
-		this.strokeBeam(context, BEAM_COLOUR, width);
+		this.strokeBeam(context, this.beamGlowColour, width + BEAM_GLOW_EXTRA);
+		this.strokeBeam(context, this.beamColour, width);
 		this.strokeBeam(context, CORE_COLOUR, width * CORE_RATIO);
-		this.renderBounceFlare(context, width);
-		this.renderBurst(
-			context,
-			ImageName.LaserHit,
-			HIT_FRAMES,
-			segments[segments.length - 1].end,
-			this.endDirection,
-			HIT_SIZE,
-			width,
-		);
+
+		const combined = this.combinedSegment;
+		if (combined) {
+			const combinedWidth = width * this.combinedStrength;
+			this.strokeBeam(
+				context,
+				COMBINED_GLOW_COLOUR,
+				combinedWidth + BEAM_GLOW_EXTRA,
+				[combined],
+			);
+			this.strokeBeam(context, COMBINED_BEAM_COLOUR, combinedWidth, [combined]);
+			this.strokeBeam(context, CORE_COLOUR, combinedWidth * CORE_RATIO, [
+				combined,
+			]);
+		}
+
 		this.renderBurst(
 			context,
 			ImageName.LaserOrb,
@@ -794,7 +1424,69 @@ export default class Laser extends Projectile {
 			this.aim,
 			ORB_SIZE,
 			width,
+			this.beamColour,
 		);
+	}
+
+	/**
+	 * Draws the hit bursts on top of every beam: water bounces, clashes,
+	 * merges, and the burst where the beam ends.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderOverlay(context) {
+		if (this.isCharging || this.segments.length === 0) {
+			return;
+		}
+
+		const pulse = 1 + Math.sin(this.elapsed * PULSE_SPEED) * PULSE_AMOUNT;
+		const width = this.beamWidth * pulse;
+
+		this.renderBounceFlare(context, width);
+
+		// A beam stopped by another beam draws the same hit burst as a beam
+		// that hits a platform: at its end, facing the way it was travelling.
+		const stopPoint = this.interferenceNode ?? this.mergePoint;
+		const stoppedByBeam = Boolean(stopPoint);
+		const endsInAir =
+			!stoppedByBeam && !this.hitPlatform && this.bouncePoints.length > 0;
+
+		if (stoppedByBeam && stopPoint && this.collisionLeader) {
+			// Draw both hit bursts on the same animation frame, each facing the
+			// way its own beam was travelling, like a platform hit.
+			this.renderBurst(
+				context,
+				ImageName.LaserHit,
+				HIT_FRAMES,
+				stopPoint,
+				this.endDirection,
+				HIT_SIZE,
+				width,
+				this.beamColour,
+			);
+			this.renderBurst(
+				context,
+				ImageName.LaserHit,
+				HIT_FRAMES,
+				this.collisionOtherPoint ?? stopPoint,
+				this.collisionOtherDirection,
+				HIT_SIZE,
+				width,
+				this.collisionOtherColour,
+			);
+		} else if (!stoppedByBeam && !endsInAir) {
+			this.renderBurst(
+				context,
+				ImageName.LaserHit,
+				HIT_FRAMES,
+				this.segments[this.segments.length - 1].end,
+				this.endDirection,
+				HIT_SIZE,
+				width,
+				this.beamColour,
+			);
+		}
 	}
 
 	/**
@@ -803,9 +1495,10 @@ export default class Laser extends Projectile {
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {string} colour Stroke colour.
 	 * @param {number} lineWidth Stroke width in pixels.
+	 * @param {readonly LaserSegment[]} [segments] The pieces to draw. Defaults to this beam's own path.
 	 * @returns {void}
 	 */
-	strokeBeam(context, colour, lineWidth) {
+	strokeBeam(context, colour, lineWidth, segments = this.segments) {
 		context.save();
 		context.strokeStyle = colour;
 		context.lineWidth = lineWidth;
@@ -813,7 +1506,7 @@ export default class Laser extends Projectile {
 		context.lineJoin = "round";
 		context.beginPath();
 
-		this.segments.forEach(
+		segments.forEach(
 			/** Draw one beam segment in path order. */ (segment, index) => {
 				if (index === 0) {
 					context.moveTo(segment.start.x, segment.start.y);
@@ -834,44 +1527,53 @@ export default class Laser extends Projectile {
 	 * @returns {void}
 	 */
 	renderBounceFlare(context, width) {
-		if (this.segments.length < 2) {
-			return;
+		for (const bounce of this.bouncePoints) {
+			const { point } = bounce;
+
+			context.save();
+			context.beginPath();
+			context.ellipse(
+				point.x,
+				point.y,
+				width * 1.4,
+				width * 0.55,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			context.fillStyle = this.beamGlowColour;
+			context.fill();
+
+			context.beginPath();
+			context.ellipse(
+				point.x,
+				point.y,
+				width * 0.8,
+				width * 0.32,
+				0,
+				0,
+				Math.PI * 2,
+			);
+			context.fillStyle = CORE_COLOUR;
+			context.fill();
+			context.restore();
+
+			this.renderBurst(
+				context,
+				ImageName.LaserHit,
+				HIT_FRAMES,
+				point,
+				bounce.direction,
+				HIT_SIZE,
+				width,
+				this.beamColour,
+			);
 		}
-
-		const point = this.segments[0].end;
-
-		context.save();
-		context.beginPath();
-		context.ellipse(
-			point.x,
-			point.y,
-			width * 1.4,
-			width * 0.55,
-			0,
-			0,
-			Math.PI * 2,
-		);
-		context.fillStyle = BEAM_GLOW_COLOUR;
-		context.fill();
-
-		context.beginPath();
-		context.ellipse(
-			point.x,
-			point.y,
-			width * 0.8,
-			width * 0.32,
-			0,
-			0,
-			Math.PI * 2,
-		);
-		context.fillStyle = CORE_COLOUR;
-		context.fill();
-		context.restore();
 	}
 
 	/**
 	 * Draws an animated burst from a sheet, turned to follow a direction, with
-	 * a white core inside the yellow burst.
+	 * its inside filled white and a coloured rim.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {string} imageName An ImageName for the burst sheet.
@@ -880,9 +1582,19 @@ export default class Laser extends Projectile {
 	 * @param {Point} direction Direction the burst points in.
 	 * @param {number} size Burst size in pixels at normal beam width.
 	 * @param {number} width Beam width in pixels.
+	 * @param {string} [burstColour=BEAM_COLOUR] Colour of the outer burst.
 	 * @returns {void}
 	 */
-	renderBurst(context, imageName, frames, point, direction, size, width) {
+	renderBurst(
+		context,
+		imageName,
+		frames,
+		point,
+		direction,
+		size,
+		width,
+		burstColour = BEAM_COLOUR,
+	) {
 		const graphic = this.game.images.get(imageName);
 		const image = graphic?.image;
 
@@ -898,26 +1610,17 @@ export default class Laser extends Projectile {
 
 		const scale =
 			(size * (width / BASE_BEAM_WIDTH)) / Math.max(frame.width, frame.height);
-		const gold = tintedFrame(image, frame, BEAM_COLOUR);
-		const core = tintedFrame(image, frame, CORE_COLOUR);
-		const coreScale = scale * BURST_CORE_RATIO;
+		const burst = tintedFrame(image, frame, burstColour);
 
 		context.save();
 		context.translate(point.x, point.y);
 		context.rotate(Math.atan2(direction.y, direction.x));
 		context.drawImage(
-			gold,
+			burst,
 			(-frame.width * scale) / 2,
 			(-frame.height * scale) / 2,
 			frame.width * scale,
 			frame.height * scale,
-		);
-		context.drawImage(
-			core,
-			(-frame.width * coreScale) / 2,
-			(-frame.height * coreScale) / 2,
-			frame.width * coreScale,
-			frame.height * coreScale,
 		);
 		context.restore();
 	}

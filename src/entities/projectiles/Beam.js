@@ -6,7 +6,7 @@ import {
 	pickRandomElement,
 } from "@lib/Random.js";
 import Vector from "@lib/Vector.js";
-import { ArenaView } from "@src/config/game.js";
+import { ArenaView, WATER_LEVEL } from "@src/config/game.js";
 import { SoundName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import Projectile from "./Projectile.js";
@@ -58,6 +58,11 @@ const SUB_STEP = 8;
 // How far past the arena's edges the laser reaches when it hits nothing.
 const OFF_SCREEN_MARGIN = 50;
 
+// How many times the laser can reflect off the water before it stops.
+const MAX_BOUNCES = 1;
+// How far past the water surface the reflected ray starts, so it clears it.
+const SURFACE_OFFSET = 0.25;
+
 // Seconds the laser stays on screen, fading out.
 const LASER_TIME = 0.35;
 // The glowing line's thickness when it fires, in pixels. It thins to nothing.
@@ -88,6 +93,9 @@ export default class Beam extends Projectile {
 
 	/** The sparks along the laser. */
 	effects = new ParticleSystem();
+
+	/** Straight pieces of the laser, from the muzzle to its end. @type {{ start: Point, end: Point }[]} */
+	segments = [];
 
 	/** @returns {boolean} Never: the laser is light, and its body just marks where it was fired. */
 	canSplash() {
@@ -136,8 +144,9 @@ export default class Beam extends Projectile {
 		// The body is only needed to trace from; nothing should find it.
 		Composite.remove(world, body);
 
-		const { end, target } = this.trace();
-		this.end = end;
+		const { segments, target } = this.trace();
+		this.segments = segments;
+		this.end = segments[segments.length - 1]?.end ?? { ...this.start };
 
 		if (target) {
 			target.changeSizeTier(mode);
@@ -148,37 +157,75 @@ export default class Beam extends Projectile {
 
 	/**
 	 * Walks the laser out from the muzzle a sub-step at a time until it
-	 * touches something or leaves the arena.
+	 * touches something, leaves the arena, or reflects off the water.
 	 *
-	 * @returns {{ end: Point, target: GameObject | undefined }} Where the laser stops, and what it hit there.
+	 * @returns {{ segments: { start: Point, end: Point }[], target: GameObject | undefined }} The laser's path, and what it hit at the end.
 	 */
 	trace() {
 		const targets = Composite.allBodies(world).filter(
 			/** Keep bodies this ray is allowed to resize. */
 			(/** @type {MatterBody} */ body) => this.canHit(body),
 		);
+		let direction = { ...this.direction };
 		let point = { ...this.start };
+		let legStart = { ...this.start };
+		let bounces = 0;
+		/** @type {{ start: Point, end: Point }[]} */
+		const segments = [];
 
 		while (!this.isOffScreen(point)) {
 			const next = {
-				x: point.x + this.direction.x * SUB_STEP,
-				y: point.y + this.direction.y * SUB_STEP,
+				x: point.x + direction.x * SUB_STEP,
+				y: point.y + direction.y * SUB_STEP,
 			};
+
+			if (direction.y > 0 && next.y >= WATER_LEVEL) {
+				const ratio = (WATER_LEVEL - point.y) / (next.y - point.y);
+				const waterPoint = {
+					x: point.x + (next.x - point.x) * ratio,
+					y: WATER_LEVEL,
+				};
+				const target = this.findFirstHit(targets, point, waterPoint);
+
+				if (target) {
+					segments.push({ start: legStart, end: point });
+					return { segments, target };
+				}
+
+				segments.push({ start: legStart, end: waterPoint });
+
+				if (bounces >= MAX_BOUNCES) {
+					return { segments, target: undefined };
+				}
+
+				bounces += 1;
+				direction = { x: direction.x, y: -direction.y };
+				point = {
+					x: waterPoint.x + direction.x * SURFACE_OFFSET,
+					y: waterPoint.y + direction.y * SURFACE_OFFSET,
+				};
+				legStart = point;
+				continue;
+			}
+
 			const target = this.findFirstHit(targets, point, next);
 
 			if (target) {
-				return { end: point, target };
+				segments.push({ start: legStart, end: point });
+				return { segments, target };
 			}
 
 			point = next;
 		}
 
-		return { end: point, target: undefined };
+		segments.push({ start: legStart, end: point });
+
+		return { segments, target: undefined };
 	}
 
 	/**
 	 * @param {MatterBody} body A body in the world.
-	 * @returns {boolean} Whether the laser can hit it: not its owner, another laser, or anything already gone.
+	 * @returns {boolean} Whether the laser can hit it: anything but another laser or something already gone. The owner can be hit too, such as by a reflection.
 	 */
 	canHit(body) {
 		const entity = body.parent.entity;
@@ -186,7 +233,6 @@ export default class Beam extends Projectile {
 		return (
 			body !== this.body &&
 			entity !== undefined &&
-			entity !== this.owner &&
 			!(entity instanceof Beam) &&
 			!entity.isDead
 		);
@@ -240,36 +286,46 @@ export default class Beam extends Projectile {
 	 * @returns {void}
 	 */
 	spawnParticles() {
-		const { start, end, direction } = this;
-		const length = Math.hypot(end.x - start.x, end.y - start.y);
-		const count = Math.max(1, Math.floor(length / PARTICLE_SPACING));
-		// Square to the laser, for the drift.
-		const normal = { x: -direction.y, y: direction.x };
 		const palette = this.colours.particles;
 
-		for (let index = 0; index < count; index += 1) {
-			const along = getRandomPositiveNumber(0, length);
-			const drift = getRandomNumber(0, PARTICLE_DRIFT);
-			const colour = pickRandomElement(palette);
+		for (const { start, end } of this.segments) {
+			const dx = end.x - start.x;
+			const dy = end.y - start.y;
+			const length = Math.hypot(dx, dy);
 
-			this.effects.add(
-				new Particle(
-					start.x + direction.x * along,
-					start.y + direction.y * along,
-					colour,
-					{
-						velocity: new Vector(normal.x * drift, normal.y * drift),
-						radius: getRandomPositiveNumber(
-							PARTICLE_RADIUS.min,
-							PARTICLE_RADIUS.max,
-						),
-						lifetime: getRandomPositiveNumber(
-							PARTICLE_LIFETIME.min,
-							PARTICLE_LIFETIME.max,
-						),
-					},
-				),
-			);
+			if (length === 0) {
+				continue;
+			}
+
+			const direction = { x: dx / length, y: dy / length };
+			const count = Math.max(1, Math.floor(length / PARTICLE_SPACING));
+			// Square to the laser, for the drift.
+			const normal = { x: -direction.y, y: direction.x };
+
+			for (let index = 0; index < count; index += 1) {
+				const along = getRandomPositiveNumber(0, length);
+				const drift = getRandomNumber(0, PARTICLE_DRIFT);
+				const colour = pickRandomElement(palette);
+
+				this.effects.add(
+					new Particle(
+						start.x + direction.x * along,
+						start.y + direction.y * along,
+						colour,
+						{
+							velocity: new Vector(normal.x * drift, normal.y * drift),
+							radius: getRandomPositiveNumber(
+								PARTICLE_RADIUS.min,
+								PARTICLE_RADIUS.max,
+							),
+							lifetime: getRandomPositiveNumber(
+								PARTICLE_LIFETIME.min,
+								PARTICLE_LIFETIME.max,
+							),
+						},
+					),
+				);
+			}
 		}
 	}
 
@@ -316,10 +372,15 @@ export default class Beam extends Projectile {
 			return;
 		}
 
-		const { start, end, colours } = this;
+		const { segments, colours } = this;
+
+		if (segments.length === 0) {
+			return;
+		}
 
 		context.save();
 		context.lineCap = "round";
+		context.lineJoin = "round";
 		context.globalAlpha = strength;
 		context.shadowColor = colours.glow;
 		context.shadowBlur = 16;
@@ -327,8 +388,10 @@ export default class Beam extends Projectile {
 		context.strokeStyle = colours.glow;
 		context.lineWidth = GLOW_WIDTH * strength;
 		context.beginPath();
-		context.moveTo(start.x, start.y);
-		context.lineTo(end.x, end.y);
+		context.moveTo(segments[0].start.x, segments[0].start.y);
+		for (const segment of segments) {
+			context.lineTo(segment.end.x, segment.end.y);
+		}
 		context.stroke();
 
 		context.strokeStyle = colours.core;
