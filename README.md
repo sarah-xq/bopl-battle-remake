@@ -7,7 +7,7 @@ Open **Play** from the title screen to join with up to three controllers and one
 | Action | Xbox controller | Keyboard and mouse |
 | --- | --- | --- |
 | Move | Left stick | A / D |
-| Aim | Right stick | Mouse |
+| Aim | Left stick | Mouse |
 | Jump | A | Space |
 | First ability | X | Left click |
 | Second ability | Y | Middle click |

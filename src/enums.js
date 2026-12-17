@@ -174,4 +174,14 @@ export const SoundName = {
 export const MusicName = {
 	FriendshipIntro: "friendship-intro",
 	FriendshipLoop: "friendship-loop",
+	TheBoplIntro: "the-bopl-intro",
+	TheBoplLoop: "the-bopl-loop",
+	PumpItUpIntro: "pump-it-up-intro",
+	PumpItUpLoop: "pump-it-up-loop",
+	LightningCruiserIntro: "lightning-cruiser-intro",
+	LightningCruiserLoop: "lightning-cruiser-loop",
+	DontGetHitIntro: "dont-get-hit-intro",
+	DontGetHitLoop: "dont-get-hit-loop",
+	BattleBlobsIntro: "battle-blobs-intro",
+	BattleBlobsLoop: "battle-blobs-loop",
 };

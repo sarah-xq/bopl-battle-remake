@@ -31,7 +31,7 @@ export default class PlayerControls {
 			return;
 		}
 
-		const { x, y } = this.game.controller.getStick(this.gamepadIndex, 2);
+		const { x, y } = this.game.controller.getStick(this.gamepadIndex, 0);
 		const length = Math.hypot(x, y);
 		// Keep the last aim when the stick returns to centre.
 		if (length > STICK_DEAD_ZONE) {

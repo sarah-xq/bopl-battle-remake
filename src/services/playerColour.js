@@ -7,7 +7,7 @@ export const PLAYER_COLOURS = [
 	{ name: "Black", hex: "#292830" },
 ];
 
-/** @type {WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>} */
+/** @type {WeakMap<HTMLImageElement, Map<string, HTMLImageElement | HTMLCanvasElement>>} */
 const recolouredImages = new WeakMap();
 
 /**
@@ -41,20 +41,28 @@ export function recolourPlayerImage(image, colour) {
 	}
 
 	context.drawImage(image, 0, 0);
-	const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-	const red = Number.parseInt(colour.slice(1, 3), 16) / 255;
-	const green = Number.parseInt(colour.slice(3, 5), 16) / 255;
-	const blue = Number.parseInt(colour.slice(5, 7), 16) / 255;
-	const { data } = pixels;
-	for (let i = 0; i < data.length; i += 4) {
-		const pigment = data[i + 1] - Math.max(data[i], data[i + 2]);
-		if (pigment > 0 && data[i + 3] > 0) {
-			data[i] += pigment * red;
-			data[i + 1] += pigment * (green - 1);
-			data[i + 2] += pigment * blue;
+
+	try {
+		const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+		const red = Number.parseInt(colour.slice(1, 3), 16) / 255;
+		const green = Number.parseInt(colour.slice(3, 5), 16) / 255;
+		const blue = Number.parseInt(colour.slice(5, 7), 16) / 255;
+		const { data } = pixels;
+		for (let i = 0; i < data.length; i += 4) {
+			const pigment = data[i + 1] - Math.max(data[i], data[i + 2]);
+			if (pigment > 0 && data[i + 3] > 0) {
+				data[i] += pigment * red;
+				data[i + 1] += pigment * (green - 1);
+				data[i + 2] += pigment * blue;
+			}
 		}
+		context.putImageData(pixels, 0, 0);
+	} catch {
+		// Some browsers block reading canvas pixels; keep the original art.
+		variants.set(colour, image);
+		return image;
 	}
-	context.putImageData(pixels, 0, 0);
+
 	variants.set(colour, canvas);
 	return canvas;
 }

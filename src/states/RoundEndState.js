@@ -5,7 +5,8 @@ import Sprite from "@lib/Sprite.js";
 import State from "@lib/State.js";
 import Timer from "@lib/Timer.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
-import { ImageName, StateName } from "@src/enums.js";
+import { CursorName, ImageName, StateName } from "@src/enums.js";
+import { cursorColour, renderCursor, setCursor } from "@src/services/cursor.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
 import { renderMenuText, renderOutlinedText } from "@src/services/text.js";
 
@@ -100,6 +101,7 @@ export default class RoundEndState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
+		setCursor(this.game, CursorName.None);
 		this.arena = props.arena;
 		this.scores = props.scores.map((score, index) =>
 			props.winners.includes(index) ? score + 1 : score,
@@ -264,6 +266,7 @@ export default class RoundEndState extends State {
 			CANVAS_HEIGHT - 24,
 			{ size: 18, lineWidth: 3 },
 		);
+		renderCursor(this.game, context, cursorColour(this.props?.players));
 	}
 
 	/**
