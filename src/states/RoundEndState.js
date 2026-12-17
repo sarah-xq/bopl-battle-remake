@@ -103,8 +103,9 @@ export default class RoundEndState extends State {
 		super.enter(props);
 		setCursor(this.game, CursorName.None);
 		this.arena = props.arena;
-		this.scores = props.scores.map((score, index) =>
-			props.winners.includes(index) ? score + 1 : score,
+		this.scores = props.scores.map(
+			/** Choose the displayed score for one player. */ (score, index) =>
+				props.winners.includes(index) ? score + 1 : score,
 		);
 		this.sprites ??= this.loadSprites();
 		this.slideIn();
@@ -130,10 +131,12 @@ export default class RoundEndState extends State {
 			winner: cut(ImageName.WinnerBopl, WINNER_FRAME),
 			banner: cut(ImageName.ScoreBanner, BANNER_FRAME),
 			...Object.fromEntries(
-				DRAW_FRAMES.map((frame, index) => [
-					`draw${index}`,
-					cut(ImageName.DrawBopls, frame),
-				]),
+				DRAW_FRAMES.map(
+					/** Create a keyed sprite for one frame of the draw artwork. */ (
+						frame,
+						index,
+					) => [`draw${index}`, cut(ImageName.DrawBopls, frame)],
+				),
 			),
 		};
 	}
@@ -151,14 +154,19 @@ export default class RoundEndState extends State {
 
 		/** @type {(keyof RoundEndState["slide"])[]} */
 		const order = ["triangle", "winner", "title", "scores"];
-		order.forEach((piece, index) => {
-			this.slide[piece] = CANVAS_WIDTH;
-			this.timer.after(index * SLIDE_STAGGER, () => {
-				this.timer.tween(this.slide, { [piece]: 0 }, SLIDE_DURATION, {
-					easing: Easing.easeOutQuad,
-				});
-			});
-		});
+		order.forEach(
+			/** Start the entrance effect for one podium piece. */ (piece, index) => {
+				this.slide[piece] = CANVAS_WIDTH;
+				this.timer.after(
+					index * SLIDE_STAGGER,
+					/** Start the slide and play its sound after the stagger delay. */ () => {
+						this.timer.tween(this.slide, { [piece]: 0 }, SLIDE_DURATION, {
+							easing: Easing.easeOutQuad,
+						});
+					},
+				);
+			},
+		);
 	}
 
 	/**
@@ -184,13 +192,20 @@ export default class RoundEndState extends State {
 		const { players, mapIndex } = this.activeProps;
 
 		const gamepads = players
-			.map((slot) => slot.gamepadIndex)
-			.filter((index) => index !== undefined);
+			.map(
+				/** Read the controller index assigned to one slot. */ (slot) =>
+					slot.gamepadIndex,
+			)
+			.filter(
+				/** Keep slots with an assigned controller. */ (index) =>
+					index !== undefined,
+			);
 
 		if (
 			input.isKeyPressed(Input.KEYS.ENTER) ||
-			gamepads.some((index) =>
-				controller.isButtonPressed(index, GamepadButton.Start),
+			gamepads.some(
+				/** Check whether a joined controller pressed Start. */ (index) =>
+					controller.isButtonPressed(index, GamepadButton.Start),
 			)
 		) {
 			const outgoingArena = this.arena;
@@ -204,8 +219,9 @@ export default class RoundEndState extends State {
 			});
 		} else if (
 			input.isKeyPressed(Input.KEYS.ESCAPE) ||
-			gamepads.some((index) =>
-				controller.isButtonPressed(index, GamepadButton.B),
+			gamepads.some(
+				/** Check whether a joined controller pressed B. */ (index) =>
+					controller.isButtonPressed(index, GamepadButton.B),
 			)
 		) {
 			stateMachine.change(StateName.TitleScreen);
@@ -282,11 +298,15 @@ export default class RoundEndState extends State {
 
 		const { arena, winners, players } = this.props;
 		const winner = arena.players.find(
+			/** Find the winning player by lobby slot index. */
 			(player) => player.slot.index === winners[0],
 		);
 		const colour =
 			winner?.slot.colour ??
-			players.find((slot) => slot.index === winners[0])?.colour;
+			players.find(
+				/** Find the winner's selected colour. */ (slot) =>
+					slot.index === winners[0],
+			)?.colour;
 		const image = this.sprites.winner.graphic.image;
 
 		this.sprites.winner.render(
@@ -305,18 +325,20 @@ export default class RoundEndState extends State {
 	 * @returns {void}
 	 */
 	renderDrawBopls(context) {
-		DRAW_FRAMES.forEach((frame, index) => {
-			const sprite = this.sprites?.[`draw${index}`];
+		DRAW_FRAMES.forEach(
+			/** Draw one player from the draw artwork. */ (frame, index) => {
+				const sprite = this.sprites?.[`draw${index}`];
 
-			sprite?.render(
-				context,
-				DRAW_CENTRES_X[index] -
-					(frame.width * DRAW_SCALE) / 2 +
-					this.slide.winner,
-				DRAW_BOTTOM - frame.height * DRAW_SCALE,
-				DRAW_SCALE,
-			);
-		});
+				sprite?.render(
+					context,
+					DRAW_CENTRES_X[index] -
+						(frame.width * DRAW_SCALE) / 2 +
+						this.slide.winner,
+					DRAW_BOTTOM - frame.height * DRAW_SCALE,
+					DRAW_SCALE,
+				);
+			},
+		);
 	}
 
 	/**
@@ -335,26 +357,31 @@ export default class RoundEndState extends State {
 		const height = BANNER_FRAME.height * BANNER_SCALE;
 		const x = BANNER_X + this.slide.scores;
 
-		this.props.players.forEach(({ index, colour }, row) => {
-			const y = BANNER_Y + row * (height + BANNER_GAP);
+		this.props.players.forEach(
+			/** Draw one player's row in the score display. */ (
+				{ index, colour },
+				row,
+			) => {
+				const y = BANNER_Y + row * (height + BANNER_GAP);
 
-			// The banner art is only an outline, so fill its inside first.
-			context.save();
-			context.fillStyle = colour;
-			context.beginPath();
-			context.roundRect(x + 3, y + 3, width - 6, height - 6, height / 2);
-			context.fill();
-			context.restore();
+				// The banner art is only an outline, so fill its inside first.
+				context.save();
+				context.fillStyle = colour;
+				context.beginPath();
+				context.roundRect(x + 3, y + 3, width - 6, height - 6, height / 2);
+				context.fill();
+				context.restore();
 
-			this.sprites?.banner.render(context, x, y, BANNER_SCALE);
+				this.sprites?.banner.render(context, x, y, BANNER_SCALE);
 
-			renderOutlinedText(
-				context,
-				`Player ${index + 1}: ${this.scores[index]}`,
-				x + width / 2,
-				y + height / 2,
-				{ size: 30, lineWidth: 4 },
-			);
-		});
+				renderOutlinedText(
+					context,
+					`Player ${index + 1}: ${this.scores[index]}`,
+					x + width / 2,
+					y + height / 2,
+					{ size: 30, lineWidth: 4 },
+				);
+			},
+		);
 	}
 }

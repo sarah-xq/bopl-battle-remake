@@ -241,6 +241,12 @@ export const imageDefinitions = [
 		height: 1024,
 	},
 	{
+		name: ImageName.PlayerSpawn,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/spawn.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
 		name: ImageName.PlayerDeath,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/death2.png",
 		width: 2048,
@@ -423,17 +429,23 @@ export const imageDefinitions = [
  * @type {readonly SoundDefinition[]}
  */
 export const soundDefinitions = [
-	...Object.entries(soundGroups).flatMap(([group, count]) =>
-		Array.from({ length: count }, (_, index) => ({
-			name: getSoundName(group, index),
-			path: getSoundPath(group, index),
-			volume: soundVolumes[group] ?? SOUND_VOLUME,
-			loop: LOOPING_SOUND_GROUPS.has(group),
-		})),
+	...Object.entries(soundGroups).flatMap(
+		/** Expand each sound group into its numbered assets. */ ([group, count]) =>
+			Array.from(
+				{ length: count },
+				/** Build the definition for one sound variant. */ (_, index) => ({
+					name: getSoundName(group, index),
+					path: getSoundPath(group, index),
+					volume: soundVolumes[group] ?? SOUND_VOLUME,
+					loop: LOOPING_SOUND_GROUPS.has(group),
+				}),
+			),
 	),
-	...Object.values(MusicName).map((name) => ({
-		name,
-		path: MUSIC_FILES[name],
-		volume: MUSIC_VOLUME,
-	})),
+	...Object.values(MusicName).map(
+		/** Build an asset definition for one named track file. */ (name) => ({
+			name,
+			path: MUSIC_FILES[name],
+			volume: MUSIC_VOLUME,
+		}),
+	),
 ];

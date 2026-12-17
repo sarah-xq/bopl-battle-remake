@@ -114,16 +114,18 @@ export default class RoundSetupState extends State {
 		this.phaseElapsed = 0;
 		outgoingArena.clearPlayersAndProjectiles();
 
-		this.outgoingPlatforms = outgoingArena.platforms.map(({ body }) => {
-			const distanceToClear =
-				ArenaView.right + OFFSCREEN_MARGIN - body.bounds.min.x;
+		this.outgoingPlatforms = outgoingArena.platforms.map(
+			/** Record the departing platform's movement data. */ ({ body }) => {
+				const distanceToClear =
+					ArenaView.right + OFFSCREEN_MARGIN - body.bounds.min.x;
 
-			return {
-				body,
-				startPosition: { ...body.position },
-				offscreenX: body.position.x + Math.max(distanceToClear, 0),
-			};
-		});
+				return {
+					body,
+					startPosition: { ...body.position },
+					offscreenX: body.position.x + Math.max(distanceToClear, 0),
+				};
+			},
+		);
 	}
 
 	/**
@@ -164,27 +166,32 @@ export default class RoundSetupState extends State {
 		this.phase = SetupState.SweepIn;
 		this.phaseElapsed = 0;
 
-		this.incomingPlatforms = arena.platforms.map(({ body, definition }) => {
-			const targetPosition = { x: definition.x, y: definition.y };
-			const bottomOffset = body.bounds.max.y - body.position.y;
-
-			const { mask, group } = body.collisionFilter;
-			const originalCollisionFilter = { mask, group };
-
-			// Let platforms pass through each other on the way in.
-			body.collisionFilter.mask = 0;
-			body.collisionFilter.group = 0;
-			Body.setPosition(body, {
-				x: targetPosition.x,
-				y: ArenaView.top - bottomOffset - OFFSCREEN_MARGIN,
-			});
-
-			return {
+		this.incomingPlatforms = arena.platforms.map(
+			/** Prepare one incoming platform and its target position. */ ({
 				body,
-				targetPosition,
-				originalCollisionFilter,
-			};
-		});
+				definition,
+			}) => {
+				const targetPosition = { x: definition.x, y: definition.y };
+				const bottomOffset = body.bounds.max.y - body.position.y;
+
+				const { mask, group } = body.collisionFilter;
+				const originalCollisionFilter = { mask, group };
+
+				// Let platforms pass through each other on the way in.
+				body.collisionFilter.mask = 0;
+				body.collisionFilter.group = 0;
+				Body.setPosition(body, {
+					x: targetPosition.x,
+					y: ArenaView.top - bottomOffset - OFFSCREEN_MARGIN,
+				});
+
+				return {
+					body,
+					targetPosition,
+					originalCollisionFilter,
+				};
+			},
+		);
 	}
 
 	/**
@@ -198,6 +205,7 @@ export default class RoundSetupState extends State {
 
 		this.phaseElapsed += dt;
 		const allPlatformsSettled = this.incomingPlatforms.every(
+			/** Check whether this platform has reached its target. */
 			({ body, targetPosition }) => {
 				const distance = Math.hypot(
 					body.position.x - targetPosition.x,
@@ -279,6 +287,7 @@ export default class RoundSetupState extends State {
 
 		const { controller, input } = this.game;
 		const controllerBack = this.activeProps.players.some(
+			/** Check whether this player pressed Back on their controller. */
 			({ gamepadIndex }) =>
 				gamepadIndex !== undefined &&
 				controller.isButtonPressed(gamepadIndex, GamepadButton.Back),

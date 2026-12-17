@@ -29,7 +29,9 @@ export default class PlayerBowState extends ThrowState {
 		this.game.sounds.play(SoundName.BowDraw);
 		this.updateAim();
 		this.animation = new Animation(
-			SHEET.frames.slice(0, FULL_DRAW_FRAME + 1).map((_, index) => index),
+			SHEET.frames
+				.slice(0, FULL_DRAW_FRAME + 1)
+				.map(/** Generate the bow draw frame indices. */ (_, index) => index),
 			FRAME_INTERVAL,
 			1,
 		);
@@ -53,7 +55,12 @@ export default class PlayerBowState extends ThrowState {
 			this.animation = new Animation(
 				SHEET.frames
 					.slice(FULL_DRAW_FRAME + 1)
-					.map((_, index) => FULL_DRAW_FRAME + 1 + index),
+					.map(
+						/** Generate the frames that play after releasing the bow. */ (
+							_,
+							index,
+						) => FULL_DRAW_FRAME + 1 + index,
+					),
 				FRAME_INTERVAL,
 				1,
 			);

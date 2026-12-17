@@ -92,8 +92,9 @@ export default class Arena {
 		this.background = game.images.get(map.background);
 		this.scenery = new Scenery(game, map.type);
 
-		this.platforms = map.platforms.map((definition) =>
-			createPlatform(game, definition),
+		this.platforms = map.platforms.map(
+			/** Create a platform from each map entry. */ (definition) =>
+				createPlatform(game, definition),
 		);
 		this.onCollisionStart = this.onCollisionStart.bind(this);
 		Events.on(engine, EventName.CollisionStart, this.onCollisionStart);
@@ -117,12 +118,17 @@ export default class Arena {
 		this.stepPhysics(dt);
 		this.scenery.update(dt);
 		this.checkWater();
-		this.effects.forEach((effect) => {
-			effect.update(dt);
-		});
-		this.effects = this.effects.filter((effect) => !effect.isDone);
+		this.effects.forEach(
+			/** Advance an arena effect. */ (effect) => {
+				effect.update(dt);
+			},
+		);
+		this.effects = this.effects.filter(
+			/** Keep effects that are still playing. */ (effect) => !effect.isDone,
+		);
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
+			/** Update the size of one live arena object. */
 			(object) => {
 				// Most objects replace update(), so resizes from the Shrink + Grow Ray play here.
 				object.updateSize(dt);
@@ -133,8 +139,12 @@ export default class Arena {
 		this.checkEating();
 		this.checkSquishing();
 
-		this.platforms = this.platforms.filter((object) => !object.shouldCleanUp);
+		this.platforms = this.platforms.filter(
+			/** Keep platforms that are still in play. */ (object) =>
+				!object.shouldCleanUp,
+		);
 		this.projectiles = this.projectiles.filter(
+			/** Keep projectiles that are still in play. */
 			(object) => !object.shouldCleanUp,
 		);
 	}
@@ -148,6 +158,7 @@ export default class Arena {
 	 */
 	spawnPlayers(slots) {
 		const players = slots.map(
+			/** Spawn one player at the assigned slot's position. */
 			(slot) => new Player(this.game, slot, this.map.spawns[slot.index]),
 		);
 
@@ -165,9 +176,11 @@ export default class Arena {
 
 		this.players = players;
 
-		this.players.forEach((player) => {
-			player.arena = this;
-		});
+		this.players.forEach(
+			/** Attach each spawned player to this arena. */ (player) => {
+				player.arena = this;
+			},
+		);
 	}
 
 	/**
@@ -188,13 +201,15 @@ export default class Arena {
 		this.players = [];
 		this.projectiles = [];
 		this.effects = [];
-		this.platforms = this.platforms.filter((platform) => {
-			if (platform instanceof PlatformRock) {
-				platform.removeBody();
-				return false;
-			}
-			return true;
-		});
+		this.platforms = this.platforms.filter(
+			/** Remove thrown rocks and retain the map platforms. */ (platform) => {
+				if (platform instanceof PlatformRock) {
+					platform.removeBody();
+					return false;
+				}
+				return true;
+			},
+		);
 	}
 
 	/**
@@ -224,14 +239,18 @@ export default class Arena {
 	 * @returns {void}
 	 */
 	onBeforeUpdate() {
-		this.platforms.forEach((platform) => {
-			if (!platform.shouldCleanUp) {
-				platform.cancelGravity();
-			}
-		});
-		this.players.forEach((player) => {
-			player.applyGravity();
-		});
+		this.platforms.forEach(
+			/** Apply the platform's gravity adjustment. */ (platform) => {
+				if (!platform.shouldCleanUp) {
+					platform.cancelGravity();
+				}
+			},
+		);
+		this.players.forEach(
+			/** Apply the player's gravity adjustment. */ (player) => {
+				player.applyGravity();
+			},
+		);
 	}
 
 	/**
@@ -243,15 +262,17 @@ export default class Arena {
 	 * @see https://brm.io/matter-js/docs/classes/Engine.html#events
 	 */
 	onCollisionStart({ pairs }) {
-		pairs.forEach((pair) => {
-			const a = pair.bodyA.parent.entity;
-			const b = pair.bodyB.parent.entity;
+		pairs.forEach(
+			/** Dispatch a new contact to the entities on its bodies. */ (pair) => {
+				const a = pair.bodyA.parent.entity;
+				const b = pair.bodyB.parent.entity;
 
-			if (a && b) {
-				a.onCollide(b, pair);
-				b.onCollide(a, pair);
-			}
-		});
+				if (a && b) {
+					a.onCollide(b, pair);
+					b.onCollide(a, pair);
+				}
+			},
+		);
 	}
 
 	/**
@@ -263,32 +284,38 @@ export default class Arena {
 	 * @returns {void}
 	 */
 	checkWater() {
-		this.players.forEach((player) => {
-			if (!player.isDead && player.isInWater()) {
-				this.splash(player);
-				player.changeState(PlayerStateName.Death, { drowned: true });
-			}
-		});
+		this.players.forEach(
+			/** Handle a player reaching the water. */ (player) => {
+				if (!player.isDead && player.isInWater()) {
+					this.splash(player);
+					player.changeState(PlayerStateName.Death, { drowned: true });
+				}
+			},
+		);
 
-		this.projectiles.forEach((projectile) => {
-			if (projectile.canSplash() && projectile.isInWater()) {
-				this.splash(projectile);
-				projectile.removeBody();
-			}
-		});
+		this.projectiles.forEach(
+			/** Handle a projectile reaching the water. */ (projectile) => {
+				if (projectile.canSplash() && projectile.isInWater()) {
+					this.splash(projectile);
+					projectile.removeBody();
+				}
+			},
+		);
 
 		// A boulder still held overhead is static, so only thrown ones sink.
-		this.platforms.forEach((platform) => {
-			if (
-				platform instanceof PlatformRock &&
-				!platform.body.isStatic &&
-				!platform.shouldCleanUp &&
-				platform.isInWater()
-			) {
-				this.splash(platform);
-				platform.removeBody();
-			}
-		});
+		this.platforms.forEach(
+			/** Handle a platform reaching the water. */ (platform) => {
+				if (
+					platform instanceof PlatformRock &&
+					!platform.body.isStatic &&
+					!platform.shouldCleanUp &&
+					platform.isInWater()
+				) {
+					this.splash(platform);
+					platform.removeBody();
+				}
+			},
+		);
 	}
 
 	/**
@@ -318,7 +345,9 @@ export default class Arena {
 	 * Squishes every player caught between two platforms pressing in from
 	 * opposite sides: a moving platform shoving them into another, or two
 	 * closing in. Standing in a gap between still platforms is safe, unless
-	 * it's too narrow for the player to fit at all. Invulnerable players,
+	 * it's too narrow for the player to fit at all. A player stuck to a
+	 * rolling boulder is squished as soon as it carries them into another
+	 * platform. Invulnerable players,
 	 * like a rock, can't be squished.
 	 *
 	 * @returns {void}
@@ -330,39 +359,46 @@ export default class Arena {
 		/** @type {MatterPair[]} */
 		const pairs = engine.pairs.list;
 
-		pairs.forEach((pair) => {
-			if (!pair.isActive || pair.isSensor) {
-				return;
-			}
+		pairs.forEach(
+			/** Collect a platform contact for squish detection. */ (pair) => {
+				if (!pair.isActive || pair.isSensor) {
+					return;
+				}
 
-			const a = pair.bodyA.parent.entity;
-			const b = pair.bodyB.parent.entity;
-			const player = a instanceof Player ? a : b instanceof Player ? b : null;
-			const platform =
-				a instanceof Platform ? a : b instanceof Platform ? b : null;
+				const a = pair.bodyA.parent.entity;
+				const b = pair.bodyB.parent.entity;
+				const player = a instanceof Player ? a : b instanceof Player ? b : null;
+				const platform =
+					a instanceof Platform ? a : b instanceof Platform ? b : null;
 
-			if (!player || !platform || player.isDead || player.isInvulnerable) {
-				return;
-			}
+				if (!player || !platform || player.isDead || player.isInvulnerable) {
+					return;
+				}
 
-			// Matter points the normal from bodyB towards bodyA. Turn it to
-			// point from the platform into the player.
-			const { normal, depth } = pair.collision;
-			const sign = player === a ? 1 : -1;
-			const list = contacts.get(player) ?? [];
-			list.push({
-				platform,
-				normal: { x: normal.x * sign, y: normal.y * sign },
-				depth,
-			});
-			contacts.set(player, list);
-		});
+				// Matter points the normal from bodyB towards bodyA. Turn it to
+				// point from the platform into the player.
+				const { normal, depth } = pair.collision;
+				const sign = player === a ? 1 : -1;
+				const list = contacts.get(player) ?? [];
+				list.push({
+					platform,
+					normal: { x: normal.x * sign, y: normal.y * sign },
+					depth,
+				});
+				contacts.set(player, list);
+			},
+		);
 
-		contacts.forEach((list, player) => {
-			if (isSquished(list)) {
-				player.changeState(PlayerStateName.Death);
-			}
-		});
+		contacts.forEach(
+			/** Check the contacts around one player for a squish. */ (
+				list,
+				player,
+			) => {
+				if (isSquished(list) || isRolledInto(player, list)) {
+					player.changeState(PlayerStateName.Death);
+				}
+			},
+		);
 	}
 
 	/**
@@ -377,7 +413,9 @@ export default class Arena {
 	 * @returns {Player[]} The players still in the round.
 	 */
 	getAlivePlayers() {
-		return this.players.filter((player) => !player.isDead);
+		return this.players.filter(
+			/** Keep players who are still alive. */ (player) => !player.isDead,
+		);
 	}
 
 	/**
@@ -396,14 +434,23 @@ export default class Arena {
 
 		// Arrows stuck in a wall go behind the platforms, so only the shaft
 		// poking out shows.
-		const behind = this.projectiles.filter((projectile) =>
-			projectile.isBehindPlatforms(),
+		const behind = this.projectiles.filter(
+			/** Keep projectiles that belong behind platforms. */ (projectile) =>
+				projectile.isBehindPlatforms(),
 		);
-		const inFront = this.projectiles.filter(
-			(projectile) => !projectile.isBehindPlatforms(),
-		);
+		// Arrows stuck in a grenade go behind it, so they look sunk into it.
+		const inFront = this.projectiles
+			.filter(
+				/** Keep projectiles drawn in front of platforms. */
+				(projectile) => !projectile.isBehindPlatforms(),
+			)
+			.sort(
+				/** Put arrows stuck in a projectile before it. */ (a, b) =>
+					Number(b.isBehindProjectiles()) - Number(a.isBehindProjectiles()),
+			);
 
 		[...behind, ...this.platforms, ...this.players, ...inFront].forEach(
+			/** Render one arena object in layer order. */
 			(object) => {
 				object.render(context);
 			},
@@ -411,14 +458,21 @@ export default class Arena {
 
 		// The water covers whatever sinks into it, with the arena reflected in
 		// it; splashes and other effects play on top.
-		this.scenery.renderWater(context, () => {
-			[...this.platforms, ...this.players].forEach((object) => {
-				object.render(context);
-			});
-		});
-		this.effects.forEach((effect) => {
-			effect.render(context);
-		});
+		this.scenery.renderWater(
+			context,
+			/** Draw the platforms and players into the water reflection. */ () => {
+				[...this.platforms, ...this.players].forEach(
+					/** Render one object into the reflection. */ (object) => {
+						object.render(context);
+					},
+				);
+			},
+		);
+		this.effects.forEach(
+			/** Render one effect above the water. */ (effect) => {
+				effect.render(context);
+			},
+		);
 
 		context.restore();
 	}
@@ -434,26 +488,30 @@ export default class Arena {
 	checkEating() {
 		const alive = this.getAlivePlayers();
 
-		alive.forEach((eater) => {
-			alive.forEach((victim) => {
-				if (
-					eater === victim ||
-					eater.isDead ||
-					victim.isDead ||
-					victim.isInvulnerable ||
-					eater.sizeTier - victim.sizeTier < EAT_TIER_GAP
-				) {
-					return;
-				}
+		alive.forEach(
+			/** Check for smaller players within this player's reach. */ (eater) => {
+				alive.forEach(
+					/** Test whether this victim can be eaten. */ (victim) => {
+						if (
+							eater === victim ||
+							eater.isDead ||
+							victim.isDead ||
+							victim.isInvulnerable ||
+							eater.sizeTier - victim.sizeTier < EAT_TIER_GAP
+						) {
+							return;
+						}
 
-				// The eater's shape grown by EAT_REACH, against the victim's body.
-				const reach = eater.createProbe(EAT_REACH);
+						// The eater's shape grown by EAT_REACH, against the victim's body.
+						const reach = eater.createProbe(EAT_REACH);
 
-				if (Query.collides(reach, [victim.body]).length > 0) {
-					this.eat(eater, victim);
-				}
-			});
-		});
+						if (Query.collides(reach, [victim.body]).length > 0) {
+							this.eat(eater, victim);
+						}
+					},
+				);
+			},
+		);
 	}
 
 	/**
@@ -491,29 +549,82 @@ export default class Arena {
  * @returns {boolean} Whether the player is squished.
  */
 function isSquished(contacts) {
-	return contacts.some((first, index) =>
-		contacts.slice(index + 1).some((second) => {
-			if (first.platform === second.platform) {
+	return contacts.some(
+		/** Compare each contact with the remaining contacts. */ (first, index) =>
+			contacts.slice(index + 1).some(
+				/** Test whether the two contacts press in from opposite sides. */ (
+					second,
+				) => {
+					if (first.platform === second.platform) {
+						return false;
+					}
+
+					const facing =
+						first.normal.x * second.normal.x + first.normal.y * second.normal.y;
+
+					if (facing > SQUISH_OPPOSITION) {
+						return false;
+					}
+
+					// How fast each platform moves into the player, together.
+					const closing =
+						getSpeedAlong(first.platform, first.normal) +
+						getSpeedAlong(second.platform, second.normal);
+
+					return (
+						closing > SQUISH_CLOSING_SPEED ||
+						first.depth + second.depth > SQUISH_DEPTH
+					);
+				},
+			),
+	);
+}
+
+/**
+ * Whether a loose boulder the player is stuck to is carrying them into
+ * another platform on their far side. The boulder won't let go and keeps
+ * rolling, so they're squished the moment they touch it, before the boulder
+ * rides up over them.
+ *
+ * @param {Player} player A player touching at least one platform.
+ * @param {SquishContact[]} contacts Every platform touching them.
+ * @returns {boolean} Whether the player is squished.
+ */
+function isRolledInto(player, contacts) {
+	const boulder = player.boundPlatform;
+
+	if (!boulder || !player.isStuckToLoosePlatform()) {
+		return false;
+	}
+
+	const { position } = player.body;
+	const dx = position.x - boulder.body.position.x;
+	const dy = position.y - boulder.body.position.y;
+	const length = Math.hypot(dx, dy);
+
+	if (length === 0) {
+		return false;
+	}
+
+	// The way the boulder pushes, from its centre out through the player.
+	const outward = { x: dx / length, y: dy / length };
+	const carry = boulder.getCarryVelocity(position);
+
+	return contacts.some(
+		/** Whether the boulder carries the player into this platform. */ ({
+			platform,
+			normal,
+		}) => {
+			if (platform === boulder) {
 				return false;
 			}
 
-			const facing =
-				first.normal.x * second.normal.x + first.normal.y * second.normal.y;
+			const facing = outward.x * normal.x + outward.y * normal.y;
+			// The normal points out of the other platform, so moving into it is negative.
+			const intoIt = -(carry.x * normal.x + carry.y * normal.y);
 
-			if (facing > SQUISH_OPPOSITION) {
-				return false;
-			}
-
-			// How fast each platform moves into the player, together.
-			const closing =
-				getSpeedAlong(first.platform, first.normal) +
-				getSpeedAlong(second.platform, second.normal);
-
-			return (
-				closing > SQUISH_CLOSING_SPEED ||
-				first.depth + second.depth > SQUISH_DEPTH
-			);
-		}),
+			return facing <= SQUISH_OPPOSITION && intoIt > SQUISH_CLOSING_SPEED;
+		},
 	);
 }
 

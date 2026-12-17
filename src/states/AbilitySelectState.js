@@ -394,19 +394,29 @@ export default class AbilitySelectState extends State {
 		this.leaveElapsed = 0;
 		this.unreadySlot = null;
 		this.unreadyElapsed = 0;
-		this.slots = Array.from({ length: MAX_PLAYERS }, (_, index) => ({
-			index,
-			joined: false,
-			gamepadIndex: null,
-			selectedRow: 0,
-			ready: false,
-			colourIndex: index % PLAYER_COLOURS.length,
-			abilities: [...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0])],
-			joinElapsed: 0,
-			readyElapsed: 0,
-			hoverAmount: 0,
-		}));
-		this.abilityPops = Array.from({ length: MAX_PLAYERS }, () => [0, 0, 0]);
+		this.slots = Array.from(
+			{ length: MAX_PLAYERS },
+			/** Initialize one unjoined lobby slot. */ (_, index) => ({
+				index,
+				joined: false,
+				gamepadIndex: null,
+				selectedRow: 0,
+				ready: false,
+				colourIndex: index % PLAYER_COLOURS.length,
+				abilities: [
+					...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0]),
+				],
+				joinElapsed: 0,
+				readyElapsed: 0,
+				hoverAmount: 0,
+			}),
+		);
+		this.abilityPops = Array.from(
+			{ length: MAX_PLAYERS },
+			/** Initialize one pop timer for each ability row in the slot. */ () => [
+				0, 0, 0,
+			],
+		);
 		setCursor(this.game, CursorName.None);
 	}
 
@@ -425,11 +435,13 @@ export default class AbilitySelectState extends State {
 		this.introElapsed = Math.min(this.introElapsed + dt, INTRO_TOTAL);
 		if (!this.pendingAction) this.removeDisconnectedPlayers();
 
-		this.abilityPops.forEach((pops) => {
-			for (let row = 0; row < pops.length; row += 1) {
-				pops[row] = Math.max(0, pops[row] - dt);
-			}
-		});
+		this.abilityPops.forEach(
+			/** Advance the ability pop timers for one slot. */ (pops) => {
+				for (let row = 0; row < pops.length; row += 1) {
+					pops[row] = Math.max(0, pops[row] - dt);
+				}
+			},
+		);
 
 		if (this.leavingSlot !== null) {
 			this.leaveElapsed += dt;
@@ -453,26 +465,28 @@ export default class AbilitySelectState extends State {
 			}
 		}
 
-		this.slots.forEach((slot) => {
-			if (slot.joined) {
-				slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
-			}
+		this.slots.forEach(
+			/** Advance lobby animation timers for one slot. */ (slot) => {
+				if (slot.joined) {
+					slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
+				}
 
-			if (slot.ready) {
-				slot.readyElapsed = Math.min(slot.readyElapsed + dt, READY_DURATION);
-			}
+				if (slot.ready) {
+					slot.readyElapsed = Math.min(slot.readyElapsed + dt, READY_DURATION);
+				}
 
-			const isHovered =
-				this.hoveredControl?.type === "join" &&
-				this.hoveredControl.slot === slot.index;
-			const target = isHovered && !this.pendingAction ? 1 : 0;
-			const step = dt / HOVER_DURATION;
+				const isHovered =
+					this.hoveredControl?.type === "join" &&
+					this.hoveredControl.slot === slot.index;
+				const target = isHovered && !this.pendingAction ? 1 : 0;
+				const step = dt / HOVER_DURATION;
 
-			slot.hoverAmount =
-				target > slot.hoverAmount
-					? Math.min(target, slot.hoverAmount + step)
-					: Math.max(target, slot.hoverAmount - step);
-		});
+				slot.hoverAmount =
+					target > slot.hoverAmount
+						? Math.min(target, slot.hoverAmount + step)
+						: Math.max(target, slot.hoverAmount - step);
+			},
+		);
 
 		const showStart =
 			this.areAllJoinedReady() &&
@@ -530,7 +544,10 @@ export default class AbilitySelectState extends State {
 			this.pendingAction ||
 			this.leavingSlot !== null ||
 			this.unreadySlot !== null ||
-			this.slots.some((slot) => slot.joined && slot.joinElapsed < JOIN_DURATION)
+			this.slots.some(
+				/** Check whether any joined card is still entering. */ (slot) =>
+					slot.joined && slot.joinElapsed < JOIN_DURATION,
+			)
 		) {
 			return;
 		}
@@ -570,6 +587,7 @@ export default class AbilitySelectState extends State {
 	/** @returns {boolean} Whether the shared keyboard and mouse can still join. */
 	canJoinWithKeyboard() {
 		return !this.slots.some(
+			/** Find whether a joined slot already uses keyboard and mouse. */
 			(slot) => slot.joined && slot.gamepadIndex === null,
 		);
 	}
@@ -577,7 +595,10 @@ export default class AbilitySelectState extends State {
 	/** Leaves one slot available for keyboard and mouse. */
 	canJoinWithController() {
 		return (
-			this.slots.filter((slot) => slot.gamepadIndex !== null).length <
+			this.slots.filter(
+				/** Count the slots assigned to controllers. */ (slot) =>
+					slot.gamepadIndex !== null,
+			).length <
 			MAX_PLAYERS - 1
 		);
 	}
@@ -587,9 +608,14 @@ export default class AbilitySelectState extends State {
 		const { controller } = this.game;
 
 		for (const index of controller.indices) {
-			const slot = this.slots.find((slot) => slot.gamepadIndex === index);
+			const slot = this.slots.find(
+				/** Find the lobby slot that owns this controller. */ (slot) =>
+					slot.gamepadIndex === index,
+			);
 			if (!slot) {
-				const empty = this.slots.find((slot) => !slot.joined);
+				const empty = this.slots.find(
+					/** Find the first available slot. */ (slot) => !slot.joined,
+				);
 				if (
 					empty &&
 					this.canJoinWithController() &&
@@ -613,6 +639,7 @@ export default class AbilitySelectState extends State {
 		if (
 			this.areAllJoinedReady() &&
 			this.slots.some(
+				/** Accept Start from any joined controller. */
 				({ gamepadIndex }) =>
 					gamepadIndex !== null &&
 					controller.isButtonPressed(gamepadIndex, GamepadButton.Start),
@@ -750,16 +777,18 @@ export default class AbilitySelectState extends State {
 		if (control.type === "start") {
 			this.game.sounds.play(SoundName.Collect5);
 			const match = this.buildMatchProps();
-			this.beginOutro(() => {
-				this.removeDisconnectedPlayers();
-				if (match.players.length !== this.joinOrder.length) {
-					this.introElapsed = 0;
-					this.startElapsed = 0;
-					return;
-				}
-				this.game.music.stop();
-				this.game.stateMachine.change(StateName.RoundSetup, match);
-			});
+			this.beginOutro(
+				/** Start the match after the outro if the joined slots are still valid. */ () => {
+					this.removeDisconnectedPlayers();
+					if (match.players.length !== this.joinOrder.length) {
+						this.introElapsed = 0;
+						this.startElapsed = 0;
+						return;
+					}
+					this.game.music.stop();
+					this.game.stateMachine.change(StateName.RoundSetup, match);
+				},
+			);
 			return;
 		}
 
@@ -842,13 +871,19 @@ export default class AbilitySelectState extends State {
 	 */
 	areAllJoinedReady() {
 		const joined = this.slots.filter(
+			/** Keep joined slots that can take part in the match. */
 			(slot) =>
 				slot.joined &&
 				slot.index !== this.leavingSlot &&
 				slot.index !== this.unreadySlot,
 		);
 
-		return joined.length > 0 && joined.every((slot) => slot.ready);
+		return (
+			joined.length > 0 &&
+			joined.every(
+				/** Require every joined slot to be ready. */ (slot) => slot.ready,
+			)
+		);
 	}
 
 	/**
@@ -858,22 +893,29 @@ export default class AbilitySelectState extends State {
 	 */
 	buildMatchProps() {
 		const players = this.slots
-			.filter((slot) => slot.joined)
-			.map((slot) => ({
-				index: slot.index,
-				colour: PLAYER_COLOURS[slot.colourIndex].hex,
-				...(slot.gamepadIndex === null
-					? { inputDevice: InputDevice.Keyboard }
-					: {
-							inputDevice: InputDevice.Gamepad,
-							gamepadIndex: slot.gamepadIndex,
-						}),
-				abilities: [...slot.abilities],
-			}));
+			.filter(
+				/** Keep only players who joined the lobby. */ (slot) => slot.joined,
+			)
+			.map(
+				/** Convert one lobby slot into a match player. */ (slot) => ({
+					index: slot.index,
+					colour: PLAYER_COLOURS[slot.colourIndex].hex,
+					...(slot.gamepadIndex === null
+						? { inputDevice: InputDevice.Keyboard }
+						: {
+								inputDevice: InputDevice.Gamepad,
+								gamepadIndex: slot.gamepadIndex,
+							}),
+					abilities: [...slot.abilities],
+				}),
+			);
 
 		return {
 			players,
-			scores: Array.from({ length: MAX_PLAYERS }, () => 0),
+			scores: Array.from(
+				{ length: MAX_PLAYERS },
+				/** Start each player's score at zero. */ () => 0,
+			),
 			mapIndex: 0,
 		};
 	}
@@ -903,8 +945,9 @@ export default class AbilitySelectState extends State {
 
 		if (newest === undefined) {
 			this.game.sounds.play(SoundName.AcceptReverse);
-			this.beginOutro(() =>
-				this.game.stateMachine.change(StateName.TitleScreen),
+			this.beginOutro(
+				/** Return to the title screen when nobody is left in the lobby. */ () =>
+					this.game.stateMachine.change(StateName.TitleScreen),
 			);
 			return;
 		}
@@ -942,7 +985,10 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		this.joinOrder = this.joinOrder.filter((joined) => joined !== index);
+		this.joinOrder = this.joinOrder.filter(
+			/** Remove the departing slot from the join order. */ (joined) =>
+				joined !== index,
+		);
 		slot.joined = false;
 		slot.gamepadIndex = null;
 		slot.selectedRow = 0;
@@ -1138,21 +1184,23 @@ export default class AbilitySelectState extends State {
 			this.elapsed,
 		);
 
-		this.slots.forEach((slot) => {
-			if (slot.ready) {
-				if (slot.readyElapsed < READY_DURATION) {
-					this.renderCard(context, slot);
-				} else if (this.unreadySlot === slot.index) {
-					this.renderCard(context, slot, this.unreadyProgress(slot));
-				}
+		this.slots.forEach(
+			/** Draw one player card in the lobby. */ (slot) => {
+				if (slot.ready) {
+					if (slot.readyElapsed < READY_DURATION) {
+						this.renderCard(context, slot);
+					} else if (this.unreadySlot === slot.index) {
+						this.renderCard(context, slot, this.unreadyProgress(slot));
+					}
 
-				this.renderReadyCard(context, slot);
-			} else if (slot.joined) {
-				this.renderCard(context, slot);
-			} else {
-				this.renderJoinButton(context, slot);
-			}
-		});
+					this.renderReadyCard(context, slot);
+				} else if (slot.joined) {
+					this.renderCard(context, slot);
+				} else {
+					this.renderJoinButton(context, slot);
+				}
+			},
+		);
 
 		if (this.startElapsed > 0) {
 			this.renderStart(context);
@@ -1329,9 +1377,11 @@ export default class AbilitySelectState extends State {
 		});
 
 		this.drawTeamIcon(context, slot);
-		slot.abilities.forEach((ability, row) => {
-			this.drawAbilityRow(context, slot, ability, row);
-		});
+		slot.abilities.forEach(
+			/** Draw the ability control for one row. */ (ability, row) => {
+				this.drawAbilityRow(context, slot, ability, row);
+			},
+		);
 		this.drawAvatar(context, slot);
 		this.drawColourArrows(context, slot);
 	}

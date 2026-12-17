@@ -1,3 +1,4 @@
+import Animation from "@lib/Animation.js";
 import StateMachine from "@lib/StateMachine.js";
 import { abilityDefinitions } from "@src/config/abilities.js";
 
@@ -5,8 +6,9 @@ import {
 	ABILITY_ICON_FRAMES,
 	SELECT_COMPONENT_FRAMES,
 } from "@src/config/abilityIcons.js";
-import { PLAYER_BODY_UNITS } from "@src/config/sprites.js";
+import { PLAYER_BODY_UNITS, playerSheets } from "@src/config/sprites.js";
 import { ImageName, PlayerStateName, SoundName } from "@src/enums.js";
+import { loadSprites } from "@src/frames.js";
 import Ability from "@src/objects/Ability.js";
 import PlayerControls from "@src/services/PlayerControls.js";
 import { engine, matter } from "@src/services/physics.js";
@@ -19,6 +21,7 @@ import PlayerIdleState from "@src/states/player/PlayerIdleState.js";
 import PlayerJumpState from "@src/states/player/PlayerJumpState.js";
 import PlayerRockState from "@src/states/player/PlayerRockState.js";
 import PlayerRockThrowState from "@src/states/player/PlayerRockThrowState.js";
+import PlayerSpawnState from "@src/states/player/PlayerSpawnState.js";
 import PlayerState from "@src/states/player/PlayerState.js";
 import PlayerThrowState from "@src/states/player/PlayerThrowState.js";
 import PlayerWalkState from "@src/states/player/PlayerWalkState.js";
@@ -53,6 +56,19 @@ const LOCOMOTION_STATES = [
 	PlayerStateName.Fall,
 	PlayerStateName.Eat,
 ];
+
+// Seconds per frame of the flourishes drawn over standing and walking: the
+// squash on landing, and turning round.
+const LAND_FRAME_INTERVAL = 0.05;
+const TURN_FRAME_INTERVAL = 0.04;
+
+/**
+ * The frames each flourish sheet draws with, made once and shared: players
+ * only differ in colour, which spriteSource() adds when drawing.
+ *
+ * @type {Map<SpriteSheet, GameSprite[]>}
+ */
+const flourishSprites = new Map();
 
 // The ability icons floating above a player's head, the way Bopl shows them:
 // each icon sits on the circular badge from charSelect_Components.png.
@@ -219,10 +235,11 @@ export default class Player extends GameObject {
 		this.controls = new PlayerControls(game, slot);
 		this.placeholderColour = slot.colour;
 		this.abilities = slot.abilities.map(
+			/** Create a runtime ability for each selected power. */
 			(type) => new Ability(this, type, abilityDefinitions[type]),
 		);
 		this.stateMachine = this.createStateMachine();
-		this.changeState(PlayerStateName.Idle);
+		this.changeState(PlayerStateName.Spawn);
 	}
 
 	/**
@@ -248,6 +265,7 @@ export default class Player extends GameObject {
 			PlayerStateName.RockThrow,
 			new PlayerRockThrowState(game, this),
 		);
+		stateMachine.add(PlayerStateName.Spawn, new PlayerSpawnState(game, this));
 
 		return stateMachine;
 	}
@@ -275,6 +293,7 @@ export default class Player extends GameObject {
 
 		const state = this.stateMachine.currentState;
 		const isMoving = LOCOMOTION_STATES.some(
+			/** Find whether the current state is a locomotion state. */
 			(name) => this.stateMachine.states.get(name) === state,
 		);
 
@@ -299,9 +318,11 @@ export default class Player extends GameObject {
 		const isHolding = this.isHoldingAbility();
 
 		if (!isHolding) {
-			this.abilities.forEach((ability) => {
-				ability.update(dt);
-			});
+			this.abilities.forEach(
+				/** Advance one ability's cooldown. */ (ability) => {
+					ability.update(dt);
+				},
+			);
 		}
 
 		const fade = dt / ICON_FADE_TIME;
@@ -309,6 +330,7 @@ export default class Player extends GameObject {
 			? Math.max(0, this.abilityIconAlpha - fade)
 			: Math.min(1, this.abilityIconAlpha + fade);
 		this.stateMachine.update(dt);
+		this.updateFlourish(dt);
 
 		if (!this.isDead && this.didFallOutOfBounds()) {
 			this.changeState(PlayerStateName.Death);
@@ -366,48 +388,53 @@ export default class Player extends GameObject {
 		context.save();
 		context.globalAlpha *= this.abilityIconAlpha;
 
-		this.abilities.forEach((ability, index) => {
-			const frame = ABILITY_ICON_FRAMES[ability.type];
+		this.abilities.forEach(
+			/** Draw the indicator for one ability slot. */ (ability, index) => {
+				const frame = ABILITY_ICON_FRAMES[ability.type];
 
-			if (!frame) {
-				return;
-			}
+				if (!frame) {
+					return;
+				}
 
-			const scale = Math.min(ICON_SIZE / frame.width, ICON_SIZE / frame.height);
-			const width = frame.width * scale;
-			const height = frame.height * scale;
-			const offset = BADGE_OFFSETS[index] ?? { x: 0, y: 0 };
-			const x = centre.x + offset.x;
-			const y = centre.y + offset.y;
+				const scale = Math.min(
+					ICON_SIZE / frame.width,
+					ICON_SIZE / frame.height,
+				);
+				const width = frame.width * scale;
+				const height = frame.height * scale;
+				const offset = BADGE_OFFSETS[index] ?? { x: 0, y: 0 };
+				const x = centre.x + offset.x;
+				const y = centre.y + offset.y;
 
-			context.drawImage(
-				fill,
-				x - BADGE_SIZE / 2,
-				y - BADGE_SIZE / 2,
-				BADGE_SIZE,
-				BADGE_SIZE,
-			);
-			context.drawImage(
-				ring,
-				x - BADGE_SIZE / 2,
-				y - BADGE_SIZE / 2,
-				BADGE_SIZE,
-				BADGE_SIZE,
-			);
-			context.drawImage(
-				icons.image,
-				frame.x,
-				frame.y,
-				frame.width,
-				frame.height,
-				x - width / 2,
-				y - height / 2,
-				width,
-				height,
-			);
+				context.drawImage(
+					fill,
+					x - BADGE_SIZE / 2,
+					y - BADGE_SIZE / 2,
+					BADGE_SIZE,
+					BADGE_SIZE,
+				);
+				context.drawImage(
+					ring,
+					x - BADGE_SIZE / 2,
+					y - BADGE_SIZE / 2,
+					BADGE_SIZE,
+					BADGE_SIZE,
+				);
+				context.drawImage(
+					icons.image,
+					frame.x,
+					frame.y,
+					frame.width,
+					frame.height,
+					x - width / 2,
+					y - height / 2,
+					width,
+					height,
+				);
 
-			renderCooldownShadow(context, x, y, ability.getCooldownProgress());
-		});
+				renderCooldownShadow(context, x, y, ability.getCooldownProgress());
+			},
+		);
 
 		context.restore();
 	}
@@ -571,6 +598,132 @@ export default class Player extends GameObject {
 	}
 
 	/**
+	 * A short animation drawn in place of standing or walking: the squash on
+	 * landing, or turning round. Only the picture changes; the player moves
+	 * exactly as they would without it, and jumping or using an ability cuts
+	 * it off.
+	 *
+	 * @type {{ sheet: SpriteSheet, animation: Animation<number>, facingRight: boolean | null } | null}
+	 */
+	flourish = null;
+
+	/** Set by land(), for updateFlourish() to squash once the player's standing. */
+	hasJustLanded = false;
+
+	/** Which way the player faced, and whether they were on foot, last update. */
+	lastFacingRight = true;
+	wasOnFoot = false;
+
+	/**
+	 * Starts a flourish from the first frame, replacing any already playing.
+	 *
+	 * @param {SpriteSheet} sheet The frames to play, once.
+	 * @param {number} interval Seconds per frame.
+	 * @param {boolean | null} [facingRight] Which way to draw it, or null to follow the player.
+	 * @returns {void}
+	 */
+	playFlourish(sheet, interval, facingRight = null) {
+		this.flourish = {
+			sheet,
+			animation: new Animation(
+				sheet.frames.map((_, index) => index),
+				interval,
+				1,
+			),
+			facingRight,
+		};
+	}
+
+	/**
+	 * Starts the landing squash and the turn when they're due, plays the
+	 * flourish on, and drops it once it's done or the player's no longer
+	 * standing or walking.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	updateFlourish(dt) {
+		const state = this.stateMachine.currentState;
+		const isOnFoot =
+			state instanceof PlayerIdleState || state instanceof PlayerWalkState;
+
+		if (this.hasJustLanded) {
+			this.hasJustLanded = false;
+			if (isOnFoot) {
+				this.playFlourish(playerSheets.land, LAND_FRAME_INTERVAL);
+			}
+		}
+
+		// Turning round on the ground. The art turns from facing the old way
+		// to facing out of the screen, so it's drawn the old way round.
+		if (
+			isOnFoot &&
+			this.wasOnFoot &&
+			this.facingRight !== this.lastFacingRight
+		) {
+			this.playFlourish(
+				playerSheets.turn,
+				TURN_FRAME_INTERVAL,
+				this.lastFacingRight,
+			);
+		}
+
+		this.lastFacingRight = this.facingRight;
+		this.wasOnFoot = isOnFoot;
+
+		if (!this.flourish) {
+			return;
+		}
+
+		this.flourish.animation.update(dt);
+		if (!isOnFoot || this.flourish.animation.isDone()) {
+			this.flourish = null;
+		}
+	}
+
+	/**
+	 * Draws the flourish while one is playing, otherwise the state's frame.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} [angle] Sprite rotation in radians.
+	 * @param {boolean} [facingRight] Whether to draw the sprite without mirroring.
+	 * @returns {void}
+	 */
+	renderFrame(context, angle, facingRight) {
+		const { flourish } = this;
+
+		if (!flourish) {
+			super.renderFrame(context, angle, facingRight);
+			return;
+		}
+
+		const { sheet } = flourish;
+		let flourishFrames = flourishSprites.get(sheet);
+		if (!flourishFrames) {
+			flourishFrames = loadSprites(
+				this.game.images.get(sheet.image),
+				sheet.frames,
+			);
+			flourishSprites.set(sheet, flourishFrames);
+		}
+
+		// Swap the flourish's frames in just for drawing, so the state's own
+		// animation carries on underneath and picks up where it is after.
+		const { frames, sprites, pixelsPerUnit, currentFrame } = this;
+		this.frames = sheet.frames;
+		this.sprites = flourishFrames;
+		this.pixelsPerUnit = sheet.pixelsPerUnit;
+		this.currentFrame = flourish.animation.getCurrentFrame();
+
+		super.renderFrame(context, angle, flourish.facingRight ?? facingRight);
+
+		this.frames = frames;
+		this.sprites = sprites;
+		this.pixelsPerUnit = pixelsPerUnit;
+		this.currentFrame = currentFrame;
+	}
+
+	/**
 	 * Puts the player on a platform. Plays the landing sound only if the
 	 * player was in the air: touching another platform while grounded isn't
 	 * a landing.
@@ -579,17 +732,38 @@ export default class Player extends GameObject {
 	 * @returns {void}
 	 */
 	land(platform) {
+		// A player stuck to a loose boulder stays stuck while they touch it,
+		// even when it carries them into another platform: that's what
+		// squishes them.
+		if (this.isStuckToLoosePlatform() && platform !== this.boundPlatform) {
+			return;
+		}
+
 		if (!this.isOnGround) {
 			this.game.sounds.play(SoundName.Land);
+			this.hasJustLanded = true;
 		}
 		this.isOnGround = true;
 		this.boundPlatform = platform;
 	}
 
 	/**
+	 * @returns {boolean} Whether the player is on, and still touching, a loose platform like a thrown boulder.
+	 */
+	isStuckToLoosePlatform() {
+		const platform = this.boundPlatform;
+
+		return Boolean(
+			this.isOnGround && platform?.isLoose && this.touchesPlatform(platform),
+		);
+	}
+
+	/**
 	 * Which platform the player is touching right now, if any. Matter only
 	 * reports a collision when it starts, so a player already resting on a
-	 * platform when it began falling would otherwise never land.
+	 * platform when it began falling would otherwise never land. A loose
+	 * boulder wins over the map, so a player wedged between the two sticks to
+	 * the boulder.
 	 *
 	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
 	 */
@@ -597,11 +771,19 @@ export default class Player extends GameObject {
 		// A little bigger than the body, so resting exactly on the surface
 		// counts as touching it.
 		const probe = this.createProbe(CONTACT_TOLERANCE);
+		const touching =
+			this.arena?.platforms.filter(
+				/** Keep platforms that can support the player. */ (platform) =>
+					this.touchesPlatform(platform, probe),
+			) ?? [];
 
 		return (
-			this.arena?.platforms.find((platform) =>
-				this.touchesPlatform(platform, probe),
-			) ?? null
+			touching.find(
+				/** Prefer a loose boulder over the map. */ (platform) =>
+					platform.isLoose,
+			) ??
+			touching[0] ??
+			null
 		);
 	}
 
@@ -628,8 +810,10 @@ export default class Player extends GameObject {
 			CONTACT_TOLERANCE,
 		);
 		return (
-			platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
-			null
+			platforms.find(
+				/** Find a platform intersecting the player's probe. */ (platform) =>
+					this.touchesPlatform(platform, probe),
+			) ?? null
 		);
 	}
 

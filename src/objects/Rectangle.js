@@ -38,28 +38,34 @@ export default class Rectangle {
 
 	// Edges
 
+	/** Returns the x-coordinate of the left edge. */
 	get left() {
 		return this.x;
 	}
 
+	/** Returns the x-coordinate of the right edge. */
 	get right() {
 		return this.x + this.width;
 	}
 
+	/** Returns the y-coordinate of the top edge. */
 	get top() {
 		return this.y;
 	}
 
+	/** Returns the y-coordinate of the bottom edge. */
 	get bottom() {
 		return this.y + this.height;
 	}
 
 	// Center
 
+	/** Returns the x-coordinate of the centre. */
 	get centerX() {
 		return this.x + this.width * 0.5;
 	}
 
+	/** Returns the y-coordinate of the centre. */
 	get centerY() {
 		return this.y + this.height * 0.5;
 	}
@@ -107,6 +113,7 @@ export default class Rectangle {
 
 	// Geometry
 
+	/** Returns the area in square pixels. */
 	get area() {
 		return this.width * this.height;
 	}

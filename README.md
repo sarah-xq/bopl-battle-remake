@@ -115,77 +115,90 @@ _Bopl Battle_ is a couch multiplayer game created by Johan Grönvall. Up to 4 pl
 
 ```mermaid
 stateDiagram-v2
-    [*] --> MainMenu
+    [*] --> TitleScreenState
 
-    MainMenu --> Instructions: Select Instructions
-    Instructions --> MainMenu: Back / Escape
+    TitleScreenState --> InstructionsTitleState: Select Instructions
+    InstructionsTitleState --> TitleScreenState: Back, Escape, Enter, A or B
+    TitleScreenState --> SettingsState: Select Settings
+    SettingsState --> TitleScreenState: Save, Escape or B
 
-    MainMenu --> AbilitySelect : Start / Play
-    AbilitySelect --> MainMenu: Back / Escape
+    TitleScreenState --> AbilitySelectState: Select Play
+    AbilitySelectState --> TitleScreenState: Empty lobby, then Escape or B
+    AbilitySelectState --> RoundSetupState: All joined players ready, then Start or START!
 
-    AbilitySelect --> RoundSetup: All Ready / Launch Match
-        RoundSetup --> Play: Countdown / Go
-        Play --> RoundEnd: 1 or 0 Player Left 
-        RoundEnd --> RoundSetup: Next Round (Match Incomplete)
+    RoundSetupState --> PlayState: Countdown ends
+    RoundSetupState --> TitleScreenState: Escape or View
+    PlayState --> TitleScreenState: Escape or View
+    PlayState --> PostGameState: No survivors, or one survivor from a multi-player arena
+    PostGameState --> RoundEndState: After 2 more seconds of arena simulation
 
-
-    RoundEnd --> MainMenu: Rematch / Return to Lobby
-
+    RoundEndState --> RoundSetupState: Enter or Start for the next round
+    RoundEndState --> TitleScreenState: Escape or B
 ```
 
 ## Player Entity State Diagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Alive: Spawn (RoundSetup)
-
+    [*] --> Alive: Spawn during round setup
     state Alive {
-        [*] --> Locomotion
+        [*] --> PlayerIdleState
 
-        state Locomotion {
-            state grounded_check <<choice>>
-            [*] --> grounded_check
-            grounded_check --> PlayerIdleState: Grounded
-            grounded_check --> PlayerFallState: Airborne
+        PlayerIdleState --> PlayerWalkState: Move input
+        PlayerWalkState --> PlayerIdleState: No move input
+        PlayerIdleState --> PlayerJumpState: Jump pressed on a platform
+        PlayerWalkState --> PlayerJumpState: Jump pressed on a platform
+        PlayerJumpState --> PlayerFallState: Vertical velocity reaches zero or becomes downward
+        PlayerJumpState --> PlayerIdleState: Lands during jump
+        PlayerJumpState --> PlayerJumpState: Jump pressed after landing
+        PlayerIdleState --> PlayerFallState: Bound platform lost
+        PlayerWalkState --> PlayerFallState: Bound platform lost
+        PlayerFallState --> PlayerIdleState: Lands
+        PlayerFallState --> PlayerJumpState: Jump pressed after landing
 
-            PlayerIdleState --> PlayerWalkState: Move input
-            PlayerWalkState --> PlayerIdleState: No move input
-
-            PlayerIdleState --> PlayerJumpState: Jump pressed
-            PlayerWalkState --> PlayerJumpState: Jump pressed
-            PlayerJumpState --> PlayerFallState: Apex reached (velocity.y <= 0)
-
-            PlayerIdleState --> PlayerFallState: Ground lost
-            PlayerWalkState --> PlayerFallState: Walked off ledge
-            PlayerFallState --> PlayerIdleState: Landed, no input
-            PlayerFallState --> PlayerWalkState: Landed + move input
-        }
-
-        Locomotion --> PlayerThrowState: Ability pressed (Throw power equipped)
-        Locomotion --> PlayerDeathLaserState: Ability pressed (Death Laser equipped)
-        Locomotion --> PlayerRockState: Ability pressed (Rock equipped)
-        Locomotion --> PlayerRockThrowState: Ability pressed (Rock Throw equipped)
+        state AbilityChoice <<choice>>
+        PlayerIdleState --> AbilityChoice: Ready ability pressed
+        PlayerWalkState --> AbilityChoice: Ready ability pressed
+        PlayerJumpState --> AbilityChoice: Ready ability pressed
+        PlayerFallState --> AbilityChoice: Ready ability pressed
+        AbilityChoice --> PlayerThrowState: Grenade, Grow Ray, Shrink Ray or Bow
+        AbilityChoice --> PlayerDeathLaserState: Death Laser
+        AbilityChoice --> PlayerRockState: Rock
+        AbilityChoice --> PlayerRockThrowState: Rock Throw with a source platform
 
         state PlayerThrowState {
-            state power_check <<choice>>
-            [*] --> power_check
-            power_check --> GrenadeState: Power = Grenade
-            power_check --> RayState: Power = Ray
-            power_check --> BowState: Power = Bow
-
-            GrenadeState --> [*]: Grenade thrown
-            RayState --> [*]: Ray fired
-            BowState --> [*]: Arrow released
+            state ThrowChoice <<choice>>
+            state "PlayerRayState (grow)" as GrowRay
+            state "PlayerRayState (shrink)" as ShrinkRay
+            [*] --> ThrowChoice
+            ThrowChoice --> PlayerGrenadeState: Grenade
+            ThrowChoice --> GrowRay: Grow Ray
+            ThrowChoice --> ShrinkRay: Shrink Ray
+            ThrowChoice --> PlayerBowState: Bow
         }
 
-        PlayerThrowState --> Locomotion: Throw finished
-        PlayerDeathLaserState --> Locomotion: Laser duration ended
-        PlayerRockState --> Locomotion: Rock duration ended
-        PlayerRockThrowState --> Locomotion: Rock thrown
+        PlayerThrowState --> PlayerFallState: Throw animation finishes
+        PlayerThrowState --> PlayerJumpState: After grenade release, jump pressed while grounded
+        PlayerThrowState --> AbilityChoice: After grenade release, ready ability pressed
+        PlayerDeathLaserState --> PlayerFallState: Laser recovery ends
+        PlayerRockState --> PlayerIdleState: Rock expires while resting on a platform
+        PlayerRockState --> PlayerFallState: Rock expires while still moving or unsupported
+        PlayerRockThrowState --> PlayerIdleState: Throw animation ends while grounded and bound
+        PlayerRockThrowState --> PlayerFallState: Throw animation ends without grounded support
+
+        PlayerIdleState --> PlayerEatState: Eats a player at least two size tiers smaller
+        PlayerWalkState --> PlayerEatState: Eats a player at least two size tiers smaller
+        PlayerJumpState --> PlayerEatState: Eats a player at least two size tiers smaller
+        PlayerFallState --> PlayerEatState: Eats a player at least two size tiers smaller
+        PlayerEatState --> PlayerEatState: Eats another smaller player
+        PlayerEatState --> PlayerFallState: Bite animation finishes
     }
 
-    Alive --> PlayerDeathState: Hit / Out of bounds
-    PlayerDeathState --> [*]: Eliminated (feeds RoundEnd check)
+    Alive --> PlayerDeathState: Lethal hit, squish, eaten, water or out of bounds
+    note right of PlayerDeathState
+        The player is eliminated on entry.
+        The state stays active until arena cleanup.
+    end note
 ```
 
 ## 🗺️ Types Table

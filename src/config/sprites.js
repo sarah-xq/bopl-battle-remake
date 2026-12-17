@@ -158,6 +158,36 @@ export const playerSheets = {
 			frame(470, 266, 199, 124, -96, -64),
 		],
 	},
+	/**
+	 * PlayerSpawnState: drops of slime gathering into a blob. 20 frames from
+	 * spawn.png; the last five are a plain wobbling blob with no face.
+	 */
+	spawn: {
+		image: ImageName.PlayerSpawn,
+		pixelsPerUnit: 70,
+		frames: [
+			frame(0, 0, 374, 368, -187, -184),
+			frame(374, 0, 374, 368, -187, -184),
+			frame(748, 0, 374, 368, -187, -184),
+			frame(1122, 0, 374, 368, -187, -184),
+			frame(1496, 0, 374, 368, -187, -184),
+			frame(0, 368, 374, 368, -187, -184),
+			frame(374, 368, 374, 368, -187, -184),
+			frame(748, 368, 374, 368, -187, -184),
+			frame(1122, 368, 374, 368, -187, -184),
+			frame(1496, 368, 374, 368, -187, -184),
+			frame(0, 736, 374, 368, -187, -184),
+			frame(374, 736, 374, 368, -187, -184),
+			frame(748, 736, 374, 368, -187, -184),
+			frame(1122, 736, 374, 368, -187, -184),
+			frame(1496, 736, 374, 368, -187, -184),
+			frame(0, 1104, 374, 368, -187, -184),
+			frame(374, 1104, 374, 368, -187, -184),
+			frame(748, 1104, 374, 368, -187, -184),
+			frame(1122, 1104, 374, 368, -187, -184),
+			frame(1496, 1104, 374, 368, -187, -184),
+		],
+	},
 	/** PlayerDeathState: the splat. 19 frames from death2.png. */
 	death: {
 		image: ImageName.PlayerDeath,

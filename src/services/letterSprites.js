@@ -60,14 +60,16 @@ export class LetterSprite {
 const isMenuFontLoaded = () => {
 	let isLoaded = false;
 
-	document.fonts.forEach((font) => {
-		if (
-			font.family.replaceAll('"', "") === FontName.Menu &&
-			font.status === "loaded"
-		) {
-			isLoaded = true;
-		}
-	});
+	document.fonts.forEach(
+		/** Check whether the menu font face has finished loading. */ (font) => {
+			if (
+				font.family.replaceAll('"', "") === FontName.Menu &&
+				font.status === "loaded"
+			) {
+				isLoaded = true;
+			}
+		},
+	);
 
 	return isLoaded;
 };
@@ -185,18 +187,19 @@ export const getLetterSprites = (
 		return cached;
 	}
 
-	const sprites = [...text].map((letter) =>
-		createLetterSprite(
-			letter,
-			size,
-			fill,
-			letterSpacing,
-			stretch,
-			weight,
-			squish,
-			outline,
-			outlineWidth,
-		),
+	const sprites = [...text].map(
+		/** Build a cached sprite for one letter. */ (letter) =>
+			createLetterSprite(
+				letter,
+				size,
+				fill,
+				letterSpacing,
+				stretch,
+				weight,
+				squish,
+				outline,
+				outlineWidth,
+			),
 	);
 
 	if (isMenuFontLoaded()) {
