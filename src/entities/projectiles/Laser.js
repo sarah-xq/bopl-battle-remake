@@ -3,6 +3,7 @@ import { effectSheets } from "@src/config/sprites.js";
 import Platform from "@src/entities/platforms/Platform.js";
 import { ImageName, PlayerStateName } from "@src/enums.js";
 import { matter } from "@src/services/physics.js";
+import Grenade from "./Grenade.js";
 import Projectile from "./Projectile.js";
 
 const { Bodies, Body, Vector, Vertices } = matter;
@@ -45,6 +46,8 @@ const PLATFORM_PUSH_FORCE = 1.44;
 // How hard the beam accelerates a loose body along the beam, per unit of mass.
 // Kept near gravity's scale so light bodies are not flung away in one frame.
 const LOOSE_PUSH_ACCELERATION = 0.0002;
+// Rock-form players are light, but need a strong shove when they block a beam.
+const ROCK_PUSH_ACCELERATION = 0.004;
 const BEAM_GLOW_COLOUR = "rgba(255, 225, 80, 0.35)";
 const BEAM_GLOW_EXTRA = 10;
 const BEAM_COLOUR = "#ffe04a";
@@ -89,6 +92,7 @@ const tintedFrames = new Map();
  * @property {Point} start Where the piece starts.
  * @property {Point} end Where the piece ends.
  * @property {boolean} [reflected] Whether the piece comes after a water reflection.
+ * @property {{ player: Player, direction: Point }} [rockHit] The rock-form player stopping the piece.
  */
 
 /**
@@ -664,10 +668,10 @@ function tintedFrame(image, frame, colour) {
 
 /**
  * A continuous beam whose thickness scales with its owner's size. It shows an
- * animated orb at its front while charging, stops when it hits a platform,
- * reflects off the water, and eliminates other players it touches. It pushes
- * objects along the beam at their centre of mass and leaves a black track on a
- * platform it hits.
+ * animated orb at its front while charging and reflects off the water. It
+ * eliminates players and detonates grenades it touches. Platforms and players
+ * in rock form stop the beam and get pushed. A platform hit also leaves a black
+ * track.
  *
  * Owner: Sarah Soucy (Death Laser).
  * @see src/states/player/PlayerDeathLaserState.js
@@ -741,7 +745,7 @@ export default class Laser extends Projectile {
 
 	/**
 	 * Builds a beam at its owner. Its tiny sensor body has no collisions; the
-	 * beam finds platforms and the water surface with its own raycast.
+	 * beam traces its own collisions.
 	 *
 	 * @param {GameServices} game Browser and game services.
 	 * @param {Player} owner Player firing the beam.
@@ -797,8 +801,7 @@ export default class Laser extends Projectile {
 	}
 
 	/**
-	 * Advances the pulse and animation, rebuilds the beam against the platforms
-	 * and water surface, and eliminates other players the beam touches.
+	 * Advances the animation, rebuilds the beam, and applies its effects.
 	 *
 	 * @param {number} dt Elapsed seconds.
 	 * @returns {void}
@@ -817,8 +820,8 @@ export default class Laser extends Projectile {
 
 	/**
 	 * Traces the beam from the owner along its aim. It stops at the first
-	 * platform it hits and reflects once when it reaches the water. While
-	 * charging, it only records the front point and clears the beam.
+	 * platform or rock-form player it hits and reflects once when it reaches
+	 * the water. While charging, it only records the front point.
 	 *
 	 * @returns {void}
 	 */
@@ -863,15 +866,23 @@ export default class Laser extends Projectile {
 		for (let bounce = 0; bounce <= MAX_BOUNCES; bounce += 1) {
 			const platformHit = this.castRay(start, direction, remaining, platforms);
 			const waterHit = rayWater(start, direction, remaining);
+			const reflected = bounce > 0;
+			const rockHit = this.castRock(
+				start,
+				direction,
+				remaining,
+				this.beamWidth,
+				reflected,
+			);
+			const stopsAtRock =
+				rockHit && (!platformHit || rockHit.distance < platformHit.distance);
+			const solidHit = stopsAtRock ? rockHit : platformHit;
 
-			if (
-				waterHit &&
-				(!platformHit || waterHit.distance < platformHit.distance)
-			) {
+			if (waterHit && (!solidHit || waterHit.distance < solidHit.distance)) {
 				segments.push({
 					start,
 					end: waterHit.point,
-					reflected: bounce > 0,
+					reflected,
 				});
 				remaining -= waterHit.distance;
 
@@ -893,23 +904,18 @@ export default class Laser extends Projectile {
 				continue;
 			}
 
-			if (platformHit) {
-				segments.push({
-					start,
-					end: platformHit.point,
-					reflected: bounce > 0,
-				});
-				this.endDirection = direction;
-				this.hitPlatform = platformHit.platform;
-				break;
-			}
-
 			segments.push({
 				start,
-				end: Vector.add(start, Vector.mult(direction, remaining)),
-				reflected: bounce > 0,
+				end:
+					solidHit?.point ??
+					Vector.add(start, Vector.mult(direction, remaining)),
+				reflected,
+				rockHit: stopsAtRock
+					? { player: rockHit.player, direction }
+					: undefined,
 			});
 			this.endDirection = direction;
+			this.hitPlatform = stopsAtRock ? undefined : platformHit?.platform;
 			break;
 		}
 
@@ -1002,13 +1008,25 @@ export default class Laser extends Projectile {
 		// pushes objects once.
 		if (this.body.id < nearest.other.body.id) {
 			this.combinedStrength = 1 + COMBINE_WIDTH_BONUS;
+			const rockHit = this.castRock(
+				nearest.point,
+				combinedDirection,
+				COMBINED_RANGE,
+				this.beamWidth * this.combinedStrength,
+				nearest.reflected,
+			);
 			this.combinedSegment = {
 				start: nearest.point,
-				end: Vector.add(
-					nearest.point,
-					Vector.mult(combinedDirection, COMBINED_RANGE),
-				),
+				end:
+					rockHit?.point ??
+					Vector.add(
+						nearest.point,
+						Vector.mult(combinedDirection, COMBINED_RANGE),
+					),
 				reflected: nearest.reflected,
+				rockHit: rockHit
+					? { player: rockHit.player, direction: combinedDirection }
+					: undefined,
 			};
 		}
 	}
@@ -1207,8 +1225,8 @@ export default class Laser extends Projectile {
 	 * Pushes every movable object the beam touches along the beam's direction.
 	 * The force always goes through the body's centre of mass, so the angle
 	 * where the beam meets the object does not change the push. Players killed
-	 * by the beam are skipped; invulnerable players and loose objects still get
-	 * pushed.
+	 * by the beam are skipped. Rock-form players blocking a beam get a stronger
+	 * push, and live grenades explode on contact.
 	 *
 	 * @returns {void}
 	 */
@@ -1233,6 +1251,29 @@ export default class Laser extends Projectile {
 				this.pushObject(this.hitPlatform, direction, sizeFactor);
 				pushed.add(this.hitPlatform);
 			}
+		}
+
+		const last = this.segments[this.segments.length - 1];
+		for (const segment of [last, this.combinedSegment]) {
+			const hit = segment?.rockHit;
+			if (
+				!hit ||
+				hit.player.isDead ||
+				hit.player.shouldCleanUp ||
+				pushed.has(hit.player)
+			) {
+				continue;
+			}
+
+			const strength =
+				segment === this.combinedSegment ? this.combinedStrength : 1;
+			this.pushObject(
+				hit.player,
+				hit.direction,
+				sizeFactor * strength,
+				ROCK_PUSH_ACCELERATION,
+			);
+			pushed.add(hit.player);
 		}
 
 		for (const player of arena.players) {
@@ -1266,6 +1307,15 @@ export default class Laser extends Projectile {
 				continue;
 			}
 
+			if (projectile instanceof Grenade) {
+				const { position, circleRadius } = projectile.body;
+				if (this.touchingAny(position, circleRadius ?? 0)) {
+					projectile.explode();
+					pushed.add(projectile);
+				}
+				continue;
+			}
+
 			const push = this.pushFor(
 				projectile.body.position,
 				bodyRadius(projectile.body),
@@ -1286,9 +1336,15 @@ export default class Laser extends Projectile {
 	 * @param {GameObject} object The object to push.
 	 * @param {Point} direction Unit direction of the beam.
 	 * @param {number} sizeFactor How much bigger the beam is than normal.
+	 * @param {number} [acceleration=LOOSE_PUSH_ACCELERATION] Acceleration for an untethered object.
 	 * @returns {void}
 	 */
-	pushObject(object, direction, sizeFactor) {
+	pushObject(
+		object,
+		direction,
+		sizeFactor,
+		acceleration = LOOSE_PUSH_ACCELERATION,
+	) {
 		const { body } = object;
 
 		if (body.isStatic || body.mass <= 0) {
@@ -1298,7 +1354,7 @@ export default class Laser extends Projectile {
 		const anchored = object instanceof Platform && Boolean(object.anchor);
 		const strength = anchored
 			? PLATFORM_PUSH_FORCE * sizeFactor
-			: body.mass * LOOSE_PUSH_ACCELERATION * sizeFactor;
+			: body.mass * acceleration * sizeFactor;
 
 		object.push({
 			x: direction.x * strength,
@@ -1330,6 +1386,45 @@ export default class Laser extends Projectile {
 		}
 
 		platform.paintTrack(this, segment.end, this.beamWidth);
+	}
+
+	/**
+	 * Finds the first rock-form player touching the beam's rounded end.
+	 *
+	 * @param {Point} start Where the ray starts.
+	 * @param {Point} direction Unit direction of the ray.
+	 * @param {number} maxDistance How far the ray can reach.
+	 * @param {number} width The beam's width, in pixels.
+	 * @param {boolean} [reflected=false] Whether the beam can hit its owner.
+	 * @returns {{ player: Player, point: Point, distance: number } | null} The nearest rock hit.
+	 */
+	castRock(start, direction, maxDistance, width, reflected = false) {
+		/** @type {{ player: Player, point: Point, distance: number } | null} */
+		let closest = null;
+
+		for (const player of this.owner.arena?.players ?? []) {
+			if (
+				(!reflected && player === this.owner) ||
+				!player.isInvulnerable ||
+				player.isDead ||
+				player.shouldCleanUp
+			) {
+				continue;
+			}
+
+			const center = player.body.position;
+			const radius = (player.body.circleRadius ?? 0) + width / 2;
+			if (Math.hypot(start.x - center.x, start.y - center.y) <= radius) {
+				return { player, point: start, distance: 0 };
+			}
+
+			const hit = rayCircle(start, direction, maxDistance, center, radius);
+			if (hit && (!closest || hit.distance < closest.distance)) {
+				closest = { player, point: hit.point, distance: hit.distance };
+			}
+		}
+
+		return closest;
 	}
 
 	/**
@@ -1449,8 +1544,12 @@ export default class Laser extends Projectile {
 		// that hits a platform: at its end, facing the way it was travelling.
 		const stopPoint = this.interferenceNode ?? this.mergePoint;
 		const stoppedByBeam = Boolean(stopPoint);
+		const last = this.segments[this.segments.length - 1];
 		const endsInAir =
-			!stoppedByBeam && !this.hitPlatform && this.bouncePoints.length > 0;
+			!stoppedByBeam &&
+			!this.hitPlatform &&
+			!last.rockHit &&
+			this.bouncePoints.length > 0;
 
 		if (stoppedByBeam && stopPoint && this.collisionLeader) {
 			// Draw both hit bursts on the same animation frame, each facing the
@@ -1480,11 +1579,25 @@ export default class Laser extends Projectile {
 				context,
 				ImageName.LaserHit,
 				HIT_FRAMES,
-				this.segments[this.segments.length - 1].end,
+				last.end,
 				this.endDirection,
 				HIT_SIZE,
 				width,
 				this.beamColour,
+			);
+		}
+
+		const combined = this.combinedSegment;
+		if (combined?.rockHit) {
+			this.renderBurst(
+				context,
+				ImageName.LaserHit,
+				HIT_FRAMES,
+				combined.end,
+				combined.rockHit.direction,
+				HIT_SIZE,
+				width * this.combinedStrength,
+				COMBINED_BEAM_COLOUR,
 			);
 		}
 	}
