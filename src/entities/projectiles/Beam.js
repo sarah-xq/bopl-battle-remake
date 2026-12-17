@@ -157,14 +157,20 @@ export default class Beam extends Projectile {
 
 	/**
 	 * Walks the laser out from the muzzle a sub-step at a time until it
-	 * touches something, leaves the arena, or reflects off the water.
+	 * touches something or leaves the arena. The shot can hit its owner after
+	 * reflecting off the water.
 	 *
 	 * @returns {{ segments: { start: Point, end: Point }[], target: GameObject | undefined }} The laser's path, and what it hit at the end.
 	 */
 	trace() {
+		/** @type {MatterBody[]} */
 		const targets = Composite.allBodies(world).filter(
 			/** Keep bodies this ray is allowed to resize. */
 			(/** @type {MatterBody} */ body) => this.canHit(body),
+		);
+		let legTargets = targets.filter(
+			/** Let the shot leave the shooter even if the muzzle overlaps their body. */
+			(body) => body.parent.entity !== this.owner,
 		);
 		let direction = { ...this.direction };
 		let point = { ...this.start };
@@ -185,7 +191,7 @@ export default class Beam extends Projectile {
 					x: point.x + (next.x - point.x) * ratio,
 					y: WATER_LEVEL,
 				};
-				const target = this.findFirstHit(targets, point, waterPoint);
+				const target = this.findFirstHit(legTargets, point, waterPoint);
 
 				if (target) {
 					segments.push({ start: legStart, end: point });
@@ -199,6 +205,7 @@ export default class Beam extends Projectile {
 				}
 
 				bounces += 1;
+				legTargets = targets;
 				direction = { x: direction.x, y: -direction.y };
 				point = {
 					x: waterPoint.x + direction.x * SURFACE_OFFSET,
@@ -208,7 +215,7 @@ export default class Beam extends Projectile {
 				continue;
 			}
 
-			const target = this.findFirstHit(targets, point, next);
+			const target = this.findFirstHit(legTargets, point, next);
 
 			if (target) {
 				segments.push({ start: legStart, end: point });
@@ -225,7 +232,7 @@ export default class Beam extends Projectile {
 
 	/**
 	 * @param {MatterBody} body A body in the world.
-	 * @returns {boolean} Whether the laser can hit it: anything but another laser or something already gone. The owner can be hit too, such as by a reflection.
+	 * @returns {boolean} Whether this is a live target the ray can resize.
 	 */
 	canHit(body) {
 		const entity = body.parent.entity;
