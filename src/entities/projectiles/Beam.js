@@ -154,6 +154,7 @@ export default class Beam extends Projectile {
 	 */
 	trace() {
 		const targets = Composite.allBodies(world).filter(
+			/** Keep bodies this ray is allowed to resize. */
 			(/** @type {MatterBody} */ body) => this.canHit(body),
 		);
 		let point = { ...this.start };
@@ -202,15 +203,19 @@ export default class Beam extends Projectile {
 		let nearest;
 		let nearestDistance = Number.POSITIVE_INFINITY;
 
-		hits.forEach((/** @type {{ body: MatterBody }} */ { body }) => {
-			const { x, y } = body.position;
-			const distance = Math.hypot(x - start.x, y - start.y);
+		hits.forEach(
+			/** Test the ray segment against one candidate body. */ (
+				/** @type {{ body: MatterBody }} */ { body },
+			) => {
+				const { x, y } = body.position;
+				const distance = Math.hypot(x - start.x, y - start.y);
 
-			if (distance < nearestDistance) {
-				nearestDistance = distance;
-				nearest = body.parent.entity;
-			}
-		});
+				if (distance < nearestDistance) {
+					nearestDistance = distance;
+					nearest = body.parent.entity;
+				}
+			},
+		);
 
 		return nearest;
 	}

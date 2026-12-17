@@ -482,6 +482,7 @@ export default class Laser extends Projectile {
 		}
 
 		const platforms = (this.owner.arena?.platforms ?? []).filter(
+			/** Trace only against platforms that are still active. */
 			(platform) => !platform.shouldCleanUp,
 		);
 		let direction = this.aim;
@@ -575,6 +576,7 @@ export default class Laser extends Projectile {
 	touchingSegment(point, radius) {
 		return (
 			this.segments.find(
+				/** Find a segment that reaches the target's collision radius. */
 				(segment) =>
 					distanceToSegment(point, segment.start, segment.end) <= radius,
 			) ?? null
@@ -811,12 +813,14 @@ export default class Laser extends Projectile {
 		context.lineJoin = "round";
 		context.beginPath();
 
-		this.segments.forEach((segment, index) => {
-			if (index === 0) {
-				context.moveTo(segment.start.x, segment.start.y);
-			}
-			context.lineTo(segment.end.x, segment.end.y);
-		});
+		this.segments.forEach(
+			/** Draw one beam segment in path order. */ (segment, index) => {
+				if (index === 0) {
+					context.moveTo(segment.start.x, segment.start.y);
+				}
+				context.lineTo(segment.end.x, segment.end.y);
+			},
+		);
 
 		context.stroke();
 		context.restore();

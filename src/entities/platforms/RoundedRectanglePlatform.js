@@ -60,6 +60,7 @@ export default class RoundedRectanglePlatform extends Platform {
 		this.innerHeight = height - cornerRadius * 2;
 	}
 
+	/** Returns the corner radius at the platform's current scale. */
 	get cornerRadius() {
 		return this.originalCornerRadius * this.scale;
 	}

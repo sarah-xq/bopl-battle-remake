@@ -80,5 +80,6 @@ export default class ThrowState extends PlayerState {
 	 */
 	finish() {}
 
+	/** Provides the projectile launch hook for throw subclasses. */
 	launchProjectile() {}
 }

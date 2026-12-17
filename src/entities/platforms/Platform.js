@@ -111,6 +111,7 @@ export default class Platform extends GameObject {
 			: undefined;
 	}
 
+	/** Tethers the body to its map position while allowing impacts to move it. */
 	anchorToMap() {
 		const { body, definition } = this;
 		Body.setStatic(body, false);
@@ -144,6 +145,7 @@ export default class Platform extends GameObject {
 		body.force.y -= body.mass * scale * y;
 	}
 
+	/** Removes the platform and its anchor from the physics world. */
 	removeBody() {
 		if (this.anchor) {
 			Composite.remove(world, this.anchor);
@@ -307,58 +309,66 @@ export default class Platform extends GameObject {
 			return undefined;
 		}
 
-		const outline = this.body.vertices.map((vertex) =>
-			this.toPaintCanvas(vertex),
+		const outline = this.body.vertices.map(
+			/** Convert one body vertex to local coordinates. */ (vertex) =>
+				this.toPaintCanvas(vertex),
 		);
 		const centre = this.paintReach;
 		// Each platform's waves start somewhere different.
-		const phases = GEL_WAVES.map(() => Math.random() * Math.PI * 2);
+		const phases = GEL_WAVES.map(
+			/** Choose a random starting phase for this gel wave. */ () =>
+				Math.random() * Math.PI * 2,
+		);
 		/** @type {Point[]} */
 		const inner = [];
 		// How far round the edge this side starts, for the waves.
 		let travelled = 0;
 
-		outline.forEach((start, index) => {
-			const end = outline[(index + 1) % outline.length];
-			const dx = end.x - start.x;
-			const dy = end.y - start.y;
-			const length = Math.hypot(dx, dy);
+		outline.forEach(
+			/** Sample the gel depth along one perimeter edge. */ (start, index) => {
+				const end = outline[(index + 1) % outline.length];
+				const dx = end.x - start.x;
+				const dy = end.y - start.y;
+				const length = Math.hypot(dx, dy);
 
-			if (length === 0) {
-				return;
-			}
+				if (length === 0) {
+					return;
+				}
 
-			// Square to this side, turned to face the centre.
-			let normal = { x: -dy / length, y: dx / length };
-			const midX = (start.x + end.x) / 2;
-			const midY = (start.y + end.y) / 2;
-			if (normal.x * (centre.x - midX) + normal.y * (centre.y - midY) < 0) {
-				normal = { x: -normal.x, y: -normal.y };
-			}
+				// Square to this side, turned to face the centre.
+				let normal = { x: -dy / length, y: dx / length };
+				const midX = (start.x + end.x) / 2;
+				const midY = (start.y + end.y) / 2;
+				if (normal.x * (centre.x - midX) + normal.y * (centre.y - midY) < 0) {
+					normal = { x: -normal.x, y: -normal.y };
+				}
 
-			for (let along = 0; along < length; along += GEL_SAMPLE) {
-				const t = along / length;
-				const depth = getGelDepth(travelled + along, phases);
-				inner.push({
-					x: start.x + dx * t + normal.x * depth,
-					y: start.y + dy * t + normal.y * depth,
-				});
-			}
+				for (let along = 0; along < length; along += GEL_SAMPLE) {
+					const t = along / length;
+					const depth = getGelDepth(travelled + along, phases);
+					inner.push({
+						x: start.x + dx * t + normal.x * depth,
+						y: start.y + dy * t + normal.y * depth,
+					});
+				}
 
-			travelled += length;
-		});
+				travelled += length;
+			},
+		);
 
 		// The whole canvas, less the inside of the traced line, is the band.
 		// The part past the edge never shows: renderPaint() clips to the body.
 		gel.beginPath();
 		gel.rect(0, 0, canvas.width, canvas.height);
-		inner.forEach(({ x, y }, index) => {
-			if (index === 0) {
-				gel.moveTo(x, y);
-			} else {
-				gel.lineTo(x, y);
-			}
-		});
+		inner.forEach(
+			/** Add the local vertex to the drawn path. */ ({ x, y }, index) => {
+				if (index === 0) {
+					gel.moveTo(x, y);
+				} else {
+					gel.lineTo(x, y);
+				}
+			},
+		);
 		gel.closePath();
 		gel.fillStyle = "#ffffff";
 		gel.fill("evenodd");
@@ -675,6 +685,7 @@ export default class Platform extends GameObject {
 function getGelDepth(distance, phases) {
 	// From -1 to 1.
 	const wave = GEL_WAVES.reduce(
+		/** Add this gel wave's weighted contribution to the surface. */
 		(total, { length, weight }, index) =>
 			total +
 			weight * Math.sin((distance / length) * Math.PI * 2 + phases[index]),

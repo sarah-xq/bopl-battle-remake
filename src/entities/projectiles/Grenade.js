@@ -204,33 +204,44 @@ export default class Grenade extends Projectile {
 		const centre = { ...this.body.position };
 		Composite.remove(world, this.body);
 
-		this.owner.arena?.players.forEach((player) => {
-			// To the player's edge on the side facing the blast.
-			const reach =
-				BLAST_RADIUS +
-				player.getEdgeDistance({
-					x: centre.x - player.body.position.x,
-					y: centre.y - player.body.position.y,
-				});
+		this.owner.arena?.players.forEach(
+			/** Eliminate a vulnerable player inside the blast radius. */ (
+				player,
+			) => {
+				// To the player's edge on the side facing the blast.
+				const reach =
+					BLAST_RADIUS +
+					player.getEdgeDistance({
+						x: centre.x - player.body.position.x,
+						y: centre.y - player.body.position.y,
+					});
 
-			if (
-				!player.isDead &&
-				!player.isInvulnerable &&
-				this.distanceTo(centre, player.body) <= reach
-			) {
-				player.changeState(PlayerStateName.Death);
-			}
-		});
+				if (
+					!player.isDead &&
+					!player.isInvulnerable &&
+					this.distanceTo(centre, player.body) <= reach
+				) {
+					player.changeState(PlayerStateName.Death);
+				}
+			},
+		);
 
 		// Apply knockback to dynamic bodies, including anchored platforms.
-		Composite.allBodies(world).forEach((/** @type {MatterBody} */ body) => {
-			if (!body.isStatic) {
-				this.knockBack(centre, body);
-			}
-		});
+		Composite.allBodies(world).forEach(
+			/** Push a nearby body away from the explosion. */ (
+				/** @type {MatterBody} */ body,
+			) => {
+				if (!body.isStatic) {
+					this.knockBack(centre, body);
+				}
+			},
+		);
 
 		this.explosion = new Animation(
-			EXPLOSION_SHEET.frames.map((_, index) => index),
+			EXPLOSION_SHEET.frames.map(
+				/** Generate the explosion animation frame indices. */ (_, index) =>
+					index,
+			),
 			EXPLOSION_FRAME_TIME,
 			1,
 		);

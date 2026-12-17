@@ -274,9 +274,11 @@ export default class GameObject {
 	 */
 	traceBody(context) {
 		context.beginPath();
-		this.body.vertices.forEach(({ x, y }) => {
-			context.lineTo(x, y);
-		});
+		this.body.vertices.forEach(
+			/** Add each body vertex to the debug outline. */ ({ x, y }) => {
+				context.lineTo(x, y);
+			},
+		);
 
 		context.closePath();
 	}
@@ -355,16 +357,21 @@ export default class GameObject {
 		let minY = Infinity;
 		let maxY = -Infinity;
 
-		body.vertices.forEach(({ x, y }) => {
-			const dx = x - body.position.x;
-			const dy = y - body.position.y;
-			const localX = dx * cos - dy * sin;
-			const localY = dx * sin + dy * cos;
-			minX = Math.min(minX, localX);
-			maxX = Math.max(maxX, localX);
-			minY = Math.min(minY, localY);
-			maxY = Math.max(maxY, localY);
-		});
+		body.vertices.forEach(
+			/** Expand the local bounds to include this rotated vertex. */ ({
+				x,
+				y,
+			}) => {
+				const dx = x - body.position.x;
+				const dy = y - body.position.y;
+				const localX = dx * cos - dy * sin;
+				const localY = dx * sin + dy * cos;
+				minX = Math.min(minX, localX);
+				maxX = Math.max(maxX, localX);
+				minY = Math.min(minY, localY);
+				maxY = Math.max(maxY, localY);
+			},
+		);
 
 		return { width: maxX - minX, height: maxY - minY };
 	}

@@ -16,7 +16,10 @@ export default class PlayerWalkState extends PlayerGroundedState {
 	constructor(game, player) {
 		super(game, player);
 		this.animation = new Animation(
-			SHEET.frames.map((_, index) => index),
+			SHEET.frames.map(
+				/** Generate the walking animation frame indices. */ (_, index) =>
+					index,
+			),
 			0.08,
 		);
 	}

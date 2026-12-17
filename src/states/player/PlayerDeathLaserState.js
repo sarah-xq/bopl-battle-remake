@@ -93,7 +93,10 @@ export default class PlayerDeathLaserState extends PlayerState {
 			? abilitySheets.deathLaserGround
 			: abilitySheets.deathLaserAir;
 		this.animation = new Animation(
-			sheet.frames.map((_, index) => index),
+			sheet.frames.map(
+				/** Generate the laser charge animation frame indices. */ (_, index) =>
+					index,
+			),
 			chargeDuration / sheet.frames.length,
 			1,
 		);

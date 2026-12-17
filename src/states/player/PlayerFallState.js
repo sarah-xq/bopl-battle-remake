@@ -18,12 +18,22 @@ export default class PlayerFallState extends PlayerState {
 	constructor(game, player) {
 		super(game, player);
 		this.turnAnimation = new Animation(
-			TURNSHEET.frames.map((_, index) => index),
+			TURNSHEET.frames.map(
+				/** Generate the first falling animation's frame indices. */ (
+					_,
+					index,
+				) => index,
+			),
 			0.08,
 			1,
 		);
 		this.loopAnimation = new Animation(
-			FALLSHEET.frames.map((_, index) => index),
+			FALLSHEET.frames.map(
+				/** Generate the second falling animation's frame indices. */ (
+					_,
+					index,
+				) => index,
+			),
 			0.08,
 			0,
 		);
