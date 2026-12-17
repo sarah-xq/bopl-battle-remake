@@ -17,6 +17,12 @@ import { renderMenuText } from "@src/services/text.js";
 
 const CENTRE_X = CANVAS_WIDTH / 2;
 const PANEL = { x: CENTRE_X - 440, y: 152, width: 880, height: 362 };
+const VIEWPORT = {
+	x: PANEL.x + 44,
+	y: PANEL.y + 24,
+	width: PANEL.width - 88,
+	height: PANEL.height - 64,
+};
 const INTRO_DURATION = 0.5;
 const INTRO_STAGGER = 0.08;
 const INTRO_DISTANCE = 60;
@@ -34,6 +40,20 @@ const OVERVIEW_LINES = [
 	"another. The last player standing wins the round, and a leaderboard",
 	"of each player's win is kept up to date each round.",
 ];
+const CONTROL_ROWS = [
+	["Move", "A / D", "Left stick"],
+	["Jump", "Space", "A"],
+	["Aim", "Move mouse", "Right stick"],
+	["Ability 1", "Left mouse button", "X"],
+	["Ability 2", "Middle mouse button", "Y"],
+	["Ability 3", "Right mouse button", "B"],
+	["Return to title", "Esc", "Back / Select"],
+];
+const LINE_HEIGHT = 35;
+const FIRST_CONTROL_Y = 364;
+const CONTENT_HEIGHT = FIRST_CONTROL_Y + CONTROL_ROWS.length * LINE_HEIGHT;
+const MAX_SCROLL = CONTENT_HEIGHT - VIEWPORT.height;
+const SCROLL_SPEED = 360;
 
 /** @type {MenuButtonStyle} */
 const BACK_BUTTON = {
@@ -77,10 +97,11 @@ const outroOffset = (area, elapsed) => {
 	return progress * (CANVAS_HEIGHT + OUTRO_DISTANCE - area.y);
 };
 
-/** Introduces the game and explains how to start a match. */
+/** Introduces the game and shows the controls for each input device. */
 export default class InstructionsTitleState extends State {
 	elapsed = 0;
 	isOverBack = false;
+	scrollOffset = 0;
 	/** @type {number | null} */
 	outroElapsed = null;
 
@@ -88,8 +109,45 @@ export default class InstructionsTitleState extends State {
 		this.elapsed = 0;
 		this.isOverBack = false;
 		this.outroElapsed = null;
+		this.scrollOffset = 0;
+		this.game.input.canvas.addEventListener("wheel", this.onWheel, {
+			passive: false,
+		});
 		setCursor(this.game, CursorName.None);
 		this.game.sounds.play(SoundName.FastLowWhoosh);
+	}
+
+	exit() {
+		this.game.input.canvas.removeEventListener("wheel", this.onWheel);
+		super.exit();
+	}
+
+	/** @param {WheelEvent} event */
+	onWheel = (event) => {
+		if (
+			this.elapsed < INTRO_DURATION + INTRO_STAGGER ||
+			this.outroElapsed !== null
+		) {
+			return;
+		}
+
+		const { input } = this.game;
+		input.updateMouse(event);
+		if (!isOverButton(input.getMousePosition(), PANEL)) return;
+
+		event.preventDefault();
+		const { deltaMode, deltaY } = event;
+		const unit =
+			deltaMode === 1 ? LINE_HEIGHT : deltaMode === 2 ? VIEWPORT.height : 1;
+		this.scrollBy(deltaY * unit);
+	};
+
+	/** @param {number} distance Scroll distance in canvas pixels. */
+	scrollBy(distance) {
+		this.scrollOffset = Math.max(
+			0,
+			Math.min(MAX_SCROLL, this.scrollOffset + distance),
+		);
 	}
 
 	/** @param {number} dt Elapsed seconds. */
@@ -107,6 +165,20 @@ export default class InstructionsTitleState extends State {
 		if (this.elapsed < INTRO_DURATION + INTRO_STAGGER) {
 			return;
 		}
+
+		const keyUp = input.isKeyPressed(Input.KEYS.ARROW_UP);
+		const keyDown = input.isKeyPressed(Input.KEYS.ARROW_DOWN);
+		const pads = [...controller.indices];
+		const padUp = pads.some((index) =>
+			controller.isButtonHeld(index, GamepadButton.DpadUp),
+		);
+		const padDown = pads.some((index) =>
+			controller.isButtonHeld(index, GamepadButton.DpadDown),
+		);
+		this.scrollBy(
+			(Number(keyDown) - Number(keyUp)) * LINE_HEIGHT +
+				(Number(padDown) - Number(padUp)) * SCROLL_SPEED * dt,
+		);
 
 		const overBack = isOverButton(input.getMousePosition(), BACK_BUTTON.area);
 
@@ -174,9 +246,44 @@ export default class InstructionsTitleState extends State {
 		context.strokeStyle = "#175f90";
 		context.stroke();
 
-		const textX = PANEL.x + 44;
-		const textY = PANEL.y + 64;
-		const textWidth = PANEL.width - 88;
+		context.save();
+		context.beginPath();
+		context.rect(VIEWPORT.x, VIEWPORT.y, VIEWPORT.width, VIEWPORT.height);
+		context.clip();
+		context.translate(0, -this.scrollOffset);
+		this.renderContent(context);
+		context.restore();
+
+		const trackX = PANEL.x + PANEL.width - 27;
+		const thumbHeight = VIEWPORT.height ** 2 / CONTENT_HEIGHT;
+		const thumbY =
+			VIEWPORT.y +
+			(VIEWPORT.height - thumbHeight) * (this.scrollOffset / MAX_SCROLL);
+		context.beginPath();
+		context.roundRect(trackX, VIEWPORT.y, 8, VIEWPORT.height, 4);
+		context.fillStyle = "#175f90";
+		context.fill();
+		context.beginPath();
+		context.roundRect(trackX, thumbY, 8, thumbHeight, 4);
+		context.fillStyle = "#e1f4ff";
+		context.fill();
+
+		context.fillStyle = TEXT_COLOUR;
+		context.font = `18px "${FontName.Menu}", sans-serif`;
+		context.textAlign = "center";
+		context.textBaseline = "middle";
+		context.fillText(
+			"Scroll with the mouse wheel, ↑ / ↓, or D-pad",
+			CENTRE_X,
+			PANEL.y + PANEL.height - 20,
+		);
+		context.restore();
+	}
+
+	/** @param {CanvasRenderingContext2D} context Rendering context. */
+	renderContent(context) {
+		const { x: textX, y, width: textWidth } = VIEWPORT;
+		const textY = y + 40;
 		context.fillStyle = TEXT_COLOUR;
 		context.textAlign = "left";
 		context.textBaseline = "middle";
@@ -192,7 +299,12 @@ export default class InstructionsTitleState extends State {
 			textWidth - titleWidth,
 		);
 		OVERVIEW_LINES.forEach((line, index) => {
-			context.fillText(line, textX, textY + (index + 1) * 35, textWidth);
+			context.fillText(
+				line,
+				textX,
+				textY + (index + 1) * LINE_HEIGHT,
+				textWidth,
+			);
 		});
 
 		context.fillText(
@@ -201,7 +313,25 @@ export default class InstructionsTitleState extends State {
 			textY + 239,
 			textWidth,
 		);
-		context.fillText("and get fighting!", textX, textY + 274);
-		context.restore();
+		context.fillText("and get fighting!", textX, textY + 259);
+		const columnX = [textX, textX + 238, textX + 568];
+		context.font = `bold ${BODY_FONT}`;
+		["Action", "Keyboard / Mouse", "Controller"].forEach((heading, column) => {
+			context.fillText(
+				heading,
+				columnX[column],
+				y + FIRST_CONTROL_Y - LINE_HEIGHT,
+			);
+		});
+		context.font = BODY_FONT;
+		CONTROL_ROWS.forEach((row, index) => {
+			row.forEach((label, column) => {
+				context.fillText(
+					label,
+					columnX[column],
+					y + FIRST_CONTROL_Y + index * LINE_HEIGHT,
+				);
+			});
+		});
 	}
 }
