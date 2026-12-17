@@ -107,7 +107,9 @@ export default class WaterSplash {
 			Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width * SIZE_PER_WIDTH)) /
 			SHEET.frames[0].width;
 		this.animation = new Animation(
-			SHEET.frames.map((_, index) => index),
+			SHEET.frames.map(
+				/** Generate the splash animation frame indices. */ (_, index) => index,
+			),
 			FRAME_INTERVAL,
 			1,
 		);

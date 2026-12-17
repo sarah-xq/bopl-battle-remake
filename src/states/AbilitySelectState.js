@@ -30,8 +30,8 @@ import {
 import { renderMenuText } from "@src/services/text.js";
 
 const CARD_WIDTH = 238;
-const CARD_HEIGHT = 520;
-const CARD_Y = 118;
+const CARD_HEIGHT = 544;
+const CARD_Y = 110;
 const CARD_BOTTOM = CARD_Y + CARD_HEIGHT;
 const CARD_RADIUS = 30;
 const COLUMN_GAP = 26;
@@ -42,26 +42,28 @@ const JOIN_SIZE = 186;
 const JOIN_Y = CARD_BOTTOM - JOIN_SIZE;
 const JOIN_RADIUS = 34;
 
-const INPUT_HEADER_Y = 62;
-const INPUT_HEADER_RADIUS = 58;
-const INPUT_KEYBOARD_WIDTH = 66;
-const INPUT_MOUSE_HEIGHT = 34;
-const INPUT_ICON_GAP = 6;
+const INPUT_HEADER_Y = 78;
+const INPUT_HEADER_RADIUS = 56;
+const INPUT_KEYBOARD_WIDTH = 128;
+const INPUT_MOUSE_HEIGHT = 48;
+const INPUT_ICON_GAP = 8;
 
-const HEADER_Y = CARD_Y + 24;
-const AVATAR_GROUND_TOP = CARD_BOTTOM - 86;
+const HEADER_Y = CARD_Y + 28;
+const TEAM_TOP = CARD_Y + 44;
+const TEAM_WIDTH = 126;
+const AVATAR_GROUND_TOP = CARD_BOTTOM - 88;
 const COLOUR_CENTRE_Y = AVATAR_GROUND_TOP - 30;
 
 const SLOT_RADIUS = 42;
 const SLOT_ICON_SIZE = 104;
-const SLOT_CENTRES = [CARD_Y + 144, CARD_Y + 238, CARD_Y + 332];
+const SLOT_CENTRES = [CARD_Y + 158, CARD_Y + 252, CARD_Y + 346];
 const ARROW_HIT_WIDTH = 40;
 const ARROW_HIT_HEIGHT = 64;
-const ARROW_CENTRE = 52;
+const ARROW_CENTRE = 40;
 const SLOT_HIT_SIZE = 92;
 
-const CHECK_RADIUS = 32;
-const CHECK_HIT_SIZE = 72;
+const CHECK_RADIUS = 34;
+const CHECK_HIT_SIZE = 76;
 
 const START_AREA = {
 	x: CANVAS_WIDTH / 2 - 110,
@@ -93,7 +95,6 @@ const ORANGE = { fill: "#ff9b22", border: "#c97400", text: "#fff8ee" };
 const CARD_FILL = "#1e97df";
 const CARD_BORDER = "#0f527d";
 const CARD_TEXT = "#0d4a73";
-const WELL_FILL = "rgba(8, 59, 91, 0.1)";
 const WELL_BORDER = "#0f527d";
 const START_FILL = "#1c82bd";
 const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
@@ -393,19 +394,29 @@ export default class AbilitySelectState extends State {
 		this.leaveElapsed = 0;
 		this.unreadySlot = null;
 		this.unreadyElapsed = 0;
-		this.slots = Array.from({ length: MAX_PLAYERS }, (_, index) => ({
-			index,
-			joined: false,
-			gamepadIndex: null,
-			selectedRow: 0,
-			ready: false,
-			colourIndex: index % PLAYER_COLOURS.length,
-			abilities: [...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0])],
-			joinElapsed: 0,
-			readyElapsed: 0,
-			hoverAmount: 0,
-		}));
-		this.abilityPops = Array.from({ length: MAX_PLAYERS }, () => [0, 0, 0]);
+		this.slots = Array.from(
+			{ length: MAX_PLAYERS },
+			/** Initialize one unjoined lobby slot. */ (_, index) => ({
+				index,
+				joined: false,
+				gamepadIndex: null,
+				selectedRow: 0,
+				ready: false,
+				colourIndex: index % PLAYER_COLOURS.length,
+				abilities: [
+					...(DEFAULT_ABILITY_SETS[index] ?? DEFAULT_ABILITY_SETS[0]),
+				],
+				joinElapsed: 0,
+				readyElapsed: 0,
+				hoverAmount: 0,
+			}),
+		);
+		this.abilityPops = Array.from(
+			{ length: MAX_PLAYERS },
+			/** Initialize one pop timer for each ability row in the slot. */ () => [
+				0, 0, 0,
+			],
+		);
 		setCursor(this.game, CursorName.None);
 	}
 
@@ -424,11 +435,13 @@ export default class AbilitySelectState extends State {
 		this.introElapsed = Math.min(this.introElapsed + dt, INTRO_TOTAL);
 		if (!this.pendingAction) this.removeDisconnectedPlayers();
 
-		this.abilityPops.forEach((pops) => {
-			for (let row = 0; row < pops.length; row += 1) {
-				pops[row] = Math.max(0, pops[row] - dt);
-			}
-		});
+		this.abilityPops.forEach(
+			/** Advance the ability pop timers for one slot. */ (pops) => {
+				for (let row = 0; row < pops.length; row += 1) {
+					pops[row] = Math.max(0, pops[row] - dt);
+				}
+			},
+		);
 
 		if (this.leavingSlot !== null) {
 			this.leaveElapsed += dt;
@@ -452,26 +465,28 @@ export default class AbilitySelectState extends State {
 			}
 		}
 
-		this.slots.forEach((slot) => {
-			if (slot.joined) {
-				slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
-			}
+		this.slots.forEach(
+			/** Advance lobby animation timers for one slot. */ (slot) => {
+				if (slot.joined) {
+					slot.joinElapsed = Math.min(slot.joinElapsed + dt, JOIN_DURATION);
+				}
 
-			if (slot.ready) {
-				slot.readyElapsed = Math.min(slot.readyElapsed + dt, READY_DURATION);
-			}
+				if (slot.ready) {
+					slot.readyElapsed = Math.min(slot.readyElapsed + dt, READY_DURATION);
+				}
 
-			const isHovered =
-				this.hoveredControl?.type === "join" &&
-				this.hoveredControl.slot === slot.index;
-			const target = isHovered && !this.pendingAction ? 1 : 0;
-			const step = dt / HOVER_DURATION;
+				const isHovered =
+					this.hoveredControl?.type === "join" &&
+					this.hoveredControl.slot === slot.index;
+				const target = isHovered && !this.pendingAction ? 1 : 0;
+				const step = dt / HOVER_DURATION;
 
-			slot.hoverAmount =
-				target > slot.hoverAmount
-					? Math.min(target, slot.hoverAmount + step)
-					: Math.max(target, slot.hoverAmount - step);
-		});
+				slot.hoverAmount =
+					target > slot.hoverAmount
+						? Math.min(target, slot.hoverAmount + step)
+						: Math.max(target, slot.hoverAmount - step);
+			},
+		);
 
 		const showStart =
 			this.areAllJoinedReady() &&
@@ -529,7 +544,10 @@ export default class AbilitySelectState extends State {
 			this.pendingAction ||
 			this.leavingSlot !== null ||
 			this.unreadySlot !== null ||
-			this.slots.some((slot) => slot.joined && slot.joinElapsed < JOIN_DURATION)
+			this.slots.some(
+				/** Check whether any joined card is still entering. */ (slot) =>
+					slot.joined && slot.joinElapsed < JOIN_DURATION,
+			)
 		) {
 			return;
 		}
@@ -569,6 +587,7 @@ export default class AbilitySelectState extends State {
 	/** @returns {boolean} Whether the shared keyboard and mouse can still join. */
 	canJoinWithKeyboard() {
 		return !this.slots.some(
+			/** Find whether a joined slot already uses keyboard and mouse. */
 			(slot) => slot.joined && slot.gamepadIndex === null,
 		);
 	}
@@ -576,7 +595,10 @@ export default class AbilitySelectState extends State {
 	/** Leaves one slot available for keyboard and mouse. */
 	canJoinWithController() {
 		return (
-			this.slots.filter((slot) => slot.gamepadIndex !== null).length <
+			this.slots.filter(
+				/** Count the slots assigned to controllers. */ (slot) =>
+					slot.gamepadIndex !== null,
+			).length <
 			MAX_PLAYERS - 1
 		);
 	}
@@ -586,9 +608,14 @@ export default class AbilitySelectState extends State {
 		const { controller } = this.game;
 
 		for (const index of controller.indices) {
-			const slot = this.slots.find((slot) => slot.gamepadIndex === index);
+			const slot = this.slots.find(
+				/** Find the lobby slot that owns this controller. */ (slot) =>
+					slot.gamepadIndex === index,
+			);
 			if (!slot) {
-				const empty = this.slots.find((slot) => !slot.joined);
+				const empty = this.slots.find(
+					/** Find the first available slot. */ (slot) => !slot.joined,
+				);
 				if (
 					empty &&
 					this.canJoinWithController() &&
@@ -612,6 +639,7 @@ export default class AbilitySelectState extends State {
 		if (
 			this.areAllJoinedReady() &&
 			this.slots.some(
+				/** Accept Start from any joined controller. */
 				({ gamepadIndex }) =>
 					gamepadIndex !== null &&
 					controller.isButtonPressed(gamepadIndex, GamepadButton.Start),
@@ -749,16 +777,18 @@ export default class AbilitySelectState extends State {
 		if (control.type === "start") {
 			this.game.sounds.play(SoundName.Collect5);
 			const match = this.buildMatchProps();
-			this.beginOutro(() => {
-				this.removeDisconnectedPlayers();
-				if (match.players.length !== this.joinOrder.length) {
-					this.introElapsed = 0;
-					this.startElapsed = 0;
-					return;
-				}
-				this.game.music.stop();
-				this.game.stateMachine.change(StateName.RoundSetup, match);
-			});
+			this.beginOutro(
+				/** Start the match after the outro if the joined slots are still valid. */ () => {
+					this.removeDisconnectedPlayers();
+					if (match.players.length !== this.joinOrder.length) {
+						this.introElapsed = 0;
+						this.startElapsed = 0;
+						return;
+					}
+					this.game.music.stop();
+					this.game.stateMachine.change(StateName.RoundSetup, match);
+				},
+			);
 			return;
 		}
 
@@ -841,13 +871,19 @@ export default class AbilitySelectState extends State {
 	 */
 	areAllJoinedReady() {
 		const joined = this.slots.filter(
+			/** Keep joined slots that can take part in the match. */
 			(slot) =>
 				slot.joined &&
 				slot.index !== this.leavingSlot &&
 				slot.index !== this.unreadySlot,
 		);
 
-		return joined.length > 0 && joined.every((slot) => slot.ready);
+		return (
+			joined.length > 0 &&
+			joined.every(
+				/** Require every joined slot to be ready. */ (slot) => slot.ready,
+			)
+		);
 	}
 
 	/**
@@ -857,22 +893,29 @@ export default class AbilitySelectState extends State {
 	 */
 	buildMatchProps() {
 		const players = this.slots
-			.filter((slot) => slot.joined)
-			.map((slot) => ({
-				index: slot.index,
-				colour: PLAYER_COLOURS[slot.colourIndex].hex,
-				...(slot.gamepadIndex === null
-					? { inputDevice: InputDevice.Keyboard }
-					: {
-							inputDevice: InputDevice.Gamepad,
-							gamepadIndex: slot.gamepadIndex,
-						}),
-				abilities: [...slot.abilities],
-			}));
+			.filter(
+				/** Keep only players who joined the lobby. */ (slot) => slot.joined,
+			)
+			.map(
+				/** Convert one lobby slot into a match player. */ (slot) => ({
+					index: slot.index,
+					colour: PLAYER_COLOURS[slot.colourIndex].hex,
+					...(slot.gamepadIndex === null
+						? { inputDevice: InputDevice.Keyboard }
+						: {
+								inputDevice: InputDevice.Gamepad,
+								gamepadIndex: slot.gamepadIndex,
+							}),
+					abilities: [...slot.abilities],
+				}),
+			);
 
 		return {
 			players,
-			scores: Array.from({ length: MAX_PLAYERS }, () => 0),
+			scores: Array.from(
+				{ length: MAX_PLAYERS },
+				/** Start each player's score at zero. */ () => 0,
+			),
 			mapIndex: 0,
 		};
 	}
@@ -902,8 +945,9 @@ export default class AbilitySelectState extends State {
 
 		if (newest === undefined) {
 			this.game.sounds.play(SoundName.AcceptReverse);
-			this.beginOutro(() =>
-				this.game.stateMachine.change(StateName.TitleScreen),
+			this.beginOutro(
+				/** Return to the title screen when nobody is left in the lobby. */ () =>
+					this.game.stateMachine.change(StateName.TitleScreen),
 			);
 			return;
 		}
@@ -941,7 +985,10 @@ export default class AbilitySelectState extends State {
 			return;
 		}
 
-		this.joinOrder = this.joinOrder.filter((joined) => joined !== index);
+		this.joinOrder = this.joinOrder.filter(
+			/** Remove the departing slot from the join order. */ (joined) =>
+				joined !== index,
+		);
 		slot.joined = false;
 		slot.gamepadIndex = null;
 		slot.selectedRow = 0;
@@ -1137,21 +1184,23 @@ export default class AbilitySelectState extends State {
 			this.elapsed,
 		);
 
-		this.slots.forEach((slot) => {
-			if (slot.ready) {
-				if (slot.readyElapsed < READY_DURATION) {
-					this.renderCard(context, slot);
-				} else if (this.unreadySlot === slot.index) {
-					this.renderCard(context, slot, this.unreadyProgress(slot));
-				}
+		this.slots.forEach(
+			/** Draw one player card in the lobby. */ (slot) => {
+				if (slot.ready) {
+					if (slot.readyElapsed < READY_DURATION) {
+						this.renderCard(context, slot);
+					} else if (this.unreadySlot === slot.index) {
+						this.renderCard(context, slot, this.unreadyProgress(slot));
+					}
 
-				this.renderReadyCard(context, slot);
-			} else if (slot.joined) {
-				this.renderCard(context, slot);
-			} else {
-				this.renderJoinButton(context, slot);
-			}
-		});
+					this.renderReadyCard(context, slot);
+				} else if (slot.joined) {
+					this.renderCard(context, slot);
+				} else {
+					this.renderJoinButton(context, slot);
+				}
+			},
+		);
 
 		if (this.startElapsed > 0) {
 			this.renderStart(context);
@@ -1167,7 +1216,14 @@ export default class AbilitySelectState extends State {
 		});
 
 		this.renderHint(context);
-		renderCursor(this.game, context);
+		const keyboardSlot = this.slots.find(
+			(slot) => slot.joined && slot.gamepadIndex === null,
+		);
+		renderCursor(
+			this.game,
+			context,
+			keyboardSlot ? PLAYER_COLOURS[keyboardSlot.colourIndex].hex : undefined,
+		);
 	}
 
 	/**
@@ -1284,7 +1340,7 @@ export default class AbilitySelectState extends State {
 		context.roundRect(x, CARD_Y, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS);
 		context.fillStyle = CARD_FILL;
 		context.fill();
-		context.lineWidth = slot.ready ? 6 : 5;
+		context.lineWidth = slot.ready ? 7 : 6;
 		context.lineJoin = "round";
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
@@ -1312,7 +1368,7 @@ export default class AbilitySelectState extends State {
 		const centreX = columnCentre(slot.index);
 
 		renderMenuText(context, this.headerText(slot), centreX, HEADER_Y, {
-			size: 18,
+			size: 24,
 			fill: CARD_TEXT,
 			letterSpacing: 2,
 			stretch: 1,
@@ -1320,11 +1376,44 @@ export default class AbilitySelectState extends State {
 			squish: 0.92,
 		});
 
-		slot.abilities.forEach((ability, row) => {
-			this.drawAbilityRow(context, slot, ability, row);
-		});
+		this.drawTeamIcon(context, slot);
+		slot.abilities.forEach(
+			/** Draw the ability control for one row. */ (ability, row) => {
+				this.drawAbilityRow(context, slot, ability, row);
+			},
+		);
 		this.drawAvatar(context, slot);
 		this.drawColourArrows(context, slot);
+	}
+
+	/**
+	 * Draws the three-player team emblem under the header.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawTeamIcon(context, slot) {
+		const graphic = this.game.images.get(ImageName.SelectComponents);
+
+		if (!graphic) {
+			return;
+		}
+
+		const frame = SELECT_COMPONENT_FRAMES.team;
+		const width = TEAM_WIDTH;
+		const height = width * (frame.height / frame.width);
+
+		drawTinted(
+			context,
+			graphic.image,
+			frame,
+			CARD_BORDER,
+			columnCentre(slot.index) - width / 2,
+			TEAM_TOP,
+			width,
+			height,
+		);
 	}
 
 	/**
@@ -1332,24 +1421,43 @@ export default class AbilitySelectState extends State {
 	 * @param {AbilitySelectSlot} slot Joined slot.
 	 */
 	drawColourArrows(context, slot) {
+		const focused =
+			!slot.ready &&
+			slot.gamepadIndex !== null &&
+			slot.selectedRow === slot.abilities.length;
+
+		if (!focused && !this.isColourRowHovered(slot)) {
+			return;
+		}
+
 		for (const direction of /** @type {const} */ ([-1, 1])) {
 			const { x, width } = arrowArea(slot.index, COLOUR_CENTRE_Y, direction);
 			const hovered =
 				this.hoveredControl?.type === "colour" &&
 				this.hoveredControl.slot === slot.index &&
 				this.hoveredControl.direction === direction;
-			const focused =
-				!slot.ready &&
-				slot.gamepadIndex !== null &&
-				slot.selectedRow === slot.abilities.length;
 			this.drawChevron(
 				context,
 				x + width / 2,
 				COLOUR_CENTRE_Y,
 				direction,
-				hovered || focused,
+				hovered,
 			);
 		}
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Slot whose avatar or colour arrows may be under the pointer.
+	 * @returns {boolean} Whether the pointer is on the colour row.
+	 */
+	isColourRowHovered(slot) {
+		const mouse = this.game.input.getMousePosition();
+
+		return (
+			mouse.x >= columnX(slot.index) &&
+			mouse.x <= columnX(slot.index) + CARD_WIDTH &&
+			Math.abs(mouse.y - COLOUR_CENTRE_Y) <= ARROW_HIT_HEIGHT / 2
+		);
 	}
 
 	/**
@@ -1369,17 +1477,14 @@ export default class AbilitySelectState extends State {
 			this.hoveredControl?.type === "ability" &&
 			this.hoveredControl.slot === slot.index &&
 			this.hoveredControl.row === row;
+		const rowFocused =
+			!slot.ready && slot.gamepadIndex !== null && slot.selectedRow === row;
 
 		context.save();
 		context.beginPath();
 		context.arc(centreX, centreY, SLOT_RADIUS, 0, Math.PI * 2);
-		context.fillStyle = WELL_FILL;
-		context.fill();
-		context.lineWidth = 4;
-		context.strokeStyle =
-			!slot.ready && slot.gamepadIndex !== null && slot.selectedRow === row
-				? ORANGE.fill
-				: WELL_BORDER;
+		context.lineWidth = 6;
+		context.strokeStyle = rowFocused ? ORANGE.fill : WELL_BORDER;
 		context.stroke();
 		context.restore();
 
@@ -1392,7 +1497,7 @@ export default class AbilitySelectState extends State {
 			SLOT_ICON_SIZE * (1 + pop * 0.1),
 		);
 
-		if (rowHovered) {
+		if (rowHovered || rowFocused) {
 			this.drawChevron(
 				context,
 				x + ARROW_CENTRE,
@@ -1523,7 +1628,7 @@ export default class AbilitySelectState extends State {
 	/**
 	 * Draws the blue input badge above a card with the keyboard-and-mouse art
 	 * from MouseIndicators.png. The circle is drawn behind the card so its lower
-	 * arc is covered by the card's top edge, and the device icons sit inside it.
+	 * arc is covered by the card's top edge, and the device icons sit across it.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
@@ -1538,7 +1643,7 @@ export default class AbilitySelectState extends State {
 		context.arc(centreX, INPUT_HEADER_Y, INPUT_HEADER_RADIUS, 0, Math.PI * 2);
 		context.fillStyle = CARD_FILL;
 		context.fill();
-		context.lineWidth = 5;
+		context.lineWidth = 6;
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
 		context.restore();
@@ -1549,7 +1654,7 @@ export default class AbilitySelectState extends State {
 
 		if (slot.gamepadIndex !== null) {
 			const controller = INPUT_ICON_FRAMES.controller;
-			const height = 58;
+			const height = 62;
 			const width = height * (controller.width / controller.height);
 
 			context.drawImage(
@@ -1637,7 +1742,7 @@ export default class AbilitySelectState extends State {
 		}
 
 		if (bopl) {
-			const boplWidth = 94;
+			const boplWidth = 90;
 			const boplHeight = boplWidth * (frame.height / frame.width);
 
 			context.drawImage(
@@ -1676,7 +1781,7 @@ export default class AbilitySelectState extends State {
 		context.arc(0, 0, CHECK_RADIUS, 0, Math.PI * 2);
 		context.fillStyle = isHovered ? "#29d6f2" : CARD_FILL;
 		context.fill();
-		context.lineWidth = 5;
+		context.lineWidth = 6;
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
 
@@ -1839,7 +1944,7 @@ export default class AbilitySelectState extends State {
 	renderHint(context) {
 		context.save();
 		context.beginPath();
-		context.roundRect(CANVAS_WIDTH / 2 - 320, 674, 640, 30, 15);
+		context.roundRect(CANVAS_WIDTH / 2 - 320, 690, 640, 26, 13);
 		context.fillStyle = HINT_PLATE;
 		context.fill();
 		context.restore();
@@ -1848,11 +1953,11 @@ export default class AbilitySelectState extends State {
 			context,
 			"D-PAD: EDIT   A: READY   START: PLAY   B / ESC: BACK",
 			CANVAS_WIDTH / 2,
-			689,
+			703,
 			{
-				size: 13,
+				size: 12,
 				fill: "#e1f4ff",
-				letterSpacing: 1.2,
+				letterSpacing: 1.1,
 				stretch: 1,
 				weight: 0,
 				squish: 0.92,

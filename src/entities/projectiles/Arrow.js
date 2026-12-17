@@ -153,6 +153,7 @@ export default class Arrow extends Projectile {
 		const arena = this.owner.arena;
 		const projectiles =
 			arena?.projectiles.filter(
+				/** Keep other projectiles that the arrow can knock back. */
 				(projectile) => projectile !== this && projectile.canBeKnockedBack(),
 			) ?? [];
 		const targets = arena
@@ -185,7 +186,10 @@ export default class Arrow extends Projectile {
 			}
 		}
 
-		hits.sort((a, b) => a.fraction - b.fraction);
+		hits.sort(
+			/** Resolve hits in the order the arrow reaches them. */ (a, b) =>
+				a.fraction - b.fraction,
+		);
 		for (const { target, fraction } of hits) {
 			if (
 				target instanceof Platform ||

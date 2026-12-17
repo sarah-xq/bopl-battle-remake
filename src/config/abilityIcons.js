@@ -10,6 +10,7 @@ export const ABILITY_ORDER = [
 	AbilityType.GrowRay,
 	AbilityType.ShrinkRay,
 	AbilityType.Bow,
+	AbilityType.DeathLaser,
 	AbilityType.Rock,
 	AbilityType.RockThrow,
 ];

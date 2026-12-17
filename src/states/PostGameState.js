@@ -1,5 +1,6 @@
 import State from "@lib/State.js";
-import { StateName } from "@src/enums.js";
+import { CursorName, StateName } from "@src/enums.js";
+import { cursorColour, renderCursor, setCursor } from "@src/services/cursor.js";
 
 // Seconds the arena keeps running after the round is decided, before the
 // score screen: long enough for the death splat to finish.
@@ -23,6 +24,7 @@ export default class PostGameState extends State {
 	 */
 	enter(props) {
 		super.enter(props);
+		setCursor(this.game, CursorName.None);
 		this.timeLeft = POST_GAME_DELAY;
 	}
 
@@ -47,5 +49,6 @@ export default class PostGameState extends State {
 	 */
 	render(context) {
 		this.props?.arena.render(context);
+		renderCursor(this.game, context, cursorColour(this.props?.players));
 	}
 }

@@ -26,12 +26,13 @@ export default class PlayerControls {
 		this.usesKeyboard = slot.inputDevice === InputDevice.Keyboard;
 	}
 
+	/** Updates the stored aim from the controller's right stick. */
 	update() {
 		if (this.gamepadIndex === undefined) {
 			return;
 		}
 
-		const { x, y } = this.game.controller.getStick(this.gamepadIndex, 2);
+		const { x, y } = this.game.controller.getStick(this.gamepadIndex, 0);
 		const length = Math.hypot(x, y);
 		// Keep the last aim when the stick returns to centre.
 		if (length > STICK_DEAD_ZONE) {
@@ -39,6 +40,7 @@ export default class PlayerControls {
 		}
 	}
 
+	/** Returns a signed horizontal movement input. */
 	getMoveDirection() {
 		if (this.gamepadIndex !== undefined) {
 			const { x } = this.game.controller.getStick(this.gamepadIndex, 0);
@@ -54,6 +56,7 @@ export default class PlayerControls {
 		return 0;
 	}
 
+	/** Checks and consumes the jump press for this input device. */
 	isJumpPressed() {
 		if (this.gamepadIndex !== undefined) {
 			return this.game.controller.isButtonPressed(

@@ -131,15 +131,20 @@ const MENU_BUTTONS = [
 ];
 
 /** @type {readonly TitleMenuButton[]} */
-const BUTTONS = MENU_BUTTONS.map(({ centreY, ...button }) => ({
-	...button,
-	area: {
-		x: CANVAS_WIDTH / 2 - button.width / 2,
-		y: centreY - button.height / 2,
-		width: button.width,
-		height: button.height,
-	},
-}));
+const BUTTONS = MENU_BUTTONS.map(
+	/** Convert a menu option into a positioned button. */ ({
+		centreY,
+		...button
+	}) => ({
+		...button,
+		area: {
+			x: CANVAS_WIDTH / 2 - button.width / 2,
+			y: centreY - button.height / 2,
+			width: button.width,
+			height: button.height,
+		},
+	}),
+);
 
 const INTRO_TOTAL = INTRO_STAGGER * (BUTTONS.length - 1) + INTRO_DURATION;
 const OUTRO_TOTAL = OUTRO_STAGGER * (BUTTONS.length - 1) + OUTRO_DURATION;
@@ -306,8 +311,9 @@ export default class TitleScreenState extends State {
 	updateMenu() {
 		const { controller, input } = this.game;
 		const mouse = input.getMousePosition();
-		const hovered = BUTTONS.findIndex((button) =>
-			isOverButton(mouse, button.area),
+		const hovered = BUTTONS.findIndex(
+			/** Test whether the pointer is over this button. */ (button) =>
+				isOverButton(mouse, button.area),
 		);
 		const isMouseOver =
 			mouse.x !== this.lastMouse.x || mouse.y !== this.lastMouse.y;
@@ -327,13 +333,19 @@ export default class TitleScreenState extends State {
 		}
 
 		if (
-			UP_KEYS.some((key) => input.isKeyPressed(key)) ||
+			UP_KEYS.some(
+				/** Check for a key that moves the selection up. */ (key) =>
+					input.isKeyPressed(key),
+			) ||
 			controller.isAnyButtonPressed(GamepadButton.DpadUp)
 		) {
 			this.selectedIndex =
 				this.selectedIndex <= 0 ? BUTTONS.length - 1 : this.selectedIndex - 1;
 		} else if (
-			DOWN_KEYS.some((key) => input.isKeyPressed(key)) ||
+			DOWN_KEYS.some(
+				/** Check for a key that moves the selection down. */ (key) =>
+					input.isKeyPressed(key),
+			) ||
 			controller.isAnyButtonPressed(GamepadButton.DpadDown)
 		) {
 			this.selectedIndex = (this.selectedIndex + 1) % BUTTONS.length;
@@ -381,7 +393,7 @@ export default class TitleScreenState extends State {
 		const stateName = button.stateName;
 
 		this.pendingAction = stateName
-			? () => {
+			? /** Open the selected state after the menu animation. */ () => {
 					this.game.sounds.play(SoundName.Bonus2);
 
 					// Keep the menu music playing between menu screens.
@@ -391,7 +403,7 @@ export default class TitleScreenState extends State {
 
 					this.game.stateMachine.change(stateName);
 				}
-			: () => {
+			: /** Close the game window if the browser allows it. */ () => {
 					// Browsers only allow this for windows a script opened, such
 					// as the itch.io game frame; elsewhere the tab stays open.
 					window.close();
@@ -545,17 +557,22 @@ export default class TitleScreenState extends State {
 			this.elapsed,
 		);
 
-		BUTTONS.forEach((button, index) => {
-			const offset = this.menuOffset(index);
-
-			renderMenuButton(
-				context,
+		BUTTONS.forEach(
+			/** Draw one title button at its current animation offset. */ (
 				button,
-				index === this.selectedIndex,
-				offset.x,
-				offset.y,
-			);
-		});
+				index,
+			) => {
+				const offset = this.menuOffset(index);
+
+				renderMenuButton(
+					context,
+					button,
+					index === this.selectedIndex,
+					offset.x,
+					offset.y,
+				);
+			},
+		);
 
 		if (this.creditsPhase !== "closed") {
 			this.renderCredits(context);

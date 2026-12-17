@@ -23,7 +23,9 @@ export default class PlayerJumpState extends PlayerState {
 	constructor(game, player) {
 		super(game, player);
 		this.animation = new Animation(
-			SHEET.frames.map((_, index) => index),
+			SHEET.frames.map(
+				/** Generate the jump animation frame indices. */ (_, index) => index,
+			),
 			0.08,
 		);
 	}

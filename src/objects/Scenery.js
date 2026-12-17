@@ -83,19 +83,25 @@ export default class Scenery {
 		// through its animation so they don't all pulse together.
 		const width = ArenaView.right - ArenaView.left;
 		const depth = ArenaView.bottom - WATER_LEVEL;
-		this.foam = Array.from({ length: FOAM_COUNT }, (_, index) => {
-			const animation = new Animation(
-				FOAM.frames.map((_, frame) => frame),
-				FOAM_FRAME_INTERVAL,
-			);
-			animation.setCurrentFrame((index * 3) % FOAM.frames.length);
+		this.foam = Array.from(
+			{ length: FOAM_COUNT },
+			/** Create one drifting water fleck. */ (_, index) => {
+				const animation = new Animation(
+					FOAM.frames.map(
+						/** Generate the fleck animation frame indices. */ (_, frame) =>
+							frame,
+					),
+					FOAM_FRAME_INTERVAL,
+				);
+				animation.setCurrentFrame((index * 3) % FOAM.frames.length);
 
-			return {
-				x: ArenaView.left + ((index + 0.5) / FOAM_COUNT) * width,
-				y: WATER_LEVEL + depth * (0.2 + ((index * 7) % 4) * 0.2),
-				animation,
-			};
-		});
+				return {
+					x: ArenaView.left + ((index + 0.5) / FOAM_COUNT) * width,
+					y: WATER_LEVEL + depth * (0.2 + ((index * 7) % 4) * 0.2),
+					animation,
+				};
+			},
+		);
 	}
 
 	/**
@@ -107,11 +113,14 @@ export default class Scenery {
 
 		const span =
 			ArenaView.right - ArenaView.left + FOAM.frames[0].width * FOAM_SCALE;
-		this.foam.forEach((fleck) => {
-			fleck.animation.update(dt);
-			fleck.x =
-				ArenaView.left + ((fleck.x - ArenaView.left + FOAM_DRIFT * dt) % span);
-		});
+		this.foam.forEach(
+			/** Advance one fleck's movement and animation. */ (fleck) => {
+				fleck.animation.update(dt);
+				fleck.x =
+					ArenaView.left +
+					((fleck.x - ArenaView.left + FOAM_DRIFT * dt) % span);
+			},
+		);
 	}
 
 	/**
@@ -243,23 +252,28 @@ export default class Scenery {
 			return;
 		}
 
-		CUBES.forEach(({ piece, x, y, scale }, index) => {
-			const bob =
-				Math.sin((this.time / CUBE_BOB_TIME) * Math.PI * 2 + index * 1.7) *
-				CUBE_BOB;
+		CUBES.forEach(
+			/** Draw one bobbing cube from the scenery sheet. */ (
+				{ piece, x, y, scale },
+				index,
+			) => {
+				const bob =
+					Math.sin((this.time / CUBE_BOB_TIME) * Math.PI * 2 + index * 1.7) *
+					CUBE_BOB;
 
-			context.drawImage(
-				image,
-				piece.x,
-				piece.y,
-				piece.width,
-				piece.height,
-				x,
-				y + bob,
-				piece.width * scale,
-				piece.height * scale,
-			);
-		});
+				context.drawImage(
+					image,
+					piece.x,
+					piece.y,
+					piece.width,
+					piece.height,
+					x,
+					y + bob,
+					piece.width * scale,
+					piece.height * scale,
+				);
+			},
+		);
 	}
 
 	/**
@@ -278,6 +292,7 @@ export default class Scenery {
 		const surfaceAt = (x) =>
 			WATER_LEVEL +
 			Math.sin((x / RIPPLE_LENGTH) * Math.PI * 2 + phase) * RIPPLE_HEIGHT;
+		/** Trace the water surface used to clip its layers. */
 		const traceSurface = () => {
 			for (let x = left; x <= right + 8; x += 8) {
 				context.lineTo(x, surfaceAt(x));
@@ -323,23 +338,29 @@ export default class Scenery {
 			return;
 		}
 
-		this.foam.forEach(({ x, y, animation }) => {
-			const frame = FOAM.frames[animation.getCurrentFrame()];
-			const width = frame.width * FOAM_SCALE;
-			const height = frame.height * FOAM_SCALE;
+		this.foam.forEach(
+			/** Draw one animated fleck at its current position. */ ({
+				x,
+				y,
+				animation,
+			}) => {
+				const frame = FOAM.frames[animation.getCurrentFrame()];
+				const width = frame.width * FOAM_SCALE;
+				const height = frame.height * FOAM_SCALE;
 
-			context.drawImage(
-				image,
-				frame.x,
-				frame.y,
-				frame.width,
-				frame.height,
-				x - width,
-				y - height / 2,
-				width,
-				height,
-			);
-		});
+				context.drawImage(
+					image,
+					frame.x,
+					frame.y,
+					frame.width,
+					frame.height,
+					x - width,
+					y - height / 2,
+					width,
+					height,
+				);
+			},
+		);
 	}
 }
 
@@ -351,8 +372,10 @@ export default class Scenery {
  */
 function createSeaGradient(context, top, bottom) {
 	const gradient = context.createLinearGradient(0, top, 0, bottom);
-	SEA_COLOURS.forEach(({ at, colour }) => {
-		gradient.addColorStop(at, colour);
-	});
+	SEA_COLOURS.forEach(
+		/** Draw one coloured spot in the water. */ ({ at, colour }) => {
+			gradient.addColorStop(at, colour);
+		},
+	);
 	return gradient;
 }

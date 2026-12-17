@@ -20,6 +20,26 @@ const MUSIC_FILES = {
 		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_LoopIntro-06262021.ogg",
 	[MusicName.FriendshipLoop]:
 		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/FRIENDSHIP_Loop-06262021.ogg",
+	[MusicName.TheBoplIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/THE_BOPL_LoopIntro(with reverb tail)-06262021.ogg",
+	[MusicName.TheBoplLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/THE_BOPL_Loop-06262021.ogg",
+	[MusicName.PumpItUpIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/PUMPITUP-LoopIntro-30Sep2023.ogg",
+	[MusicName.PumpItUpLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/PUMPITUP-Loop-30Sep2024.ogg",
+	[MusicName.LightningCruiserIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/LIGHTNINGCRUISER-LoopIntro-30sep2023.ogg",
+	[MusicName.LightningCruiserLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/LIGHTNINGCRUISER-Loop-30sep2023.ogg",
+	[MusicName.DontGetHitIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/DONTGETHIT_REDUX-LoopIntro-14NOV2023_BOOSTED.ogg",
+	[MusicName.DontGetHitLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/DONTGETHIT_REDUX-Loop-14NOV2023_BOOSTED.ogg",
+	[MusicName.BattleBlobsIntro]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/BATTLE_BLOBS_LoopIntro-02152022.ogg",
+	[MusicName.BattleBlobsLoop]:
+		"./assets/BOPL_HOLY_GRAIL/Assets/AudioClip/BATTLE_BLOBS_Loop-02152022.ogg",
 };
 
 /**
@@ -355,17 +375,23 @@ export const imageDefinitions = [
  * @type {readonly SoundDefinition[]}
  */
 export const soundDefinitions = [
-	...Object.entries(soundGroups).flatMap(([group, count]) =>
-		Array.from({ length: count }, (_, index) => ({
-			name: getSoundName(group, index),
-			path: getSoundPath(group, index),
-			volume: soundVolumes[group] ?? SOUND_VOLUME,
-			loop: LOOPING_SOUND_GROUPS.has(group),
-		})),
+	...Object.entries(soundGroups).flatMap(
+		/** Expand each sound group into its numbered assets. */ ([group, count]) =>
+			Array.from(
+				{ length: count },
+				/** Build the definition for one sound variant. */ (_, index) => ({
+					name: getSoundName(group, index),
+					path: getSoundPath(group, index),
+					volume: soundVolumes[group] ?? SOUND_VOLUME,
+					loop: LOOPING_SOUND_GROUPS.has(group),
+				}),
+			),
 	),
-	...Object.values(MusicName).map((name) => ({
-		name,
-		path: MUSIC_FILES[name],
-		volume: MUSIC_VOLUME,
-	})),
+	...Object.values(MusicName).map(
+		/** Build an asset definition for one named track file. */ (name) => ({
+			name,
+			path: MUSIC_FILES[name],
+			volume: MUSIC_VOLUME,
+		}),
+	),
 ];

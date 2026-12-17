@@ -235,13 +235,16 @@ export default class PlayerGroundedState extends PlayerState {
 		 * @param {number} startAngle
 		 * @returns {(distance: number) => Point}
 		 */
-		const arc = (centerX, centerY, startAngle) => (distance) => {
-			const angle = startAngle - distance / radius;
-			return {
-				x: centerX + radius * Math.cos(angle),
-				y: centerY + radius * Math.sin(angle),
+		const arc =
+			(centerX, centerY, startAngle) =>
+			/** Find a point along one rounded corner at the given distance. */
+			(distance) => {
+				const angle = startAngle - distance / radius;
+				return {
+					x: centerX + radius * Math.cos(angle),
+					y: centerY + radius * Math.sin(angle),
+				};
 			};
-		};
 
 		// Goes anticlockwise on screen, starting at the top side's right end.
 		// That direction makes getCurveUnitNormal point out of the platform.
@@ -249,21 +252,25 @@ export default class PlayerGroundedState extends PlayerState {
 		const segments = [
 			{
 				length: width,
+				/** Find a point along the top edge. */
 				at: (distance) => ({ x: x + width - distance, y: y - radius }),
 			}, // Top side
 			{ length: arcLength, at: arc(x, y, -Math.PI / 2) }, // Top-left corner
 			{
 				length: height,
+				/** Find a point along the left edge. */
 				at: (distance) => ({ x: x - radius, y: y + distance }),
 			}, // Left side
 			{ length: arcLength, at: arc(x, y + height, Math.PI) }, // Bottom-left corner
 			{
 				length: width,
+				/** Find a point along the bottom edge. */
 				at: (distance) => ({ x: x + distance, y: y + height + radius }),
 			}, // Bottom side
 			{ length: arcLength, at: arc(x + width, y + height, Math.PI / 2) }, // Bottom-right corner
 			{
 				length: height,
+				/** Find a point along the right edge. */
 				at: (distance) => ({
 					x: x + width + radius,
 					y: y + height - distance,
@@ -338,7 +345,11 @@ export default class PlayerGroundedState extends PlayerState {
 
 		const distanceBefore = segments
 			.slice(0, index)
-			.reduce((total, segment) => total + segment.length, 0);
+			.reduce(
+				/** Sum the lengths of the perimeter segments. */ (total, segment) =>
+					total + segment.length,
+				0,
+			);
 
 		const t = (distanceBefore + distanceAlong) / perimeter;
 
