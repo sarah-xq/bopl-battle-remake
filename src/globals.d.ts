@@ -36,6 +36,8 @@ declare global {
 		id: number;
 		position: Point;
 		velocity: Point;
+		/** How fast it turns, in radians per physics step. */
+		angularVelocity: number;
 		force: Point;
 		constraintImpulse: Point & { angle: number };
 		vertices: Point[];
@@ -59,11 +61,20 @@ declare global {
 		collisionFilter: { category: number; mask: number; group: number };
 	};
 
+	/** A one-off effect the arena plays until it's done, like a splash. */
+	type ArenaEffect = {
+		readonly isDone: boolean;
+		update(dt: number): void;
+		render(context: CanvasRenderingContext2D): void;
+	};
+
 	/** The pair of bodies in one Matter collision. */
 	type MatterPair = {
 		bodyA: MatterBody;
 		bodyB: MatterBody;
 		isActive: boolean;
+		/** Whether either body is a sensor, so nothing is pushed apart. */
+		isSensor: boolean;
 		collision: { normal: Point; depth: number };
 	};
 
@@ -211,6 +222,10 @@ declare global {
 		readonly stretch?: number;
 		readonly weight?: number;
 		readonly squish?: number;
+		/** A colour to outline each letter in, like the winner screen's black edge. */
+		readonly outline?: string;
+		/** How far the outline reaches past the letter, in pixels. */
+		readonly outlineWidth?: number;
 	};
 
 	/** One title screen button: its label, its pill and its text style. */

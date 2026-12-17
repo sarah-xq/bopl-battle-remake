@@ -14,17 +14,16 @@ const { Bodies, Body, Composite } = matter;
 export const GRENADE_ART_UNITS = 84 / 45;
 
 /**
- * How big the grenade is in the arena, in pixels: its art's own size next to
- * the player's. The player's art is drawn at a radius of 20 pixels for its
- * 2.06-unit body (PLAYER_ART_RADIUS and PLAYER_BODY_UNITS), so a unit is
- * 20 / 1.03 pixels and the 1.87-unit ball comes out about 18 pixels across
- * its radius. Written out rather than imported from Player.js, which would
- * be a circular import.
+ * How big the grenade is in the arena, in pixels. A Bopl unit is 20 / 1.03
+ * pixels (SCREEN_PIXELS_PER_UNIT), so the 1.87-unit ball comes out about
+ * 18 pixels across its radius.
  */
 export const GRENADE_RADIUS = 18;
 
-// Seconds from the throw to the explosion. Fixed, so a throw always plays the same.
-const FUSE_TIME = 1.75;
+// Seconds from pulling the pin to the explosion. The fuse starts burning as
+// soon as the player starts holding the grenade (see PlayerGrenadeState), so
+// holding too long blows it up in their hand.
+export const FUSE_TIME = 3;
 
 // How far the explosion reaches from the grenade's centre, in pixels.
 export const BLAST_RADIUS = 80;
@@ -66,6 +65,11 @@ export default class Grenade extends Projectile {
 	/** @type {Animation<number> | undefined} */
 	explosion;
 
+	/** @returns {boolean} Whether it can still fall into the water: not once it has gone off. */
+	canSplash() {
+		return super.canSplash() && !this.explosion;
+	}
+
 	/**
 	 * Builds a grenade's body and throws it.
 	 *
@@ -73,9 +77,10 @@ export default class Grenade extends Projectile {
 	 * @param {Player} owner The player throwing it.
 	 * @param {Point} position Where it leaves the hand.
 	 * @param {Point} velocity Pixels per physics step.
+	 * @param {number} [fuse] Seconds left on the fuse; less than FUSE_TIME if it was held.
 	 * @returns {Grenade} The thrown grenade.
 	 */
-	static throw(game, owner, position, velocity) {
+	static throw(game, owner, position, velocity, fuse = FUSE_TIME) {
 		const body = Bodies.circle(position.x, position.y, GRENADE_RADIUS, {
 			restitution: 0.6,
 			friction: 0.05,
@@ -93,16 +98,18 @@ export default class Grenade extends Projectile {
 		Body.setVelocity(body, velocity);
 		Body.setAngularVelocity(body, velocity.x >= 0 ? SPIN : -SPIN);
 
-		return new Grenade(game, body, owner);
+		return new Grenade(game, body, owner, fuse);
 	}
 
 	/**
 	 * @param {GameServices} game Browser and game services.
 	 * @param {MatterBody} body The grenade's body, a circle of GRENADE_RADIUS.
 	 * @param {Player} owner The player who threw it.
+	 * @param {number} [fuse] Seconds until it explodes.
 	 */
-	constructor(game, body, owner) {
+	constructor(game, body, owner, fuse = FUSE_TIME) {
 		super(game, body, owner);
+		this.fuse = Math.max(0, fuse);
 		this.loadSheet(projectileSheets.grenade);
 	}
 
@@ -151,10 +158,10 @@ export default class Grenade extends Projectile {
 			return;
 		}
 
-		const ownerBody = this.owner.body;
-		const clearance = GRENADE_RADIUS + (ownerBody.circleRadius ?? 0);
+		// The owner's widest reach, so it's clear of their sides too.
+		const clearance = GRENADE_RADIUS + this.owner.halfWidth;
 
-		if (this.distanceTo(ownerBody.position, this.body) > clearance) {
+		if (this.distanceTo(this.owner.body.position, this.body) > clearance) {
 			collisionFilter.group = 0;
 		}
 	}
@@ -198,7 +205,13 @@ export default class Grenade extends Projectile {
 		Composite.remove(world, this.body);
 
 		this.owner.arena?.players.forEach((player) => {
-			const reach = BLAST_RADIUS + (player.body.circleRadius ?? 0);
+			// To the player's edge on the side facing the blast.
+			const reach =
+				BLAST_RADIUS +
+				player.getEdgeDistance({
+					x: centre.x - player.body.position.x,
+					y: centre.y - player.body.position.y,
+				});
 
 			if (
 				!player.isDead &&

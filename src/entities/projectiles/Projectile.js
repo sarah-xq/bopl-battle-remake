@@ -17,6 +17,20 @@ export default class Projectile extends GameObject {
 	/** Resolves projectile movement after one fixed physics step. */
 	afterPhysicsStep() {}
 
+	/**
+	 * @returns {boolean} Whether this can fall into the water: the arena then removes it with a splash.
+	 */
+	canSplash() {
+		return !this.shouldCleanUp && !this.isDead;
+	}
+
+	/**
+	 * @returns {boolean} Whether the arena draws this behind the platforms, as for an arrow stuck in a wall.
+	 */
+	isBehindPlatforms() {
+		return false;
+	}
+
 	/** @returns {boolean} Whether an impact can redirect this projectile. */
 	canBeKnockedBack() {
 		return !this.body.isStatic && !this.shouldCleanUp && !this.isDead;

@@ -1,11 +1,20 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import Player from "@src/entities/Player.js";
+import Platform from "@src/entities/platforms/Platform.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
-import { EventName, InputDevice, SoundName } from "@src/enums.js";
+import {
+	EventName,
+	InputDevice,
+	PlayerStateName,
+	SoundName,
+} from "@src/enums.js";
+import Scenery from "@src/objects/Scenery.js";
+import WaterSplash from "@src/objects/WaterSplash.js";
+import { applyArenaCamera } from "@src/services/camera.js";
 import { createPlatform } from "@src/services/PlatformFactory.js";
 import { engine, matter, world } from "@src/services/physics.js";
 
-const { Composite, Engine, Events } = matter;
+const { Composite, Engine, Events, Query } = matter;
 
 // Matter steps at this fixed size, in milliseconds, whatever the display's refresh rate.
 export const PHYSICS_STEP = 1000 / 60;
@@ -25,6 +34,27 @@ const EAT_REACH = 4;
 // Seconds the whole arena freezes when someone is eaten.
 const EAT_HITSTOP = 0.1;
 
+// Squishing: two platforms touching a player count as pressing from opposite
+// sides when the directions they push in are at least this far apart: -1 is
+// head on, -0.5 is 120 degrees.
+const SQUISH_OPPOSITION = -0.5;
+// How fast, in pixels per physics step, the two platforms must be closing
+// in on the player to squish them.
+const SQUISH_CLOSING_SPEED = 0.3;
+// How deep, in pixels, the two platforms can sink into the player between
+// them before the player is squished even if nothing is moving: the gap is
+// too narrow for them to fit.
+const SQUISH_DEPTH = 8;
+
+/**
+ * Where a platform touches a player, for squishing.
+ *
+ * @typedef {object} SquishContact
+ * @property {Platform} platform The platform touching the player.
+ * @property {Point} normal The way it pushes, from the platform into the player.
+ * @property {number} depth How far it overlaps the player, in pixels.
+ */
+
 /**
  * Everything in play for one round: the map's platforms, the players, and
  * whatever their abilities launch. It owns the physics world for the round
@@ -36,6 +66,14 @@ export default class Arena {
 
 	/** @type {Projectile[]} */
 	projectiles = [];
+
+	/**
+	 * One-off effects playing in the arena, like splashes where things fell
+	 * into the water and the dust of a rock being pulled out of the ground.
+	 *
+	 * @type {ArenaEffect[]}
+	 */
+	effects = [];
 
 	/** @type {Player[]} */
 	players = [];
@@ -51,6 +89,7 @@ export default class Arena {
 		this.game = game;
 		this.map = map;
 		this.background = game.images.get(map.background);
+		this.scenery = new Scenery(game);
 
 		this.platforms = map.platforms.map((definition) =>
 			createPlatform(game, definition),
@@ -75,6 +114,12 @@ export default class Arena {
 		}
 
 		this.stepPhysics(dt);
+		this.scenery.update(dt);
+		this.checkWater();
+		this.effects.forEach((effect) => {
+			effect.update(dt);
+		});
+		this.effects = this.effects.filter((effect) => !effect.isDone);
 
 		[...this.platforms, ...this.players, ...this.projectiles].forEach(
 			(object) => {
@@ -85,6 +130,7 @@ export default class Arena {
 		);
 
 		this.checkEating();
+		this.checkSquishing();
 
 		this.platforms = this.platforms.filter((object) => !object.shouldCleanUp);
 		this.projectiles = this.projectiles.filter(
@@ -125,7 +171,7 @@ export default class Arena {
 
 	/**
 	 * Exits each player's current state and empties the physics world for the
-	 * next round. 
+	 * next round.
 	 *
 	 * @returns {void}
 	 */
@@ -140,6 +186,7 @@ export default class Arena {
 
 		this.players = [];
 		this.projectiles = [];
+		this.effects = [];
 		this.platforms = this.platforms.filter((platform) => {
 			if (platform instanceof PlatformRock) {
 				platform.removeBody();
@@ -207,6 +254,117 @@ export default class Arena {
 	}
 
 	/**
+	 * Anything but a map platform that falls into the water is gone: a player
+	 * drowns, with no splat, and a projectile or a thrown boulder is removed.
+	 * Either way the water splashes where it went in. Checked straight after the physics step, so
+	 * it happens before objects check for leaving the arena themselves.
+	 *
+	 * @returns {void}
+	 */
+	checkWater() {
+		this.players.forEach((player) => {
+			if (!player.isDead && player.isInWater()) {
+				this.splash(player);
+				player.changeState(PlayerStateName.Death, { drowned: true });
+			}
+		});
+
+		this.projectiles.forEach((projectile) => {
+			if (projectile.canSplash() && projectile.isInWater()) {
+				this.splash(projectile);
+				projectile.removeBody();
+			}
+		});
+
+		// A boulder still held overhead is static, so only thrown ones sink.
+		this.platforms.forEach((platform) => {
+			if (
+				platform instanceof PlatformRock &&
+				!platform.body.isStatic &&
+				!platform.shouldCleanUp &&
+				platform.isInWater()
+			) {
+				this.splash(platform);
+				platform.removeBody();
+			}
+		});
+	}
+
+	/**
+	 * @param {ArenaEffect} effect A one-off effect to play until it's done.
+	 * @returns {void}
+	 */
+	addEffect(effect) {
+		this.effects.push(effect);
+	}
+
+	/**
+	 * Plays a splash, and its sound, where an object went into the water.
+	 *
+	 * @param {GameObject} object What fell in.
+	 * @returns {void}
+	 */
+	splash(object) {
+		const { min, max } = object.body.bounds;
+
+		this.addEffect(
+			new WaterSplash(this.game, object.body.position.x, max.x - min.x),
+		);
+		this.game.sounds.play(SoundName.WaterSplash);
+	}
+
+	/**
+	 * Squishes every player caught between two platforms pressing in from
+	 * opposite sides: a moving platform shoving them into another, or two
+	 * closing in. Standing in a gap between still platforms is safe, unless
+	 * it's too narrow for the player to fit at all. Invulnerable players,
+	 * like a rock, can't be squished.
+	 *
+	 * @returns {void}
+	 */
+	checkSquishing() {
+		/** @type {Map<Player, SquishContact[]>} */
+		const contacts = new Map();
+
+		/** @type {MatterPair[]} */
+		const pairs = engine.pairs.list;
+
+		pairs.forEach((pair) => {
+			if (!pair.isActive || pair.isSensor) {
+				return;
+			}
+
+			const a = pair.bodyA.parent.entity;
+			const b = pair.bodyB.parent.entity;
+			const player = a instanceof Player ? a : b instanceof Player ? b : null;
+			const platform =
+				a instanceof Platform ? a : b instanceof Platform ? b : null;
+
+			if (!player || !platform || player.isDead || player.isInvulnerable) {
+				return;
+			}
+
+			// Matter points the normal from bodyB towards bodyA. Turn it to
+			// point from the platform into the player.
+			const { normal, depth } = pair.collision;
+			const sign = player === a ? 1 : -1;
+			const list = contacts.get(player) ?? [];
+			list.push({
+				platform,
+				normal: { x: normal.x * sign, y: normal.y * sign },
+				depth,
+			});
+			contacts.set(player, list);
+		});
+
+		contacts.forEach((list, player) => {
+			if (isSquished(list)) {
+				player.changeState(PlayerStateName.Death);
+			}
+		});
+	}
+
+	/**
 	 * @param {Projectile} projectile Something an ability just launched.
 	 * @returns {void}
 	 */
@@ -229,25 +387,39 @@ export default class Arena {
 		context.fillStyle = SKY_COLOUR;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-		const scale = Math.max(
-			CANVAS_WIDTH / this.background.width,
-			CANVAS_HEIGHT / this.background.height,
+		this.scenery.renderBackdrop(context, this.background);
+
+		// Everything from here on is in arena pixels, zoomed out.
+		context.save();
+		applyArenaCamera(context);
+
+		// Arrows stuck in a wall go behind the platforms, so only the shaft
+		// poking out shows.
+		const behind = this.projectiles.filter((projectile) =>
+			projectile.isBehindPlatforms(),
 		);
-		const width = this.background.width * scale;
-		const height = this.background.height * scale;
-		this.background.render(
-			context,
-			(CANVAS_WIDTH - width) / 2,
-			(CANVAS_HEIGHT - height) / 2,
-			width,
-			height,
+		const inFront = this.projectiles.filter(
+			(projectile) => !projectile.isBehindPlatforms(),
 		);
 
-		[...this.platforms, ...this.players, ...this.projectiles].forEach(
+		[...behind, ...this.platforms, ...this.players, ...inFront].forEach(
 			(object) => {
 				object.render(context);
 			},
 		);
+
+		// The water covers whatever sinks into it, with the arena reflected in
+		// it; splashes and other effects play on top.
+		this.scenery.renderWater(context, () => {
+			[...this.platforms, ...this.players].forEach((object) => {
+				object.render(context);
+			});
+		});
+		this.effects.forEach((effect) => {
+			effect.render(context);
+		});
+
+		context.restore();
 	}
 
 	/**
@@ -273,16 +445,10 @@ export default class Arena {
 					return;
 				}
 
-				const reach =
-					(eater.body.circleRadius ?? 0) +
-					(victim.body.circleRadius ?? 0) +
-					EAT_REACH;
-				const distance = Math.hypot(
-					victim.body.position.x - eater.body.position.x,
-					victim.body.position.y - eater.body.position.y,
-				);
+				// The eater's shape grown by EAT_REACH, against the victim's body.
+				const reach = eater.createProbe(EAT_REACH);
 
-				if (distance <= reach) {
+				if (Query.collides(reach, [victim.body]).length > 0) {
 					this.eat(eater, victim);
 				}
 			});
@@ -313,4 +479,50 @@ export default class Arena {
 		Events.off(engine, EventName.BeforeUpdate, this.onBeforeUpdate);
 		Composite.clear(world, false);
 	}
+}
+
+/**
+ * Whether two of the platforms touching a player squish them: they press in
+ * from opposite sides, and are either closing in or already overlap the
+ * player too deeply for them to fit.
+ *
+ * @param {SquishContact[]} contacts Every platform touching one player.
+ * @returns {boolean} Whether the player is squished.
+ */
+function isSquished(contacts) {
+	return contacts.some((first, index) =>
+		contacts.slice(index + 1).some((second) => {
+			if (first.platform === second.platform) {
+				return false;
+			}
+
+			const facing =
+				first.normal.x * second.normal.x + first.normal.y * second.normal.y;
+
+			if (facing > SQUISH_OPPOSITION) {
+				return false;
+			}
+
+			// How fast each platform moves into the player, together.
+			const closing =
+				getSpeedAlong(first.platform, first.normal) +
+				getSpeedAlong(second.platform, second.normal);
+
+			return (
+				closing > SQUISH_CLOSING_SPEED ||
+				first.depth + second.depth > SQUISH_DEPTH
+			);
+		}),
+	);
+}
+
+/**
+ * @param {Platform} platform A platform touching a player.
+ * @param {Point} direction The way it pushes into the player.
+ * @returns {number} How fast it moves that way, in pixels per physics step.
+ */
+function getSpeedAlong(platform, direction) {
+	const { velocity } = platform.body;
+
+	return velocity.x * direction.x + velocity.y * direction.y;
 }

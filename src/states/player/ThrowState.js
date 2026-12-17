@@ -15,10 +15,21 @@ export default class ThrowState extends PlayerState {
 	userReleased = false;
 
 	/**
-	 * Whether PlayerThrowState gives the player its gentle lift in the air.
-	 * Powers that set their own gravity turn it off.
+	 * The share of gravity the player feels in the air while the ability's
+	 * button is held: very little, so they hang still to aim.
+	 * PlayerThrowState applies it.
 	 */
-	usesAirLift = true;
+	holdGravityScale = 0.05;
+
+	/** The share of gravity once the button is let go and the throw plays out. */
+	releasedGravityScale = 0.3;
+
+	/**
+	 * @returns {boolean} Whether the button is still held to aim or charge.
+	 */
+	isHeld() {
+		return !this.userReleased;
+	}
 
 	/** Ability slot that started this throw. */
 	abilitySlot = 0;

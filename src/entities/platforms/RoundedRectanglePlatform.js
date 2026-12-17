@@ -64,32 +64,89 @@ export default class RoundedRectanglePlatform extends Platform {
 		return this.originalCornerRadius * this.scale;
 	}
 
-	/** The rectangle connecting the rounded corners' centres. */
-	get innerRectangle() {
-		const { x, y } = this.body.position;
-		return this.innerRectangleAt(x, y);
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} width Unrotated width, in pixels.
+	 * @param {number} height Unrotated height, in pixels.
+	 * @returns {void}
+	 */
+	traceShape(context, width, height) {
+		context.beginPath();
+		context.roundRect(
+			-width / 2,
+			-height / 2,
+			width,
+			height,
+			Math.min(this.cornerRadius, width / 2, height / 2),
+		);
 	}
 
 	/**
-	 * The inner rectangle around a chosen centre, used for anchored platform
-	 * geometry so a shifted platform does not move its riders.
+	 * The rectangle connecting the rounded corners' centres, in the
+	 * platform's own frame: centred on (0, 0) and unrotated. A tilted
+	 * platform's inner rectangle is tilted too, so measure against it with
+	 * toLocal() and turn the answer back with toWorld().
 	 *
-	 * @param {number} centerX Centre x in the arena.
-	 * @param {number} centerY Centre y in the arena.
-	 * @returns {Rectangle} The inner rectangle at that centre.
+	 * @returns {Rectangle}
 	 */
-	innerRectangleAt(centerX, centerY) {
+	get innerRectangle() {
 		return Rectangle.fromCenter(
-			centerX,
-			centerY,
+			0,
+			0,
 			this.innerWidth * this.scale,
 			this.innerHeight * this.scale,
 		);
 	}
 
+	/**
+	 * @param {Point} point A point in the arena.
+	 * @param {Point} [center] Where the platform's centre counts as being: its tether point, for players standing on a pushed platform.
+	 * @returns {Point} The same point in the platform's frame: from its centre, with its turn undone.
+	 */
+	toLocal(point, center = this.body.position) {
+		return rotate(
+			{ x: point.x - center.x, y: point.y - center.y },
+			-this.body.angle,
+		);
+	}
+
+	/**
+	 * @param {Point} point A point in the platform's frame.
+	 * @param {Point} [center] Where the platform's centre counts as being, as for toLocal().
+	 * @returns {Point} The same point in the arena.
+	 */
+	toWorld(point, center = this.body.position) {
+		const turned = rotate(point, this.body.angle);
+		return { x: center.x + turned.x, y: center.y + turned.y };
+	}
+
+	/**
+	 * @param {Point} direction A direction in the platform's frame.
+	 * @returns {Point} The same direction in the arena, turned with the platform.
+	 */
+	toWorldDirection(direction) {
+		return rotate(direction, this.body.angle);
+	}
+
 	/** @param {CanvasRenderingContext2D} context */
 	renderDebug(context) {
 		super.renderDebug(context);
+		const { position, angle } = this.body;
+		context.save();
+		context.translate(position.x, position.y);
+		context.rotate(angle);
 		this.innerRectangle.render(context, "blue");
+		context.restore();
 	}
+}
+
+/**
+ * @param {Point} point A point or direction.
+ * @param {number} angle Radians, clockwise on screen.
+ * @returns {Point} It turned about the origin.
+ */
+function rotate({ x, y }, angle) {
+	const cos = Math.cos(angle);
+	const sin = Math.sin(angle);
+	return { x: x * cos - y * sin, y: x * sin + y * cos };
 }

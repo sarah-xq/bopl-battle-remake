@@ -173,12 +173,6 @@ export const imageDefinitions = [
 		height: 2048,
 	},
 	{
-		name: ImageName.SlimeTrail,
-		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/slimeTrail.png",
-		width: 150,
-		height: 150,
-	},
-	{
 		name: ImageName.DeathBackground,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/bgEffect2.png",
 		width: 530,
@@ -212,6 +206,30 @@ export const imageDefinitions = [
 		name: ImageName.Explosion,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MineExplosion.png",
 		width: 2048,
+		height: 2048,
+	},
+	{
+		name: ImageName.WaterSplash,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WaterSplash.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.MachoSmoke,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/MachoSmoke.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
+		name: ImageName.WaterFoam,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/WaterWave.png",
+		width: 256,
+		height: 128,
+	},
+	{
+		name: ImageName.SkyClouds,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SkyComp_optimized.png",
+		width: 4096,
 		height: 2048,
 	},
 	{

@@ -1,20 +1,34 @@
 import Animation from "@lib/Animation.js";
+import { platformSprites } from "@src/config/platforms.js";
 import { abilitySheets } from "@src/config/sprites.js";
 import PlatformRock from "@src/entities/platforms/PlatformRock.js";
-import { PlayerStateName } from "@src/enums.js";
+import { PlayerStateName, SoundName } from "@src/enums.js";
+import MachoSmoke from "@src/objects/MachoSmoke.js";
 import PlayerGroundedState from "./PlayerGroundedState.js";
 
 const SHEET = abilitySheets.rockThrow;
 const FRAMES = SHEET.frames.map((_, index) => index);
-const FRAME_INTERVAL = 1 / 30;
-const LIFT_START_FRAME = 7;
+const FRAME_INTERVAL = 0.05;
+// The rock is ripped out of the ground here (Throw_0013): it appears at the
+// player's side, then rises overhead.
+const LIFT_START_FRAME = 13;
+// The lift ends with the rock overhead (Throw_0019).
 const OVERHEAD_FRAME = 18;
-const HOLD_FRAME = 27;
+// Holding the rock overhead: a waddle from foot to foot while moving
+// (Throw_0019 to Throw_0028), or standing still in the pose the lift ends on.
+const WALK_FRAMES = FRAMES.slice(OVERHEAD_FRAME, 28);
+const WALK_FRAME_INTERVAL = 0.09;
+const STAND_FRAMES = [OVERHEAD_FRAME];
+// The throw, from the wind-up (Throw_0029) to the follow-through.
+const THROW_START_FRAME = 28;
 const THROW_END_FRAME = 40;
+// How fast the thrown rock spins, in radians per physics step.
+const THROW_SPIN = 0.25;
 const HAND_CLEARANCE = 8;
 // Measured from the sprite pivot in the raised-hands frames of MachoThrow3.
-const HELD_ROCK_CENTER = { x: 10, y: -150 };
-const HELD_ROCK_RADIUS = 34;
+const HELD_ROCK_CENTER = { x: 10, y: -160 };
+// Fills the space between the raised hands.
+const HELD_ROCK_RADIUS = 52;
 const PLATFORM_SHRINK_RATIO = 0.95;
 const MIN_PLATFORM_SIZE = 0.25;
 
@@ -44,11 +58,8 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		this.liftSide = player.facingRight ? 1 : -1;
 		this.aim = { x: this.liftSide, y: 0 };
 		const platform = props.sourcePlatform;
-		if (platform.scale > MIN_PLATFORM_SIZE) {
-			platform.resizeTo(
-				Math.max(MIN_PLATFORM_SIZE, platform.scale * PLATFORM_SHRINK_RATIO),
-			);
-		}
+		// Shrinks once the rock is ripped out of it, not before.
+		this.sourcePlatform = platform;
 		player.land(platform);
 		this.stickToPlatform(0);
 
@@ -57,15 +68,91 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 			this.game,
 			player.body.position,
 			HELD_ROCK_RADIUS * player.renderScale,
+			platformSprites[platform.definition.image ?? ""]?.boulder,
 		);
 		this.positionHeldRock(this.heldRock, 0);
-		arena.platforms.push(this.heldRock);
+		// Kept out of the arena, so it isn't drawn, until it's ripped out of
+		// the ground.
+		this.isRockOut = false;
 		this.animation = new Animation(
-			FRAMES.slice(0, HOLD_FRAME + 1),
+			FRAMES.slice(0, OVERHEAD_FRAME + 1),
 			FRAME_INTERVAL,
 			1,
 		);
+		/**
+		 * How the rock is being held once it's overhead: walking with it or
+		 * standing still. Null while it's still being lifted.
+		 *
+		 * @type {"walk" | "stand" | null}
+		 */
+		this.holdPose = null;
 		player.currentFrame = 0;
+	}
+
+	/**
+	 * The rock coming out of the ground: a burst of dust at the player's feet
+	 * and the crunch of rock.
+	 *
+	 * @returns {void}
+	 */
+	playPickupEffects() {
+		const { player } = this;
+		const up = player.surfaceNormal ?? this.up;
+		const feet = player.body.circleRadius ?? 0;
+
+		player.arena?.addEffect(
+			new MachoSmoke(
+				this.game,
+				{
+					x: player.body.position.x - up.x * feet,
+					y: player.body.position.y - up.y * feet,
+				},
+				Math.atan2(up.x, -up.y),
+				player.renderScale * player.pixelsPerUnit,
+			),
+		);
+		this.game.sounds.play(SoundName.RockPickup);
+	}
+
+	/**
+	 * Takes the rock's worth out of the platform it was carved from, unless
+	 * it's already as small as it goes.
+	 *
+	 * @returns {void}
+	 */
+	shrinkSourcePlatform() {
+		const platform = this.sourcePlatform;
+
+		if (
+			platform &&
+			!platform.shouldCleanUp &&
+			platform.scale > MIN_PLATFORM_SIZE
+		) {
+			platform.resizeTo(
+				Math.max(MIN_PLATFORM_SIZE, platform.scale * PLATFORM_SHRINK_RATIO),
+			);
+		}
+	}
+
+	/**
+	 * Once the rock is overhead, waddles while the player moves and stands
+	 * still otherwise.
+	 *
+	 * @returns {void}
+	 */
+	updateHoldPose() {
+		const isWalking = this.player.isOnGround && this.getInputDirection() !== 0;
+		const pose = isWalking ? "walk" : "stand";
+
+		if (pose === this.holdPose) {
+			return;
+		}
+
+		this.holdPose = pose;
+		this.animation = isWalking
+			? new Animation(WALK_FRAMES, WALK_FRAME_INTERVAL)
+			: new Animation(STAND_FRAMES);
+		this.player.currentFrame = this.animation.getCurrentFrame();
 	}
 
 	/**
@@ -75,8 +162,9 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 	positionHeldRock(rock, progress) {
 		const { body, surfaceNormal, facingRight, renderScale } = this.player;
 		this.up = surfaceNormal ?? this.up;
+		// The player's widest reach, so the rock clears their sides.
 		const reach =
-			(body.circleRadius ?? 0) + (rock.body.circleRadius ?? 0) + HAND_CLEARANCE;
+			this.player.halfWidth + (rock.body.circleRadius ?? 0) + HAND_CLEARANCE;
 		const startAngle = Math.PI / 2 + Math.PI / 12;
 		const outward =
 			Math.cos(startAngle) * reach * (1 - progress) -
@@ -88,6 +176,13 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 			x: body.position.x + this.up.x * outward - this.up.y * sideways,
 			y: body.position.y + this.up.y * outward + this.up.x * sideways,
 		});
+	}
+
+	/**
+	 * @returns {boolean} Whether the rock is held overhead, waiting for the button to be let go.
+	 */
+	isHoldingAbility() {
+		return Boolean(this.heldRock) && !this.releaseQueued;
 	}
 
 	/** @param {number} dt Seconds since the previous update. */
@@ -116,6 +211,19 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 
 		animation.update(dt);
 		this.player.currentFrame = animation.getCurrentFrame();
+		if (
+			this.heldRock &&
+			!this.isRockOut &&
+			player.currentFrame >= LIFT_START_FRAME
+		) {
+			this.isRockOut = true;
+			player.arena?.platforms.push(this.heldRock);
+			this.playPickupEffects();
+			this.shrinkSourcePlatform();
+		}
+		if (this.heldRock && (this.holdPose || animation.isDone())) {
+			this.updateHoldPose();
+		}
 		if (!this.heldRock) {
 			if (animation.isDone()) {
 				const nextState =
@@ -127,33 +235,36 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 			return;
 		}
 
-		const progress = Math.max(
-			0,
-			Math.min(
-				1,
-				(player.currentFrame - LIFT_START_FRAME) /
-					(OVERHEAD_FRAME - LIFT_START_FRAME),
-			),
-		);
+		const progress = this.holdPose
+			? 1
+			: Math.max(
+					0,
+					Math.min(
+						1,
+						(player.currentFrame - LIFT_START_FRAME) /
+							(OVERHEAD_FRAME - LIFT_START_FRAME),
+					),
+				);
 		this.positionHeldRock(this.heldRock, progress);
 		this.aim = controls.getAimDirection(this.heldRock.body.position, this.aim);
 
-		if (this.player.currentFrame === HOLD_FRAME) {
-			animation.pause();
-			if (this.releaseQueued) {
-				const aimAlongSurface = this.aim.y * this.up.x - this.aim.x * this.up.y;
-				if (aimAlongSurface !== 0) {
-					this.player.facingRight = aimAlongSurface > 0;
-				}
-				this.heldRock.launch(this.aim);
-				this.heldRock = null;
-				this.animation = new Animation(
-					FRAMES.slice(HOLD_FRAME + 1, THROW_END_FRAME + 1),
-					FRAME_INTERVAL,
-					1,
-				);
-				this.player.currentFrame = this.animation.getCurrentFrame();
+		if (this.holdPose && this.releaseQueued) {
+			const aimAlongSurface = this.aim.y * this.up.x - this.aim.x * this.up.y;
+			if (aimAlongSurface !== 0) {
+				this.player.facingRight = aimAlongSurface > 0;
 			}
+			// Spins the way it's thrown: over the top, towards where it's going.
+			const spin = (aimAlongSurface < 0 ? -1 : 1) * THROW_SPIN;
+			this.heldRock.launch(this.aim, spin);
+			this.heldRock = null;
+			this.holdPose = null;
+			this.game.sounds.play(SoundName.GrenadeThrow);
+			this.animation = new Animation(
+				FRAMES.slice(THROW_START_FRAME, THROW_END_FRAME + 1),
+				FRAME_INTERVAL,
+				1,
+			);
+			this.player.currentFrame = this.animation.getCurrentFrame();
 		}
 	}
 
@@ -161,6 +272,8 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		this.heldRock?.removeBody();
 		this.heldRock = null;
 		this.animation = undefined;
+		this.holdPose = null;
+		this.sourcePlatform = null;
 		this.releaseQueued = false;
 		super.exit();
 	}

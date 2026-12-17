@@ -15,15 +15,17 @@ const FRAME_INTERVAL = 0.05;
  */
 export default class PlayerDeathState extends PlayerState {
 	/**
-	 * @param {{ eaten?: boolean } | undefined} props Set `eaten` when a bigger
-	 * player ate this one: it vanishes into them, with no splat, sound or paint.
+	 * @param {{ eaten?: boolean, drowned?: boolean } | undefined} props Set
+	 * `eaten` when a bigger player ate this one: it vanishes into them. Set
+	 * `drowned` when the player fell into the water: the arena plays a splash
+	 * instead. Either way there's no splat, sound or paint.
 	 * @returns {void}
 	 */
 	enter(props) {
 		super.enter(props);
 		this.player.die();
 
-		if (props?.eaten) {
+		if (props?.eaten || props?.drowned) {
 			this.animation = undefined;
 			return;
 		}
@@ -65,7 +67,7 @@ export default class PlayerDeathState extends PlayerState {
 	 * @returns {void}
 	 */
 	render(context) {
-		// No animation means the player was eaten, so there's nothing to draw.
+		// No animation means the player was eaten or drowned, so there's nothing to draw.
 		if (!this.animation || this.animation.isDone()) {
 			return;
 		}

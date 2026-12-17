@@ -27,4 +27,14 @@ export default class CirclePlatform extends Platform {
 			definition,
 		);
 	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {number} width Diameter, in pixels.
+	 * @returns {void}
+	 */
+	traceShape(context, width) {
+		context.beginPath();
+		context.arc(0, 0, width / 2, 0, Math.PI * 2);
+	}
 }

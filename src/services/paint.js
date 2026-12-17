@@ -1,4 +1,4 @@
-import { getRandomNumber, getRandomPositiveNumber } from "@lib/Random.js";
+import { getRandomPositiveNumber } from "@lib/Random.js";
 import { ImageName } from "@src/enums.js";
 
 // The death splatter: bgEffect2.png. The art is 30 pixels per unit, so
@@ -8,11 +8,11 @@ const SPLATTER_PIXELS_PER_UNIT = 45;
 // How opaque the splatter is, so the platform shows through a little.
 const SPLATTER_ALPHA = 0.75;
 
-// The walking trail: a blob every TRAIL_SPACING pixels walked, its size a
-// multiple of the player's radius, give or take a little.
-const TRAIL_SPACING = 6;
-const TRAIL_RADIUS = 0.75;
-const TRAIL_JITTER = 0.15;
+// The walking trail colours in the platform's gel layer (Platform.revealGel)
+// round the player's feet, every TRAIL_SPACING pixels walked, out to
+// TRAIL_REACH times the player's radius either side.
+const TRAIL_SPACING = 4;
+const TRAIL_REACH = 1.1;
 
 /**
  * Presses the death splatter onto every platform it overlaps, like a mould:
@@ -63,9 +63,9 @@ export const splatterPaint = (player) => {
 };
 
 /**
- * Leaves a trail of slime under a walking player, a blob every few pixels.
- * The blob is centred on the surface, so the half inside the platform shows
- * as a stripe along its edge.
+ * Leaves a trail of slime under a walking player by colouring in the gel
+ * layer already laid along the platform's edge. Walking the same stretch
+ * twice adds nothing; someone else walking it repaints it in their colour.
  *
  * @param {Player} player A player walking on a platform.
  * @param {Point} contact Where the player touches the surface.
@@ -81,11 +81,9 @@ export const paintTrail = (player, contact) => {
 		return;
 	}
 
-	const size = (player.body.circleRadius ?? 0) * TRAIL_RADIUS;
-	player.boundPlatform?.addPaint(
+	player.boundPlatform?.revealGel(
 		contact,
-		// getRandomNumber picks the sign itself: up to TRAIL_JITTER either way.
-		size * (1 + getRandomNumber(0, TRAIL_JITTER)),
+		(player.body.circleRadius ?? 0) * TRAIL_REACH,
 		player.slot.colour,
 	);
 	player.lastTrailPoint = { x: contact.x, y: contact.y };

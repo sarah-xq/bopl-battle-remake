@@ -27,9 +27,12 @@ export const soundGroups = {
 	"menu-click-loud": 1,
 	"menu-tap": 1,
 	"retro-confirm": 1,
+	"rock-transform": 1,
 	"ray-shot": 1,
 	"ray-reload": 1,
 	"ray-hit": 1,
+	"water-splash": 1,
+	"rock-pickup": 1,
 	swallow: 1,
 };
 
@@ -65,9 +68,12 @@ const soundFiles = {
 	"menu-tap-1": "Menu Tap.ogg",
 	"retro-confirm-1": "Retro Confirm Button.ogg",
 	"bite-1": "Single_bite.ogg",
+	"rock-transform-1": "Barrier Bounce SFX.ogg",
 	"ray-shot-1": "SCIFIWeapon5.ogg",
 	"ray-reload-1": "Sci Fi Pistol Reload 1.ogg",
 	"ray-hit-1": "Warp Zap 4.ogg",
+	"water-splash-1": "Small Water Splash.ogg",
+	"rock-pickup-1": "Rock Impact and Debris 1.ogg",
 	"swallow-1": "Swallow_1.ogg",
 };
 

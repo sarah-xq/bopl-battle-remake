@@ -46,6 +46,17 @@ export default class PlayerState extends State {
 	}
 
 	/**
+	 * Whether the player is holding an ability's button down to aim or
+	 * charge it. While they are, their cooldowns pause and their ability
+	 * icons fade out.
+	 *
+	 * @returns {boolean} Whether an ability is being held.
+	 */
+	isHoldingAbility() {
+		return false;
+	}
+
+	/**
 	 * Hears about everything this state's player starts touching, so a state
 	 * can react to what it runs into.
 	 *

@@ -1,7 +1,7 @@
 import { GamepadButton } from "@lib/Controller.js";
 import Input from "@lib/Input.js";
 import State from "@lib/State.js";
-import { CANVAS_WIDTH, ROUND_COUNTDOWN } from "@src/config/game.js";
+import { ArenaView, ROUND_COUNTDOWN } from "@src/config/game.js";
 import { maps } from "@src/config/maps.js";
 import { StateName } from "@src/enums.js";
 import Arena from "@src/objects/Arena.js";
@@ -90,7 +90,7 @@ export default class RoundSetupState extends State {
 
 		this.outgoingPlatforms = outgoingArena.platforms.map(({ body }) => {
 			const distanceToClear =
-				CANVAS_WIDTH + OFFSCREEN_MARGIN - body.bounds.min.x;
+				ArenaView.right + OFFSCREEN_MARGIN - body.bounds.min.x;
 
 			return {
 				body,
@@ -150,7 +150,7 @@ export default class RoundSetupState extends State {
 			body.collisionFilter.group = 0;
 			Body.setPosition(body, {
 				x: targetPosition.x,
-				y: -bottomOffset - OFFSCREEN_MARGIN,
+				y: ArenaView.top - bottomOffset - OFFSCREEN_MARGIN,
 			});
 
 			return {

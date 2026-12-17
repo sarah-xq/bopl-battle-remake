@@ -10,6 +10,16 @@ import ThrowState from "./ThrowState.js";
 
 const { Body } = matter;
 
+// Entering a throw in the air brakes the player over this many seconds,
+// before the throw's low gravity lets them drift down. Without it, a throw
+// from a jump carries on rising.
+const BRAKE_TIME = 0.2;
+// The share of the player's speed left once the brake is done. Up and down
+// comes almost to a stop; sideways keeps a little, so a player who jumped
+// while moving drifts on the way they were going as they float down.
+const BRAKE_KEEP_X = 0.3;
+const BRAKE_KEEP_Y = 0.01;
+
 /**
  * Runs whichever throw power the activated ability asked for, then returns
  * to locomotion once that power has finished.
@@ -47,7 +57,67 @@ export default class PlayerThrowState extends PlayerState {
 	enter(props) {
 		super.enter(props);
 		this.stickToSurface(true);
+		this.player.verticalBrakeTime = this.player.isOnGround ? 0 : BRAKE_TIME;
 		this.throwStates.change(props.throwStateName, props);
+		this.applyThrowGravity();
+	}
+
+	/**
+	 * @returns {boolean} Whether the throw's button is still held.
+	 */
+	isHoldingAbility() {
+		const power = this.throwStates.currentState;
+
+		return power instanceof ThrowState && power.isHeld();
+	}
+
+	/**
+	 * Floats the player while the button is held, then a little less once
+	 * it's let go. A share of gravity works the same at every size, unlike a
+	 * fixed upward push, which would lift a shrunk player.
+	 *
+	 * @returns {void}
+	 */
+	applyThrowGravity() {
+		const power = this.throwStates.currentState;
+
+		if (power instanceof ThrowState) {
+			this.player.gravityScale = power.userReleased
+				? power.releasedGravityScale
+				: power.holdGravityScale;
+		}
+	}
+
+	/**
+	 * While the brake lasts, eases the player's speed down smoothly: up and
+	 * down to almost nothing, sideways to BRAKE_KEEP_X of what it was.
+	 *
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	brake(dt) {
+		const { player } = this;
+		// Only the part of this frame that's still inside the brake.
+		const step = Math.min(dt, player.verticalBrakeTime);
+
+		if (step <= 0) {
+			return;
+		}
+
+		player.verticalBrakeTime -= step;
+
+		if (player.isOnGround) {
+			return;
+		}
+
+		// Spread evenly over the brake: after all of BRAKE_TIME, the speed
+		// has been multiplied by exactly BRAKE_KEEP_X and BRAKE_KEEP_Y.
+		const share = step / BRAKE_TIME;
+		const { velocity } = player.body;
+		Body.setVelocity(player.body, {
+			x: velocity.x * BRAKE_KEEP_X ** share,
+			y: velocity.y * BRAKE_KEEP_Y ** share,
+		});
 	}
 
 	/**
@@ -89,6 +159,8 @@ export default class PlayerThrowState extends PlayerState {
 	exit() {
 		this.throwStates.currentState?.exit();
 		this.throwStates.currentState = undefined;
+		this.player.verticalBrakeTime = 0;
+		this.player.gravityScale = 1;
 		// Locomotion sets its own pull again once it knows where the player is.
 		this.player.gravityDirection = null;
 		super.exit();
@@ -100,6 +172,7 @@ export default class PlayerThrowState extends PlayerState {
 	 */
 	update(dt) {
 		this.stickToSurface();
+		this.brake(dt);
 		this.throwStates.update(dt);
 
 		const power = this.throwStates.currentState;
@@ -108,15 +181,7 @@ export default class PlayerThrowState extends PlayerState {
 			this.returnToLocomotion();
 		}
 
-		if (
-			!this.player.isOnGround &&
-			!(power instanceof ThrowState && !power.usesAirLift)
-		) {
-			Body.applyForce(this.player.body, this.player.body.position, {
-				x: 0,
-				y: -0.0005,
-			});
-		}
+		this.applyThrowGravity();
 	}
 
 	/**

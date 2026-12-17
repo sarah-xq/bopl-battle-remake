@@ -40,6 +40,15 @@ export default class Ability {
 	}
 
 	/**
+	 * @returns {number} How much of the cooldown is still to go, from 1 just after use to 0 when it's ready.
+	 */
+	getCooldownProgress() {
+		const { cooldown } = this.definition;
+
+		return cooldown > 0 ? this.cooldownRemaining / cooldown : 0;
+	}
+
+	/**
 	 * @returns {boolean} Whether the ability is off cooldown and its owner can act.
 	 */
 	canUse() {

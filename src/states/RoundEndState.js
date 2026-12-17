@@ -7,7 +7,7 @@ import Timer from "@lib/Timer.js";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@src/config/game.js";
 import { ImageName, StateName } from "@src/enums.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
-import { renderOutlinedText } from "@src/services/text.js";
+import { renderMenuText, renderOutlinedText } from "@src/services/text.js";
 
 // Where each piece of art sits in its image, in pixels from the top-left,
 // from Bopl's sprite data (which counts up from the bottom, so the y values
@@ -22,14 +22,30 @@ const DRAW_FRAMES = [
 ];
 const BANNER_FRAME = { x: 778, y: 542, width: 1200, height: 469 };
 
-// The blue triangle spans a little more than the screen, its base on the
-// bottom edge, so its point sits right of centre.
-const TRIANGLE_SCALE = 1400 / TRIANGLE_FRAME.width;
-const TRIANGLE_X = -60;
-// The winner leans over the triangle's point, its bottom just off screen.
-const WINNER_SCALE = 0.21;
-const WINNER_CENTRE_X = 790;
-const WINNER_BOTTOM = CANVAS_HEIGHT + 30;
+// The blue triangle, as in Bopl: only its left edge shows, running from
+// near the bottom-left corner up to the right edge near the top, with its
+// point off screen. Its base sits on the bottom edge.
+const TRIANGLE_SCALE = 0.6;
+const TRIANGLE_X = 222;
+// The edge's slope on screen, in radians: about 28.5 degrees up to the right.
+const TRIANGLE_EDGE_ANGLE = -0.497;
+// The winner fills the left of the screen, its face above the triangle and
+// its bottom tucked behind it. x and y are its art's top-left corner.
+const WINNER_SCALE = 0.316;
+const WINNER_X = 106;
+const WINNER_Y = 56;
+// "WINNER!!" sits on the triangle's edge, tilted along it, in the menu font.
+// The point is the middle of the word.
+const WINNER_TEXT_X = 732;
+const WINNER_TEXT_Y = 405;
+/** @type {MenuTextStyle} */
+const WINNER_TEXT_STYLE = {
+	size: 88,
+	fill: "#ffffff",
+	letterSpacing: 12,
+	outline: "#000000",
+	outlineWidth: 6,
+};
 // The sad bopls of a draw stand in a row across the triangle.
 const DRAW_SCALE = 0.17;
 const DRAW_CENTRES_X = [420, 640, 860, 1080];
@@ -210,6 +226,11 @@ export default class RoundEndState extends State {
 		context.fillStyle = `rgba(0, 0, 0, ${this.dim.alpha})`;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+		// The winner goes behind the triangle, which hides its bottom.
+		if (winners.length > 0) {
+			this.renderWinner(context);
+		}
+
 		sprites.triangle.render(
 			context,
 			TRIANGLE_X + slide.triangle,
@@ -219,31 +240,20 @@ export default class RoundEndState extends State {
 
 		if (winners.length === 0) {
 			this.renderDrawBopls(context);
-		} else {
-			const winner = arena.players.find(
-				(player) => player.slot.index === winners[0],
-			);
-			const colour =
-				winner?.slot.colour ??
-				this.props.players.find((slot) => slot.index === winners[0])?.colour;
-			const image = sprites.winner.graphic.image;
-			sprites.winner.render(
+			renderOutlinedText(
 				context,
-				WINNER_CENTRE_X -
-					(WINNER_FRAME.width * WINNER_SCALE) / 2 +
-					slide.winner,
-				WINNER_BOTTOM - WINNER_FRAME.height * WINNER_SCALE,
-				WINNER_SCALE,
-				colour ? recolourPlayerImage(image, colour) : image,
+				"Draw!",
+				CANVAS_WIDTH / 2 + slide.title,
+				110,
+				{ size: 80, lineWidth: 8 },
 			);
+		} else {
+			context.save();
+			context.translate(WINNER_TEXT_X + slide.title, WINNER_TEXT_Y);
+			context.rotate(TRIANGLE_EDGE_ANGLE);
+			renderMenuText(context, "WINNER!!", 0, 0, WINNER_TEXT_STYLE);
+			context.restore();
 		}
-
-		const title =
-			winners.length === 0 ? "Draw!" : `Player ${winners[0] + 1} wins!`;
-		renderOutlinedText(context, title, CANVAS_WIDTH / 2 + slide.title, 110, {
-			size: 80,
-			lineWidth: 8,
-		});
 
 		this.renderScores(context);
 
@@ -253,6 +263,35 @@ export default class RoundEndState extends State {
 			CANVAS_WIDTH / 2 + slide.triangle,
 			CANVAS_HEIGHT - 24,
 			{ size: 18, lineWidth: 3 },
+		);
+	}
+
+	/**
+	 * Draws the big winner in their colour, filling the left of the screen.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderWinner(context) {
+		if (!this.props || !this.sprites) {
+			return;
+		}
+
+		const { arena, winners, players } = this.props;
+		const winner = arena.players.find(
+			(player) => player.slot.index === winners[0],
+		);
+		const colour =
+			winner?.slot.colour ??
+			players.find((slot) => slot.index === winners[0])?.colour;
+		const image = this.sprites.winner.graphic.image;
+
+		this.sprites.winner.render(
+			context,
+			WINNER_X + this.slide.winner,
+			WINNER_Y,
+			WINNER_SCALE,
+			colour ? recolourPlayerImage(image, colour) : image,
 		);
 	}
 
