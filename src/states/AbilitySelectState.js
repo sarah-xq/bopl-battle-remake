@@ -689,12 +689,38 @@ export default class AbilitySelectState extends State {
 	}
 
 	/**
+	 * Whether another joined player already uses a colour.
+	 *
+	 * @param {number} colourIndex The colour to check.
+	 * @param {number} exceptSlot The slot that wants the colour.
+	 * @returns {boolean} Whether another joined slot has that colour.
+	 */
+	isColourTaken(colourIndex, exceptSlot) {
+		return this.slots.some(
+			/** Find another joined slot using the same colour. */ (other) =>
+				other.index !== exceptSlot &&
+				other.joined &&
+				other.colourIndex === colourIndex,
+		);
+	}
+
+	/**
 	 * @param {AbilitySelectSlot} slot An empty player slot.
 	 * @param {number | null} gamepadIndex The joining controller, or null for mouse and keyboard.
 	 */
 	joinSlot(slot, gamepadIndex) {
 		slot.joined = true;
 		slot.gamepadIndex = gamepadIndex;
+		if (this.isColourTaken(slot.colourIndex, slot.index)) {
+			const count = PLAYER_COLOURS.length;
+			for (let offset = 1; offset < count; offset += 1) {
+				const candidate = (slot.colourIndex + offset) % count;
+				if (!this.isColourTaken(candidate, slot.index)) {
+					slot.colourIndex = candidate;
+					break;
+				}
+			}
+		}
 		this.joinOrder.push(slot.index);
 		this.hoveredControl = null;
 		this.hoveredControlKey = "";
@@ -824,7 +850,14 @@ export default class AbilitySelectState extends State {
 
 		if (control.type === "colour") {
 			const count = PLAYER_COLOURS.length;
-			slot.colourIndex = (slot.colourIndex + control.direction + count) % count;
+			let next = slot.colourIndex;
+			for (let step = 0; step < count; step += 1) {
+				next = (next + control.direction + count) % count;
+				if (!this.isColourTaken(next, slot.index)) {
+					break;
+				}
+			}
+			slot.colourIndex = next;
 			this.game.sounds.play(SoundName.Accept);
 			return;
 		}

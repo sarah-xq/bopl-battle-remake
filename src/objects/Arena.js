@@ -447,6 +447,13 @@ export default class Arena {
 			},
 		);
 
+		// Hit bursts and other projectile effects draw above every beam.
+		this.projectiles.forEach(
+			/** Draw one projectile's top-layer effects. */ (projectile) => {
+				projectile.renderOverlay(context);
+			},
+		);
+
 		// The water covers whatever sinks into it, with the arena reflected in
 		// it; splashes and other effects play on top.
 		this.scenery.renderWater(
