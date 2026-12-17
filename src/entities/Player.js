@@ -723,6 +723,13 @@ export default class Player extends GameObject {
 	 * @returns {void}
 	 */
 	land(platform) {
+		// A player stuck to a loose boulder stays stuck while they touch it,
+		// even when it carries them into another platform: that's what
+		// squishes them.
+		if (this.isStuckToLoosePlatform() && platform !== this.boundPlatform) {
+			return;
+		}
+
 		if (!this.isOnGround) {
 			this.game.sounds.play(SoundName.Land);
 			this.hasJustLanded = true;
@@ -732,9 +739,22 @@ export default class Player extends GameObject {
 	}
 
 	/**
+	 * @returns {boolean} Whether the player is on, and still touching, a loose platform like a thrown boulder.
+	 */
+	isStuckToLoosePlatform() {
+		const platform = this.boundPlatform;
+
+		return Boolean(
+			this.isOnGround && platform?.isLoose && this.touchesPlatform(platform),
+		);
+	}
+
+	/**
 	 * Which platform the player is touching right now, if any. Matter only
 	 * reports a collision when it starts, so a player already resting on a
-	 * platform when it began falling would otherwise never land.
+	 * platform when it began falling would otherwise never land. A loose
+	 * boulder wins over the map, so a player wedged between the two sticks to
+	 * the boulder.
 	 *
 	 * @returns {Platform | null} A platform within CONTACT_TOLERANCE of the player's edge.
 	 */
@@ -742,12 +762,12 @@ export default class Player extends GameObject {
 		// A little bigger than the body, so resting exactly on the surface
 		// counts as touching it.
 		const probe = this.createProbe(CONTACT_TOLERANCE);
-
-		return (
-			this.arena?.platforms.find((platform) =>
+		const touching =
+			this.arena?.platforms.filter((platform) =>
 				this.touchesPlatform(platform, probe),
-			) ?? null
-		);
+			) ?? [];
+
+		return touching.find((platform) => platform.isLoose) ?? touching[0] ?? null;
 	}
 
 	/**

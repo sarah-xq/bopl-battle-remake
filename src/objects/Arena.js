@@ -317,7 +317,9 @@ export default class Arena {
 	 * Squishes every player caught between two platforms pressing in from
 	 * opposite sides: a moving platform shoving them into another, or two
 	 * closing in. Standing in a gap between still platforms is safe, unless
-	 * it's too narrow for the player to fit at all. Invulnerable players,
+	 * it's too narrow for the player to fit at all. A player stuck to a
+	 * rolling boulder is squished as soon as it carries them into another
+	 * platform. Invulnerable players,
 	 * like a rock, can't be squished.
 	 *
 	 * @returns {void}
@@ -358,7 +360,7 @@ export default class Arena {
 		});
 
 		contacts.forEach((list, player) => {
-			if (isSquished(list)) {
+			if (isSquished(list) || isRolledInto(player, list)) {
 				player.changeState(PlayerStateName.Death);
 			}
 		});
@@ -514,6 +516,49 @@ function isSquished(contacts) {
 			);
 		}),
 	);
+}
+
+/**
+ * Whether a loose boulder the player is stuck to is carrying them into
+ * another platform on their far side. The boulder won't let go and keeps
+ * rolling, so they're squished the moment they touch it, before the boulder
+ * rides up over them.
+ *
+ * @param {Player} player A player touching at least one platform.
+ * @param {SquishContact[]} contacts Every platform touching them.
+ * @returns {boolean} Whether the player is squished.
+ */
+function isRolledInto(player, contacts) {
+	const boulder = player.boundPlatform;
+
+	if (!boulder || !player.isStuckToLoosePlatform()) {
+		return false;
+	}
+
+	const { position } = player.body;
+	const dx = position.x - boulder.body.position.x;
+	const dy = position.y - boulder.body.position.y;
+	const length = Math.hypot(dx, dy);
+
+	if (length === 0) {
+		return false;
+	}
+
+	// The way the boulder pushes, from its centre out through the player.
+	const outward = { x: dx / length, y: dy / length };
+	const carry = boulder.getCarryVelocity(position);
+
+	return contacts.some(({ platform, normal }) => {
+		if (platform === boulder) {
+			return false;
+		}
+
+		const facing = outward.x * normal.x + outward.y * normal.y;
+		// The normal points out of the other platform, so moving into it is negative.
+		const intoIt = -(carry.x * normal.x + carry.y * normal.y);
+
+		return facing <= SQUISH_OPPOSITION && intoIt > SQUISH_CLOSING_SPEED;
+	});
 }
 
 /**
