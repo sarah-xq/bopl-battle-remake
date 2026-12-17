@@ -219,6 +219,7 @@ export default class Player extends GameObject {
 		this.controls = new PlayerControls(game, slot);
 		this.placeholderColour = slot.colour;
 		this.abilities = slot.abilities.map(
+			/** Create a runtime ability for each selected power. */
 			(type) => new Ability(this, type, abilityDefinitions[type]),
 		);
 		this.stateMachine = this.createStateMachine();
@@ -275,6 +276,7 @@ export default class Player extends GameObject {
 
 		const state = this.stateMachine.currentState;
 		const isMoving = LOCOMOTION_STATES.some(
+			/** Find whether the current state is a locomotion state. */
 			(name) => this.stateMachine.states.get(name) === state,
 		);
 
@@ -299,9 +301,11 @@ export default class Player extends GameObject {
 		const isHolding = this.isHoldingAbility();
 
 		if (!isHolding) {
-			this.abilities.forEach((ability) => {
-				ability.update(dt);
-			});
+			this.abilities.forEach(
+				/** Advance one ability's cooldown. */ (ability) => {
+					ability.update(dt);
+				},
+			);
 		}
 
 		const fade = dt / ICON_FADE_TIME;
@@ -366,48 +370,53 @@ export default class Player extends GameObject {
 		context.save();
 		context.globalAlpha *= this.abilityIconAlpha;
 
-		this.abilities.forEach((ability, index) => {
-			const frame = ABILITY_ICON_FRAMES[ability.type];
+		this.abilities.forEach(
+			/** Draw the indicator for one ability slot. */ (ability, index) => {
+				const frame = ABILITY_ICON_FRAMES[ability.type];
 
-			if (!frame) {
-				return;
-			}
+				if (!frame) {
+					return;
+				}
 
-			const scale = Math.min(ICON_SIZE / frame.width, ICON_SIZE / frame.height);
-			const width = frame.width * scale;
-			const height = frame.height * scale;
-			const offset = BADGE_OFFSETS[index] ?? { x: 0, y: 0 };
-			const x = centre.x + offset.x;
-			const y = centre.y + offset.y;
+				const scale = Math.min(
+					ICON_SIZE / frame.width,
+					ICON_SIZE / frame.height,
+				);
+				const width = frame.width * scale;
+				const height = frame.height * scale;
+				const offset = BADGE_OFFSETS[index] ?? { x: 0, y: 0 };
+				const x = centre.x + offset.x;
+				const y = centre.y + offset.y;
 
-			context.drawImage(
-				fill,
-				x - BADGE_SIZE / 2,
-				y - BADGE_SIZE / 2,
-				BADGE_SIZE,
-				BADGE_SIZE,
-			);
-			context.drawImage(
-				ring,
-				x - BADGE_SIZE / 2,
-				y - BADGE_SIZE / 2,
-				BADGE_SIZE,
-				BADGE_SIZE,
-			);
-			context.drawImage(
-				icons.image,
-				frame.x,
-				frame.y,
-				frame.width,
-				frame.height,
-				x - width / 2,
-				y - height / 2,
-				width,
-				height,
-			);
+				context.drawImage(
+					fill,
+					x - BADGE_SIZE / 2,
+					y - BADGE_SIZE / 2,
+					BADGE_SIZE,
+					BADGE_SIZE,
+				);
+				context.drawImage(
+					ring,
+					x - BADGE_SIZE / 2,
+					y - BADGE_SIZE / 2,
+					BADGE_SIZE,
+					BADGE_SIZE,
+				);
+				context.drawImage(
+					icons.image,
+					frame.x,
+					frame.y,
+					frame.width,
+					frame.height,
+					x - width / 2,
+					y - height / 2,
+					width,
+					height,
+				);
 
-			renderCooldownShadow(context, x, y, ability.getCooldownProgress());
-		});
+				renderCooldownShadow(context, x, y, ability.getCooldownProgress());
+			},
+		);
 
 		context.restore();
 	}
@@ -599,8 +608,9 @@ export default class Player extends GameObject {
 		const probe = this.createProbe(CONTACT_TOLERANCE);
 
 		return (
-			this.arena?.platforms.find((platform) =>
-				this.touchesPlatform(platform, probe),
+			this.arena?.platforms.find(
+				/** Keep platforms that can support the player. */ (platform) =>
+					this.touchesPlatform(platform, probe),
 			) ?? null
 		);
 	}
@@ -628,8 +638,10 @@ export default class Player extends GameObject {
 			CONTACT_TOLERANCE,
 		);
 		return (
-			platforms.find((platform) => this.touchesPlatform(platform, probe)) ??
-			null
+			platforms.find(
+				/** Find a platform intersecting the player's probe. */ (platform) =>
+					this.touchesPlatform(platform, probe),
+			) ?? null
 		);
 	}
 

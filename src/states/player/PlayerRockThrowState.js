@@ -7,7 +7,9 @@ import MachoSmoke from "@src/objects/MachoSmoke.js";
 import PlayerGroundedState from "./PlayerGroundedState.js";
 
 const SHEET = abilitySheets.rockThrow;
-const FRAMES = SHEET.frames.map((_, index) => index);
+const FRAMES = SHEET.frames.map(
+	/** Generate the rock pickup animation frame indices. */ (_, index) => index,
+);
 const FRAME_INTERVAL = 0.05;
 // The rock is ripped out of the ground here (Throw_0013): it appears at the
 // player's side, then rises overhead.
@@ -268,6 +270,7 @@ export default class PlayerRockThrowState extends PlayerGroundedState {
 		}
 	}
 
+	/** Cleans up the held rock and restores player state on exit. */
 	exit() {
 		this.heldRock?.removeBody();
 		this.heldRock = null;

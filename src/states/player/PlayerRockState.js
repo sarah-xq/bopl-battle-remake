@@ -248,24 +248,31 @@ export default class PlayerRockState extends PlayerState {
 	isRestingOnPlatform() {
 		const { player } = this;
 		const platforms = new Set(
-			(player.arena?.platforms ?? []).map((platform) => platform.body),
+			(player.arena?.platforms ?? []).map(
+				/** Collect the bodies used for rock contact tests. */ (platform) =>
+					platform.body,
+			),
 		);
 		/** @type {MatterPair[]} */
 		const pairs = engine.pairs.list;
-		const touching = pairs.some((pair) => {
-			if (!pair.isActive) {
-				return false;
-			}
+		const touching = pairs.some(
+			/** Check whether this collision supports the rock from below. */ (
+				pair,
+			) => {
+				if (!pair.isActive) {
+					return false;
+				}
 
-			// Collision pairs point at the parts of a compound body.
-			const a = pair.bodyA.parent ?? pair.bodyA;
-			const b = pair.bodyB.parent ?? pair.bodyB;
+				// Collision pairs point at the parts of a compound body.
+				const a = pair.bodyA.parent ?? pair.bodyA;
+				const b = pair.bodyB.parent ?? pair.bodyB;
 
-			return (
-				(a === player.body && platforms.has(b)) ||
-				(b === player.body && platforms.has(a))
-			);
-		});
+				return (
+					(a === player.body && platforms.has(b)) ||
+					(b === player.body && platforms.has(a))
+				);
+			},
+		);
 		const { velocity } = player.body;
 
 		return touching && Math.hypot(velocity.x, velocity.y) < REST_SPEED;

@@ -113,7 +113,10 @@ export default class PlayerGrenadeState extends ThrowState {
 		const { sheet } = this.throwArt;
 
 		this.animation = new Animation(
-			sheet.frames.map((_, index) => index),
+			sheet.frames.map(
+				/** Generate the grenade preparation frame indices. */ (_, index) =>
+					index,
+			),
 			FRAME_INTERVAL,
 			1,
 		);
@@ -122,11 +125,14 @@ export default class PlayerGrenadeState extends ThrowState {
 		this.updateAim();
 
 		// Hold the wind-up pose, unless the button was already let go.
-		this.timer.after(WIND_UP_TIME, () => {
-			if (!this.userReleased) {
-				this.animation?.pause();
-			}
-		});
+		this.timer.after(
+			WIND_UP_TIME,
+			/** Pause the wind-up animation if the button is still held. */ () => {
+				if (!this.userReleased) {
+					this.animation?.pause();
+				}
+			},
+		);
 	}
 
 	/**

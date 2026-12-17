@@ -48,19 +48,24 @@ export const renderMenuText = (context, text, x, y, style) => {
 	const sprites = getLetterSprites(text, style);
 	const letterSpacing = style.letterSpacing ?? 0;
 	const width =
-		sprites.reduce((total, sprite) => total + sprite.advance, 0) -
-		letterSpacing;
+		sprites.reduce(
+			/** Sum the letter advances to measure the text. */ (total, sprite) =>
+				total + sprite.advance,
+			0,
+		) - letterSpacing;
 	let letterX = x - width / 2;
 
-	sprites.forEach((sprite) => {
-		// An outline pokes out to the left of where the letter starts.
-		sprite.render(
-			context,
-			letterX - sprite.overhang,
-			y - sprite.height / 2 + 1,
-		);
-		letterX += sprite.advance;
-	});
+	sprites.forEach(
+		/** Draw one letter and advance the cursor. */ (sprite) => {
+			// An outline pokes out to the left of where the letter starts.
+			sprite.render(
+				context,
+				letterX - sprite.overhang,
+				y - sprite.height / 2 + 1,
+			);
+			letterX += sprite.advance;
+		},
+	);
 
 	return width;
 };

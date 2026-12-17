@@ -40,26 +40,28 @@ export const splatterPaint = (player) => {
 	// Covers the image at any turn.
 	const reach = Math.hypot(width, height) / 2;
 
-	(player.arena?.platforms ?? []).forEach((platform) => {
-		const { min, max } = platform.body.bounds;
-		const overlaps =
-			centre.x + reach >= min.x &&
-			centre.x - reach <= max.x &&
-			centre.y + reach >= min.y &&
-			centre.y - reach <= max.y;
+	(player.arena?.platforms ?? []).forEach(
+		/** Apply the splatter to one overlapping platform. */ (platform) => {
+			const { min, max } = platform.body.bounds;
+			const overlaps =
+				centre.x + reach >= min.x &&
+				centre.x - reach <= max.x &&
+				centre.y + reach >= min.y &&
+				centre.y - reach <= max.y;
 
-		if (overlaps) {
-			platform.stampPaint(
-				ImageName.DeathBackground,
-				centre,
-				width,
-				height,
-				angle,
-				SPLATTER_ALPHA,
-				player.slot.colour,
-			);
-		}
-	});
+			if (overlaps) {
+				platform.stampPaint(
+					ImageName.DeathBackground,
+					centre,
+					width,
+					height,
+					angle,
+					SPLATTER_ALPHA,
+					player.slot.colour,
+				);
+			}
+		},
+	);
 };
 
 /**

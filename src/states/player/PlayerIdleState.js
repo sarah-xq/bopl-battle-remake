@@ -17,7 +17,9 @@ export default class PlayerIdleState extends PlayerGroundedState {
 		super(game, player);
 		// Every frame of the sheet in order, looping.
 		this.animation = new Animation(
-			SHEET.frames.map((_, index) => index),
+			SHEET.frames.map(
+				/** Generate the idle animation frame indices. */ (_, index) => index,
+			),
 			0.08,
 		);
 	}

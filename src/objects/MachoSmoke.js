@@ -72,7 +72,9 @@ export default class MachoSmoke {
 		this.angle = angle;
 		this.scale = pixelsPerUnit / SHEET.pixelsPerUnit;
 		this.animation = new Animation(
-			SHEET.frames.map((_, index) => index),
+			SHEET.frames.map(
+				/** Generate the smoke animation frame indices. */ (_, index) => index,
+			),
 			FRAME_INTERVAL,
 			1,
 		);

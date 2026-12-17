@@ -200,6 +200,7 @@ export default class SettingsState extends State {
 		const control = this.controlAt(mouse);
 
 		this.hoveredRow = ROWS.findIndex(
+			/** Find the settings row under the pointer. */
 			(row) =>
 				isOverButton(mouse, row.area) ||
 				isOverButton(mouse, row.downArea) ||
@@ -288,7 +289,7 @@ export default class SettingsState extends State {
 
 		this.game.sounds.play(SoundName.RetroConfirm);
 		this.outroElapsed = 0;
-		this.pendingAction = () =>
+		this.pendingAction = /** Complete the return to the title screen. */ () =>
 			this.game.stateMachine.change(StateName.TitleScreen);
 		setCursor(this.game, CursorName.None);
 	}
@@ -345,17 +346,19 @@ export default class SettingsState extends State {
 
 		renderMenuText(context, "SETTINGS", CANVAS_WIDTH / 2, 92, HEADING_STYLE);
 
-		ROWS.forEach((row, index) => {
-			const value = row.kind === "music" ? this.musicVolume : this.sfxVolume;
+		ROWS.forEach(
+			/** Draw one volume control at its animated offset. */ (row, index) => {
+				const value = row.kind === "music" ? this.musicVolume : this.sfxVolume;
 
-			this.renderRow(
-				context,
-				row,
-				value,
-				index === this.hoveredRow,
-				this.buttonOffset(index),
-			);
-		});
+				this.renderRow(
+					context,
+					row,
+					value,
+					index === this.hoveredRow,
+					this.buttonOffset(index),
+				);
+			},
+		);
 
 		this.renderSave(context, this.buttonOffset(ROWS.length));
 

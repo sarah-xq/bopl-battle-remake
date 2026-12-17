@@ -53,8 +53,10 @@ export default class PlatformRock extends CirclePlatform {
 	}
 
 	// The static held body has zero gravity. The launched body uses world gravity.
+	/** Leaves world gravity in effect for the launched rock. */
 	cancelGravity() {}
 
+	/** Removes a launched rock once it leaves the arena. */
 	update() {
 		if (!this.body.isStatic && this.didFallOutOfBounds()) {
 			this.removeBody();

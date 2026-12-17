@@ -249,5 +249,11 @@ export default class PlayerRayState extends ThrowState {
  * @returns {number[]} Every index from first to last.
  */
 function range(first, last) {
-	return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+	return Array.from(
+		{ length: last - first + 1 },
+		/** Generate the frame range beginning at the selected offset. */ (
+			_,
+			index,
+		) => first + index,
+	);
 }
