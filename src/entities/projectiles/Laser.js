@@ -19,6 +19,8 @@ const MAX_RANGE = 900;
 const REFLECTED_RANGE = 100000;
 // How many times the beam can reflect off the water before it stops.
 const MAX_BOUNCES = 1;
+// Let the firing pose render before a water reflection can kill the shooter.
+const OWNER_REFLECTION_GRACE_FRAMES = 2;
 // How far past the water surface the reflected ray starts, so it clears it.
 const SURFACE_OFFSET = 0.25;
 const MIN_HIT_DISTANCE = 0.001;
@@ -722,6 +724,9 @@ export default class Laser extends Projectile {
 	/** Whether the beam is still charging at its front. */
 	isCharging = false;
 
+	/** Firing updates left before the beam can hit its owner after a reflection. */
+	ownerGraceFrames = OWNER_REFLECTION_GRACE_FRAMES;
+
 	/** Seconds since the beam was fired, for its pulse and frame animation. */
 	elapsed = 0;
 
@@ -814,6 +819,9 @@ export default class Laser extends Projectile {
 		this.elapsed += dt;
 		this.refresh();
 		this.killTouchedPlayers();
+		if (!this.isCharging && this.ownerGraceFrames > 0) {
+			this.ownerGraceFrames -= 1;
+		}
 		this.pushTouchedObjects();
 		this.paintTrack();
 	}
@@ -1087,9 +1095,8 @@ export default class Laser extends Projectile {
 	}
 
 	/**
-	 * Eliminates every living player whose body touches the beam. The owner is
-	 * safe from their own beam until it reflects off the water, then they can
-	 * die to their own reflection. Invulnerable players are not hurt.
+	 * Eliminates vulnerable players whose bodies touch the beam. After the
+	 * firing grace period, a water reflection can also kill the owner.
 	 *
 	 * @returns {void}
 	 */
@@ -1108,7 +1115,8 @@ export default class Laser extends Projectile {
 			const radius = player.body.circleRadius ?? 0;
 			const touching =
 				player === this.owner
-					? this.touchingReflection(player.body.position, radius)
+					? this.ownerGraceFrames === 0 &&
+						this.touchingReflection(player.body.position, radius)
 					: this.touchingAny(player.body.position, radius);
 
 			if (touching) {
