@@ -137,6 +137,38 @@ export default class Platform extends GameObject {
 		this.anchor.damping = PLAY_ANCHOR_DAMPING;
 	}
 
+	/**
+	 * Whether the platform moves freely, like a thrown boulder, rather than
+	 * being tethered to the map. Players stuck to it ride along with it.
+	 *
+	 * @returns {boolean}
+	 */
+	get isLoose() {
+		return !this.anchor;
+	}
+
+	/**
+	 * How fast something stuck to this platform at a point is carried, spin
+	 * included: a point on a rolling boulder sweeps round with it. A
+	 * tethered map platform can be pushed under a player without dragging
+	 * them along, so it carries nothing.
+	 *
+	 * @param {Point} point A point on or just outside the platform, in the arena.
+	 * @returns {Point} Velocity in pixels per physics step.
+	 */
+	getCarryVelocity(point) {
+		if (!this.isLoose) {
+			return { x: 0, y: 0 };
+		}
+
+		const { position, velocity, angularVelocity } = this.body;
+
+		return {
+			x: velocity.x - angularVelocity * (point.y - position.y),
+			y: velocity.y + angularVelocity * (point.x - position.x),
+		};
+	}
+
 	/** Cancels the gravity Matter adds after the beforeUpdate event. */
 	cancelGravity() {
 		const { body } = this;

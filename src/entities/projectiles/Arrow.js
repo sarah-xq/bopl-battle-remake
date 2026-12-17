@@ -16,6 +16,8 @@ const EMBED_SHARE = 0.22;
 const TIP_OFFSET = { x: -41, y: -4 };
 // How much of the arrow's velocity a hit passes on to what it hits.
 const KNOCKBACK = 0.15;
+// A grenade is light, so an arrow knocks it back harder.
+const GRENADE_KNOCKBACK = 0.3;
 
 /**
  * Returns the first fraction along the arrow tip's path that touches a
@@ -57,9 +59,13 @@ function hitFraction(start, end, vertices) {
 	return closestFraction;
 }
 
-/** Hits players, knocks projectiles off course, and sticks in platforms. */
+/**
+ * Hits players, knocks projectiles off course, and sticks in platforms. It
+ * sticks in a grenade too, as if it were a platform, knocking it back
+ * without setting it off.
+ */
 export default class Arrow extends Projectile {
-	/** @type {{ platform: Platform, offset: Point, angle: number } | undefined} */
+	/** @type {{ target: Platform | Projectile, offset: Point, angle: number } | undefined} */
 	embedded;
 
 	/**
@@ -137,7 +143,7 @@ export default class Arrow extends Projectile {
 	/** Resolves hits along the tip's path in travel order. */
 	afterPhysicsStep() {
 		if (this.embedded) {
-			this.followPlatform();
+			this.followTarget();
 			return;
 		}
 
@@ -185,7 +191,10 @@ export default class Arrow extends Projectile {
 				a.fraction - b.fraction,
 		);
 		for (const { target, fraction } of hits) {
-			if (target instanceof Platform) {
+			if (
+				target instanceof Platform ||
+				(target instanceof Projectile && target.canHoldArrows())
+			) {
 				const travel = Vector.sub(end, start);
 				const contact = Vector.add(start, Vector.mult(travel, fraction));
 				const penetration = Vector.mult(
@@ -217,21 +226,31 @@ export default class Arrow extends Projectile {
 	 * @returns {boolean} Whether the arrow is stuck in a platform, so it's drawn behind it, sunk into the wall.
 	 */
 	isBehindPlatforms() {
-		return Boolean(this.embedded);
+		return this.embedded?.target instanceof Platform;
 	}
 
 	/**
-	 * Pushes the platform, then stops the arrow and records where it stuck.
-	 * @param {Platform} platform The platform the tip struck.
+	 * @returns {boolean} Whether the arrow is stuck in a projectile, so it's drawn behind it, sunk into it.
+	 */
+	isBehindProjectiles() {
+		return this.embedded?.target instanceof Projectile;
+	}
+
+	/**
+	 * Pushes what it struck, then stops the arrow and records where it stuck.
+	 * @param {Platform | Projectile} target The platform or grenade the tip struck.
 	 * @param {Point} position Embedded tip position in world coordinates.
 	 */
-	embed(platform, position) {
-		const { body } = platform;
-		this.applyKnockback(body);
+	embed(target, position) {
+		const { body } = target;
+		this.applyKnockback(
+			body,
+			target instanceof Projectile ? GRENADE_KNOCKBACK : KNOCKBACK,
+		);
 		this.game.sounds.play(SoundName.ArrowImpact);
 
 		this.embedded = {
-			platform,
+			target,
 			offset: Vector.rotate(Vector.sub(position, body.position), -body.angle),
 			angle: this.body.angle - body.angle,
 		};
@@ -243,26 +262,34 @@ export default class Arrow extends Projectile {
 	/**
 	 * Adds a kick in the direction of flight based on the arrow's speed.
 	 * @param {MatterBody} body The body struck by the arrow.
+	 * @param {number} [share] How much of the arrow's velocity to pass on.
 	 */
-	applyKnockback(body) {
+	applyKnockback(body, share = KNOCKBACK) {
 		if (body.isStatic) {
 			return;
 		}
-		const knockback = Vector.mult(this.body.velocity, KNOCKBACK);
+		const knockback = Vector.mult(this.body.velocity, share);
 		Body.setVelocity(body, Vector.add(body.velocity, knockback));
 	}
 
-	/** Carries the embedded arrow with its platform until it is removed. */
-	followPlatform() {
+	/**
+	 * Carries the embedded arrow with what it's stuck in, until that's
+	 * removed or the grenade goes off.
+	 */
+	followTarget() {
 		if (!this.embedded) {
 			return;
 		}
-		const { platform, offset, angle } = this.embedded;
-		if (platform.shouldCleanUp) {
+		const { target, offset, angle } = this.embedded;
+		const isGone =
+			target instanceof Projectile
+				? !target.canHoldArrows()
+				: target.shouldCleanUp;
+		if (isGone) {
 			this.removeBody();
 			return;
 		}
-		const { body } = platform;
+		const { body } = target;
 		Body.setPosition(
 			this.body,
 			Vector.add(body.position, Vector.rotate(offset, body.angle)),

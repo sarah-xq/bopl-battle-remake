@@ -187,6 +187,12 @@ export const imageDefinitions = [
 		height: 1024,
 	},
 	{
+		name: ImageName.PlayerSpawn,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/spawn.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
 		name: ImageName.PlayerDeath,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/death2.png",
 		width: 2048,

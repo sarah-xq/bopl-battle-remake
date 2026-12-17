@@ -90,21 +90,12 @@ export default class PlayerGroundedState extends PlayerState {
 		// The player's right, along the surface: the normal turned a quarter clockwise.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		// Ride along with a free platform, spin included: a player stuck to a
+		// Ride along with a loose platform, spin included: a player stuck to a
 		// rolling boulder is carried round with it, down against the ground.
-		// A tethered map platform can be pushed under a player without
-		// dragging them along, so it adds nothing.
-		const platformBody = platform.body;
-		const carried = !platform.anchor;
-		const spin = carried ? platformBody.angularVelocity : 0;
-		const offset = {
-			x: body.position.x - platformBody.position.x,
-			y: body.position.y - platformBody.position.y,
-		};
-		const carry = carried ? platformBody.velocity : { x: 0, y: 0 };
+		const carry = platform.getCarryVelocity(body.position);
 		Body.setVelocity(body, {
-			x: carry.x - spin * offset.y + tangent.x * speed,
-			y: carry.y + spin * offset.x + tangent.y * speed,
+			x: carry.x + tangent.x * speed,
+			y: carry.y + tangent.y * speed,
 		});
 
 		// Fall toward the surface rather than down the screen.
