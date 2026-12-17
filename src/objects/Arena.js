@@ -169,9 +169,19 @@ export default class Arena {
 		});
 	}
 
+	/**
+	 * Exits each player's current state and empties the physics world for the
+	 * next round. 
+	 *
+	 * @returns {void}
+	 */
 	clearPlayersAndProjectiles() {
 		for (const object of [...this.players, ...this.projectiles]) {
 			object.removeBody();
+		}
+
+		for (const player of this.players) {
+			player.stateMachine.currentState?.exit();
 		}
 
 		this.players = [];

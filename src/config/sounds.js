@@ -10,6 +10,8 @@
 export const soundGroups = {
 	accept: 1,
 	"accept-reverse": 1,
+	"beam-chargeup": 1,
+	"beam-loop-low": 1,
 	bite: 1,
 	"bonus-2": 1,
 	"bow-shot": 1,
@@ -49,6 +51,8 @@ export const soundVolumes = {
 const soundFiles = {
 	"accept-1": "Accept.ogg",
 	"accept-reverse-1": "Accept_reverse.ogg",
+	"beam-chargeup-1": "beamChargeup_LOWPASS.ogg",
+	"beam-loop-low-1": "beamLoopLOW.ogg",
 	"bonus-2-1": "Bonus 2.ogg",
 	"bow-shot-1": "bow shot.ogg",
 	"bow-draw-1": "bow prepare load.ogg",

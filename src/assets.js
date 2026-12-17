@@ -10,6 +10,8 @@ import { FontName, ImageName, MusicName } from "./enums.js";
 
 const SOUND_VOLUME = 0.4;
 const MUSIC_VOLUME = 0.3;
+// Sound groups that repeat until stopped.
+const LOOPING_SOUND_GROUPS = new Set(["beam-loop-low"]);
 
 /** Music files, straight from the extracted Bopl audio folder. */
 /** @type {Record<string, string>} */
@@ -261,6 +263,18 @@ export const imageDefinitions = [
 		height: 1024,
 	},
 	{
+		name: ImageName.LaserHit,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/beamHit.png",
+		width: 1024,
+		height: 2048,
+	},
+	{
+		name: ImageName.LaserOrb,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/beamOrb.png",
+		width: 2048,
+		height: 2048,
+	},
+	{
 		name: ImageName.Rock,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/PhysicsBall.png",
 		width: 512,
@@ -340,6 +354,7 @@ export const soundDefinitions = [
 			name: getSoundName(group, index),
 			path: getSoundPath(group, index),
 			volume: soundVolumes[group] ?? SOUND_VOLUME,
+			loop: LOOPING_SOUND_GROUPS.has(group),
 		})),
 	),
 	...Object.values(MusicName).map((name) => ({

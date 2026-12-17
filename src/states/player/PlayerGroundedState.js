@@ -90,17 +90,21 @@ export default class PlayerGroundedState extends PlayerState {
 		// The player's right, along the surface: the normal turned a quarter clockwise.
 		const tangent = { x: -normal.y, y: normal.x };
 		const speed = direction * PLAYER_MOVE_SPEED * (PHYSICS_STEP / 1000);
-		// Ride along with the platform, spin included: a player stuck to a
+		// Ride along with a free platform, spin included: a player stuck to a
 		// rolling boulder is carried round with it, down against the ground.
+		// A tethered map platform can be pushed under a player without
+		// dragging them along, so it adds nothing.
 		const platformBody = platform.body;
-		const spin = platformBody.angularVelocity;
+		const carried = !platform.anchor;
+		const spin = carried ? platformBody.angularVelocity : 0;
 		const offset = {
 			x: body.position.x - platformBody.position.x,
 			y: body.position.y - platformBody.position.y,
 		};
+		const carry = carried ? platformBody.velocity : { x: 0, y: 0 };
 		Body.setVelocity(body, {
-			x: platformBody.velocity.x - spin * offset.y + tangent.x * speed,
-			y: platformBody.velocity.y + spin * offset.x + tangent.y * speed,
+			x: carry.x - spin * offset.y + tangent.x * speed,
+			y: carry.y + spin * offset.x + tangent.y * speed,
 		});
 
 		// Fall toward the surface rather than down the screen.
@@ -121,22 +125,41 @@ export default class PlayerGroundedState extends PlayerState {
 	/**
 	 * The point inside the bound platform that its edge is measured from: the
 	 * nearest point on a rounded rectangle's inner rectangle (tilted with the
-	 * platform), or a circle's centre.
+	 * platform), or a circle's centre. Anchored platforms use their tether
+	 * position, so shifting them does not carry the players standing on them.
 	 *
 	 * @returns {Point}
 	 */
 	getSurfaceAnchor() {
 		const platform = this.player.boundPlatform;
 		const { position } = this.player.body;
+		const center = this.getPlatformCenter();
 
 		if (platform instanceof RoundedRectanglePlatform) {
-			const local = platform.toLocal(position);
+			const local = platform.toLocal(position, center);
 			return platform.toWorld(
 				platform.innerRectangle.closestPoint(local.x, local.y),
+				center,
 			);
 		}
 
-		return { ...(platform?.body.position ?? position) };
+		return { x: center.x, y: center.y };
+	}
+
+	/**
+	 * The centre of the bound platform's surface. Anchored platforms stay at
+	 * their tether point for riders, even while the platform itself is pushed.
+	 *
+	 * @returns {Point} Centre in arena pixels.
+	 */
+	getPlatformCenter() {
+		const platform = this.player.boundPlatform;
+
+		if (!platform) {
+			return { ...this.player.body.position };
+		}
+
+		return platform.anchor ? platform.restPosition : platform.body.position;
 	}
 
 	/**
@@ -170,7 +193,7 @@ export default class PlayerGroundedState extends PlayerState {
 			return platform.toWorldDirection(local);
 		} else if (platform instanceof CirclePlatform) {
 			// A circle's normal points straight out from its centre.
-			const center = platform.body.position;
+			const center = this.getPlatformCenter();
 			const { position } = this.player.body;
 			const dx = position.x - center.x;
 			const dy = position.y - center.y;
@@ -191,7 +214,10 @@ export default class PlayerGroundedState extends PlayerState {
 	 * @returns {Point} A unit vector, unrotated.
 	 */
 	getLocalNormal(platform) {
-		const position = platform.toLocal(this.player.body.position);
+		const position = platform.toLocal(
+			this.player.body.position,
+			this.getPlatformCenter(),
+		);
 		const { x, y, width, height } = platform.innerRectangle;
 
 		// The point on the inner rectangle nearest the player's centre.

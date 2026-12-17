@@ -119,6 +119,8 @@ export const ImageName = {
 	Bow: "bow",
 	LaserAir: "laser-air",
 	LaserGround: "laser-ground",
+	LaserHit: "laser-hit",
+	LaserOrb: "laser-orb",
 	Rock: "rock",
 	RockThrow: "rock-throw",
 	Boulder0: "boulder-0",
@@ -138,6 +140,8 @@ export const ImageName = {
 export const SoundName = {
 	Accept: "accept-1",
 	AcceptReverse: "accept-reverse-1",
+	BeamChargeup: "beam-chargeup-1",
+	BeamLoopLow: "beam-loop-low-1",
 	Bonus2: "bonus-2-1",
 	Bite: "bite-1",
 	BowShot: "bow-shot-1",

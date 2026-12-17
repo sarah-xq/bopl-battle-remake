@@ -100,21 +100,24 @@ export default class RoundedRectanglePlatform extends Platform {
 
 	/**
 	 * @param {Point} point A point in the arena.
+	 * @param {Point} [center] Where the platform's centre counts as being: its tether point, for players standing on a pushed platform.
 	 * @returns {Point} The same point in the platform's frame: from its centre, with its turn undone.
 	 */
-	toLocal(point) {
-		const { position, angle } = this.body;
-		return rotate({ x: point.x - position.x, y: point.y - position.y }, -angle);
+	toLocal(point, center = this.body.position) {
+		return rotate(
+			{ x: point.x - center.x, y: point.y - center.y },
+			-this.body.angle,
+		);
 	}
 
 	/**
 	 * @param {Point} point A point in the platform's frame.
+	 * @param {Point} [center] Where the platform's centre counts as being, as for toLocal().
 	 * @returns {Point} The same point in the arena.
 	 */
-	toWorld(point) {
-		const { position, angle } = this.body;
-		const turned = rotate(point, angle);
-		return { x: position.x + turned.x, y: position.y + turned.y };
+	toWorld(point, center = this.body.position) {
+		const turned = rotate(point, this.body.angle);
+		return { x: center.x + turned.x, y: center.y + turned.y };
 	}
 
 	/**
