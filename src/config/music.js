@@ -5,8 +5,6 @@
 // "LoopIntro" and "Loop" file, so give the track an `intro` and it plays once
 // before the looping file starts.
 //
-// Battle: { sound: MusicName.Battle, loopStart: 4.2 },
-
 import { MusicName } from "../enums.js";
 
 /** @type {Record<string, MusicTrack>} */
@@ -15,4 +13,47 @@ export const Track = {
 		intro: MusicName.FriendshipIntro,
 		sound: MusicName.FriendshipLoop,
 	},
+	TheBopl: {
+		intro: MusicName.TheBoplIntro,
+		sound: MusicName.TheBoplLoop,
+	},
+	PumpItUp: {
+		intro: MusicName.PumpItUpIntro,
+		sound: MusicName.PumpItUpLoop,
+	},
+	LightningCruiser: {
+		intro: MusicName.LightningCruiserIntro,
+		sound: MusicName.LightningCruiserLoop,
+	},
+	DontGetHit: {
+		intro: MusicName.DontGetHitIntro,
+		sound: MusicName.DontGetHitLoop,
+	},
+	BattleBlobs: {
+		intro: MusicName.BattleBlobsIntro,
+		sound: MusicName.BattleBlobsLoop,
+	},
+};
+
+/** The primary tracks that can play during a match. */
+/** @type {readonly MusicTrack[]} */
+export const ROUND_TRACKS = [
+	Track.TheBopl,
+	Track.PumpItUp,
+	Track.LightningCruiser,
+	Track.DontGetHit,
+	Track.BattleBlobs,
+];
+
+/**
+ * Picks a random round track, avoiding the one that just played so the music
+ * changes when a switch is due.
+ *
+ * @param {MusicTrack} [previous] Track that was playing before the switch.
+ * @returns {MusicTrack} The next track.
+ */
+export const pickRoundTrack = (previous) => {
+	const choices = ROUND_TRACKS.filter((track) => track !== previous);
+
+	return choices[Math.floor(Math.random() * choices.length)];
 };

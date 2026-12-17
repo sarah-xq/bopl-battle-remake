@@ -39,7 +39,7 @@ const MUZZLES = {
 };
 
 /**
- * Turns into the ray gun with a reload click, aims (mouse or right stick) while the
+ * Turns into the ray gun with a reload click, aims (mouse or left stick) while the
  * ability's button is held, and fires a Beam (a laser) when it's let go,
  * then turns back. The Grow Ray and
  * the Shrink Ray are separate abilities, each with its own copy of this
@@ -179,7 +179,7 @@ export default class PlayerRayState extends ThrowState {
 	}
 
 	/**
-	 * Aims with the mouse or the right stick, as ThrowState does, and faces
+	 * Aims with the mouse or the left stick, as ThrowState does, and faces
 	 * that way.
 	 *
 	 * @returns {void}

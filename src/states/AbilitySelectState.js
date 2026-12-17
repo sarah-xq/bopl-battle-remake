@@ -30,8 +30,8 @@ import {
 import { renderMenuText } from "@src/services/text.js";
 
 const CARD_WIDTH = 238;
-const CARD_HEIGHT = 520;
-const CARD_Y = 118;
+const CARD_HEIGHT = 544;
+const CARD_Y = 110;
 const CARD_BOTTOM = CARD_Y + CARD_HEIGHT;
 const CARD_RADIUS = 30;
 const COLUMN_GAP = 26;
@@ -42,26 +42,28 @@ const JOIN_SIZE = 186;
 const JOIN_Y = CARD_BOTTOM - JOIN_SIZE;
 const JOIN_RADIUS = 34;
 
-const INPUT_HEADER_Y = 62;
-const INPUT_HEADER_RADIUS = 58;
-const INPUT_KEYBOARD_WIDTH = 66;
-const INPUT_MOUSE_HEIGHT = 34;
-const INPUT_ICON_GAP = 6;
+const INPUT_HEADER_Y = 78;
+const INPUT_HEADER_RADIUS = 56;
+const INPUT_KEYBOARD_WIDTH = 128;
+const INPUT_MOUSE_HEIGHT = 48;
+const INPUT_ICON_GAP = 8;
 
-const HEADER_Y = CARD_Y + 24;
-const AVATAR_GROUND_TOP = CARD_BOTTOM - 86;
+const HEADER_Y = CARD_Y + 28;
+const TEAM_TOP = CARD_Y + 44;
+const TEAM_WIDTH = 126;
+const AVATAR_GROUND_TOP = CARD_BOTTOM - 88;
 const COLOUR_CENTRE_Y = AVATAR_GROUND_TOP - 30;
 
 const SLOT_RADIUS = 42;
 const SLOT_ICON_SIZE = 104;
-const SLOT_CENTRES = [CARD_Y + 144, CARD_Y + 238, CARD_Y + 332];
+const SLOT_CENTRES = [CARD_Y + 158, CARD_Y + 252, CARD_Y + 346];
 const ARROW_HIT_WIDTH = 40;
 const ARROW_HIT_HEIGHT = 64;
-const ARROW_CENTRE = 52;
+const ARROW_CENTRE = 40;
 const SLOT_HIT_SIZE = 92;
 
-const CHECK_RADIUS = 32;
-const CHECK_HIT_SIZE = 72;
+const CHECK_RADIUS = 34;
+const CHECK_HIT_SIZE = 76;
 
 const START_AREA = {
 	x: CANVAS_WIDTH / 2 - 110,
@@ -93,7 +95,6 @@ const ORANGE = { fill: "#ff9b22", border: "#c97400", text: "#fff8ee" };
 const CARD_FILL = "#1e97df";
 const CARD_BORDER = "#0f527d";
 const CARD_TEXT = "#0d4a73";
-const WELL_FILL = "rgba(8, 59, 91, 0.1)";
 const WELL_BORDER = "#0f527d";
 const START_FILL = "#1c82bd";
 const HINT_PLATE = "rgba(9, 63, 102, 0.55)";
@@ -1167,7 +1168,14 @@ export default class AbilitySelectState extends State {
 		});
 
 		this.renderHint(context);
-		renderCursor(this.game, context);
+		const keyboardSlot = this.slots.find(
+			(slot) => slot.joined && slot.gamepadIndex === null,
+		);
+		renderCursor(
+			this.game,
+			context,
+			keyboardSlot ? PLAYER_COLOURS[keyboardSlot.colourIndex].hex : undefined,
+		);
 	}
 
 	/**
@@ -1284,7 +1292,7 @@ export default class AbilitySelectState extends State {
 		context.roundRect(x, CARD_Y, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS);
 		context.fillStyle = CARD_FILL;
 		context.fill();
-		context.lineWidth = slot.ready ? 6 : 5;
+		context.lineWidth = slot.ready ? 7 : 6;
 		context.lineJoin = "round";
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
@@ -1312,7 +1320,7 @@ export default class AbilitySelectState extends State {
 		const centreX = columnCentre(slot.index);
 
 		renderMenuText(context, this.headerText(slot), centreX, HEADER_Y, {
-			size: 18,
+			size: 24,
 			fill: CARD_TEXT,
 			letterSpacing: 2,
 			stretch: 1,
@@ -1320,6 +1328,7 @@ export default class AbilitySelectState extends State {
 			squish: 0.92,
 		});
 
+		this.drawTeamIcon(context, slot);
 		slot.abilities.forEach((ability, row) => {
 			this.drawAbilityRow(context, slot, ability, row);
 		});
@@ -1328,28 +1337,77 @@ export default class AbilitySelectState extends State {
 	}
 
 	/**
+	 * Draws the three-player team emblem under the header.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {AbilitySelectSlot} slot Joined slot.
+	 * @returns {void}
+	 */
+	drawTeamIcon(context, slot) {
+		const graphic = this.game.images.get(ImageName.SelectComponents);
+
+		if (!graphic) {
+			return;
+		}
+
+		const frame = SELECT_COMPONENT_FRAMES.team;
+		const width = TEAM_WIDTH;
+		const height = width * (frame.height / frame.width);
+
+		drawTinted(
+			context,
+			graphic.image,
+			frame,
+			CARD_BORDER,
+			columnCentre(slot.index) - width / 2,
+			TEAM_TOP,
+			width,
+			height,
+		);
+	}
+
+	/**
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
 	 */
 	drawColourArrows(context, slot) {
+		const focused =
+			!slot.ready &&
+			slot.gamepadIndex !== null &&
+			slot.selectedRow === slot.abilities.length;
+
+		if (!focused && !this.isColourRowHovered(slot)) {
+			return;
+		}
+
 		for (const direction of /** @type {const} */ ([-1, 1])) {
 			const { x, width } = arrowArea(slot.index, COLOUR_CENTRE_Y, direction);
 			const hovered =
 				this.hoveredControl?.type === "colour" &&
 				this.hoveredControl.slot === slot.index &&
 				this.hoveredControl.direction === direction;
-			const focused =
-				!slot.ready &&
-				slot.gamepadIndex !== null &&
-				slot.selectedRow === slot.abilities.length;
 			this.drawChevron(
 				context,
 				x + width / 2,
 				COLOUR_CENTRE_Y,
 				direction,
-				hovered || focused,
+				hovered,
 			);
 		}
+	}
+
+	/**
+	 * @param {AbilitySelectSlot} slot Slot whose avatar or colour arrows may be under the pointer.
+	 * @returns {boolean} Whether the pointer is on the colour row.
+	 */
+	isColourRowHovered(slot) {
+		const mouse = this.game.input.getMousePosition();
+
+		return (
+			mouse.x >= columnX(slot.index) &&
+			mouse.x <= columnX(slot.index) + CARD_WIDTH &&
+			Math.abs(mouse.y - COLOUR_CENTRE_Y) <= ARROW_HIT_HEIGHT / 2
+		);
 	}
 
 	/**
@@ -1369,17 +1427,14 @@ export default class AbilitySelectState extends State {
 			this.hoveredControl?.type === "ability" &&
 			this.hoveredControl.slot === slot.index &&
 			this.hoveredControl.row === row;
+		const rowFocused =
+			!slot.ready && slot.gamepadIndex !== null && slot.selectedRow === row;
 
 		context.save();
 		context.beginPath();
 		context.arc(centreX, centreY, SLOT_RADIUS, 0, Math.PI * 2);
-		context.fillStyle = WELL_FILL;
-		context.fill();
-		context.lineWidth = 4;
-		context.strokeStyle =
-			!slot.ready && slot.gamepadIndex !== null && slot.selectedRow === row
-				? ORANGE.fill
-				: WELL_BORDER;
+		context.lineWidth = 6;
+		context.strokeStyle = rowFocused ? ORANGE.fill : WELL_BORDER;
 		context.stroke();
 		context.restore();
 
@@ -1392,7 +1447,7 @@ export default class AbilitySelectState extends State {
 			SLOT_ICON_SIZE * (1 + pop * 0.1),
 		);
 
-		if (rowHovered) {
+		if (rowHovered || rowFocused) {
 			this.drawChevron(
 				context,
 				x + ARROW_CENTRE,
@@ -1523,7 +1578,7 @@ export default class AbilitySelectState extends State {
 	/**
 	 * Draws the blue input badge above a card with the keyboard-and-mouse art
 	 * from MouseIndicators.png. The circle is drawn behind the card so its lower
-	 * arc is covered by the card's top edge, and the device icons sit inside it.
+	 * arc is covered by the card's top edge, and the device icons sit across it.
 	 *
 	 * @param {CanvasRenderingContext2D} context Rendering context.
 	 * @param {AbilitySelectSlot} slot Joined slot.
@@ -1538,7 +1593,7 @@ export default class AbilitySelectState extends State {
 		context.arc(centreX, INPUT_HEADER_Y, INPUT_HEADER_RADIUS, 0, Math.PI * 2);
 		context.fillStyle = CARD_FILL;
 		context.fill();
-		context.lineWidth = 5;
+		context.lineWidth = 6;
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
 		context.restore();
@@ -1549,7 +1604,7 @@ export default class AbilitySelectState extends State {
 
 		if (slot.gamepadIndex !== null) {
 			const controller = INPUT_ICON_FRAMES.controller;
-			const height = 58;
+			const height = 62;
 			const width = height * (controller.width / controller.height);
 
 			context.drawImage(
@@ -1637,7 +1692,7 @@ export default class AbilitySelectState extends State {
 		}
 
 		if (bopl) {
-			const boplWidth = 94;
+			const boplWidth = 90;
 			const boplHeight = boplWidth * (frame.height / frame.width);
 
 			context.drawImage(
@@ -1676,7 +1731,7 @@ export default class AbilitySelectState extends State {
 		context.arc(0, 0, CHECK_RADIUS, 0, Math.PI * 2);
 		context.fillStyle = isHovered ? "#29d6f2" : CARD_FILL;
 		context.fill();
-		context.lineWidth = 5;
+		context.lineWidth = 6;
 		context.strokeStyle = CARD_BORDER;
 		context.stroke();
 
@@ -1839,7 +1894,7 @@ export default class AbilitySelectState extends State {
 	renderHint(context) {
 		context.save();
 		context.beginPath();
-		context.roundRect(CANVAS_WIDTH / 2 - 320, 674, 640, 30, 15);
+		context.roundRect(CANVAS_WIDTH / 2 - 320, 690, 640, 26, 13);
 		context.fillStyle = HINT_PLATE;
 		context.fill();
 		context.restore();
@@ -1848,11 +1903,11 @@ export default class AbilitySelectState extends State {
 			context,
 			"D-PAD: EDIT   A: READY   START: PLAY   B / ESC: BACK",
 			CANVAS_WIDTH / 2,
-			689,
+			703,
 			{
-				size: 13,
+				size: 12,
 				fill: "#e1f4ff",
-				letterSpacing: 1.2,
+				letterSpacing: 1.1,
 				stretch: 1,
 				weight: 0,
 				squish: 0.92,

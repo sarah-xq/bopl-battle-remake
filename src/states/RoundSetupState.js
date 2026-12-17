@@ -3,8 +3,10 @@ import Input from "@lib/Input.js";
 import State from "@lib/State.js";
 import { CANVAS_WIDTH, ROUND_COUNTDOWN } from "@src/config/game.js";
 import { maps } from "@src/config/maps.js";
-import { StateName } from "@src/enums.js";
+import { pickRoundTrack } from "@src/config/music.js";
+import { CursorName, StateName } from "@src/enums.js";
 import Arena from "@src/objects/Arena.js";
+import { cursorColour, renderCursor, setCursor } from "@src/services/cursor.js";
 import { matter } from "@src/services/physics.js";
 
 const { Body } = matter;
@@ -14,6 +16,8 @@ const SWEEP_IN_TIMEOUT_SECONDS = 2;
 const OFFSCREEN_MARGIN = 32;
 const ARRIVAL_DISTANCE = 2;
 const ARRIVAL_SPEED = 0.5;
+// The music changes on the first round that starts after this much time.
+const TRACK_SWITCH_MS = 60_000;
 
 const SetupState = Object.freeze({
 	SweepOut: "sweep-out",
@@ -70,12 +74,34 @@ export default class RoundSetupState extends State {
 	/** @type {IncomingPlatform[]} */
 	incomingPlatforms = [];
 
+	/** The track playing for the current stretch of rounds. */
+	/** @type {MusicTrack | undefined} */
+	roundTrack;
+
+	/** When the current track started, in milliseconds. */
+	roundTrackStartedAt = 0;
+
 	/**
 	 * Takes ownership of the previous arena or starts loading the first map.
 	 * @param {RoundSetupProps} props
 	 */
 	enter(props) {
 		super.enter(props);
+		setCursor(this.game, CursorName.None);
+
+		const now = performance.now();
+		let track = this.roundTrack;
+
+		if (
+			!track ||
+			props.mapIndex === 0 ||
+			now - this.roundTrackStartedAt >= TRACK_SWITCH_MS
+		) {
+			track = pickRoundTrack(track);
+			this.roundTrack = track;
+			this.roundTrackStartedAt = now;
+		}
+		this.game.music.play(track);
 
 		const outgoingArena = props.outgoingArena;
 		if (!outgoingArena) {
@@ -281,5 +307,6 @@ export default class RoundSetupState extends State {
 	 */
 	render(context) {
 		this.arena?.render(context);
+		renderCursor(this.game, context, cursorColour(this.props?.players));
 	}
 }

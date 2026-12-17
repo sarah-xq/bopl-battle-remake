@@ -54,7 +54,7 @@ export default class ThrowState extends PlayerState {
 		}
 	}
 
-	/** Updates aim from the mouse or this player's right stick. */
+	/** Updates aim from the mouse or this player's left stick. */
 	updateAim() {
 		this.aim = this.player.controls.getAimDirection(
 			this.player.body.position,
