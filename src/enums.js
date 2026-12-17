@@ -51,6 +51,13 @@ export const PlatformShape = {
 	RoundedRectangle: "rounded-rectangle",
 };
 
+/** The visual types a map can use. */
+/** @type {Readonly<{ Ice: "ice", Grass: "grass" }>} */
+export const MapType = {
+	Ice: "ice",
+	Grass: "grass",
+};
+
 /** How a player is controlled. */
 export const InputDevice = /** @type {const} */ ({
 	Keyboard: "keyboard",
@@ -135,6 +142,15 @@ export const ImageName = {
 	PlatformLong: "platform-long",
 	PlatformBlock: "platform-block",
 	PlatformCircle: "platform-circle",
+	PlatformSmall: "platform-small",
+	PlatformGrassLong: "platform-grass-long",
+	PlatformGrassSmall: "platform-grass-small",
+	PlatformGrassCircle: "platform-grass-circle",
+	IceBlock: "ice-block",
+	IceBlockBig: "ice-block-big",
+	Icebergs: "icebergs",
+	AuroraMask: "aurora-mask",
+	AnimatedGrass: "animated-grass",
 };
 
 export const SoundName = {

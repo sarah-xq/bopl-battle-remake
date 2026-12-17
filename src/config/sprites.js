@@ -597,6 +597,17 @@ export const boulderSheets = [
 	},
 ];
 
+/** The swaying grass tufts in AnimatedGrass.png, for grass platforms. */
+export const GRASS_FRAMES = [
+	{ x: 0, y: 0, width: 316, height: 119.92388 },
+	{ x: 316.0761, y: 0, width: 315.9239, height: 116.84776 },
+	{ x: 634.0761, y: 0, width: 313.91098, height: 115.84776 },
+	{ x: 4.0761204, y: 120, width: 306.84778, height: 119.948685 },
+	{ x: 321.0761, y: 120, width: 310.84778, height: 118.84776 },
+	{ x: 634.0761, y: 120, width: 313.86752, height: 119.92388 },
+	{ x: 0.076120496, y: 240, width: 315.9239, height: 119.92388 },
+];
+
 /**
  * The arena's scenery: foam drifting on the water, and the big clouds on
  * the horizon behind the platforms.

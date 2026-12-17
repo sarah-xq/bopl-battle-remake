@@ -1,5 +1,7 @@
 import { DebugSettings } from "@src/config/game.js";
 import { platformSprites } from "@src/config/platforms.js";
+import { GRASS_FRAMES } from "@src/config/sprites.js";
+import { ImageName } from "@src/enums.js";
 import { matter, world } from "@src/services/physics.js";
 import { recolourPlayerImage } from "@src/services/playerColour.js";
 import GameObject from "../GameObject.js";
@@ -35,6 +37,23 @@ const PLAY_ANCHOR_DAMPING = 0.55;
 const TRACK_COLOUR = "#000000";
 const TRACK_ALPHA = 0.65;
 
+// Grass tufts on grass platforms: how wide each tuft is, how fast it sways,
+// how deep its base sits behind the platform edge, and the green that matches
+// the grass platform art (#90f008).
+const GRASS_TUFT_WIDTH = 90;
+const GRASS_TUFT_FPS = 8;
+const GRASS_TUFT_DEPTH = 10;
+const GRASS_TUFT_COLOUR = { r: 144, g: 240, b: 8 };
+// AnimatedGrass.png's main fill is pure green with a green channel of 240.
+const GRASS_SOURCE_BRIGHTNESS = 240;
+// Radians from the top of a round platform to its tuft: upper right, as in
+// the reference grass circle.
+const GRASS_CIRCLE_ANGLE = -Math.PI / 4;
+
+/** Tinted copies of AnimatedGrass.png frames, keyed by the loaded image. */
+/** @type {WeakMap<HTMLImageElement, HTMLCanvasElement[]>} */
+const tintedGrassFrames = new WeakMap();
+
 /**
  * Base class for every platform players stand on. Subclasses build the Matter
  * body for their shape. Map platforms are tethered to their starting positions.
@@ -46,6 +65,9 @@ export default class Platform extends GameObject {
 
 	/** Which art set to draw this platform with. */
 	theme = "default";
+
+	/** Seconds since the platform appeared, for its swaying grass. */
+	grassTime = 0;
 
 	placeholderColour = "#4f7a3a";
 
@@ -109,6 +131,18 @@ export default class Platform extends GameObject {
 		this.sprite = definition.image
 			? game.images.get(definition.image)
 			: undefined;
+		this.theme = platformSprites[definition.image ?? ""]?.theme ?? "default";
+	}
+
+	/**
+	 * Advances the swaying grass on grass platforms.
+	 * @param {number} dt Elapsed seconds.
+	 * @returns {void}
+	 */
+	update(dt) {
+		if (this.theme === "grass") {
+			this.grassTime += dt;
+		}
 	}
 
 	anchorToMap() {
@@ -546,6 +580,11 @@ export default class Platform extends GameObject {
 			return;
 		}
 
+		// Grass grows behind the platform, so the platform hides its base.
+		if (this.theme === "grass") {
+			this.renderGrassTufts(context);
+		}
+
 		const { width, height } = this.getBodySize();
 		context.save();
 		context.translate(body.position.x, body.position.y);
@@ -561,6 +600,7 @@ export default class Platform extends GameObject {
 			const scaleY = height / (outline.height - lineWidth * 2);
 			this.traceShape(context, width, height);
 			context.clip();
+			context.globalAlpha = art.alpha ?? 1;
 			sprite.render(
 				context,
 				-(outline.x + outline.width / 2) * scaleX,
@@ -597,6 +637,168 @@ export default class Platform extends GameObject {
 	traceShape(context, width, height) {
 		context.beginPath();
 		context.rect(-width / 2, -height / 2, width, height);
+	}
+
+	/**
+	 * @returns {number} Corner radius in arena pixels; 0 on platforms without rounded corners.
+	 */
+	getCornerRadius() {
+		return 0;
+	}
+
+	/**
+	 * Draws one swaying grass tuft behind the platform's upward face: centered
+	 * on the top edge of a rounded platform, or on the upper-right curve of a
+	 * round one. The tuft sits in arena space so it keeps growing upward when
+	 * the platform is turned.
+	 *
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @returns {void}
+	 */
+	renderGrassTufts(context) {
+		const image = this.game.images.get(ImageName.AnimatedGrass)?.image;
+
+		if (!image?.naturalWidth) {
+			return;
+		}
+
+		const width = GRASS_TUFT_WIDTH * this.scale;
+		const { position, angle } = this.body;
+
+		if (this.body.circleRadius) {
+			const theta = GRASS_CIRCLE_ANGLE;
+			const distance = Math.max(
+				this.body.circleRadius - GRASS_TUFT_DEPTH * this.scale,
+				0,
+			);
+			this.drawGrassTuft(
+				context,
+				image,
+				position.x + Math.cos(theta) * distance,
+				position.y + Math.sin(theta) * distance,
+				theta + Math.PI / 2,
+				width,
+			);
+			return;
+		}
+
+		const { width: bodyWidth, height: bodyHeight } = this.getBodySize();
+		const corner = Math.min(
+			this.getCornerRadius(),
+			bodyWidth / 2,
+			bodyHeight / 2,
+		);
+		const cos = Math.cos(angle);
+		const sin = Math.sin(angle);
+		/** @type {{ ax: number, ay: number, bx: number, by: number, nx: number, ny: number }[]} */
+		const sides = [
+			{
+				ax: -bodyWidth / 2 + corner,
+				ay: -bodyHeight / 2,
+				bx: bodyWidth / 2 - corner,
+				by: -bodyHeight / 2,
+				nx: 0,
+				ny: -1,
+			},
+			{
+				ax: bodyWidth / 2,
+				ay: -bodyHeight / 2 + corner,
+				bx: bodyWidth / 2,
+				by: bodyHeight / 2 - corner,
+				nx: 1,
+				ny: 0,
+			},
+			{
+				ax: -bodyWidth / 2 + corner,
+				ay: bodyHeight / 2,
+				bx: bodyWidth / 2 - corner,
+				by: bodyHeight / 2,
+				nx: 0,
+				ny: 1,
+			},
+			{
+				ax: -bodyWidth / 2,
+				ay: -bodyHeight / 2 + corner,
+				bx: -bodyWidth / 2,
+				by: bodyHeight / 2 - corner,
+				nx: -1,
+				ny: 0,
+			},
+		];
+		/** @type {{ ax: number, ay: number, bx: number, by: number, nx: number, ny: number } | undefined} */
+		let topSide;
+		let topMost = Infinity;
+
+		for (const side of sides) {
+			const worldNormalY = side.nx * sin + side.ny * cos;
+
+			if (worldNormalY < topMost) {
+				topMost = worldNormalY;
+				topSide = side;
+			}
+		}
+
+		if (!topSide) {
+			return;
+		}
+
+		const ax = position.x + topSide.ax * cos - topSide.ay * sin;
+		const ay = position.y + topSide.ax * sin + topSide.ay * cos;
+		const bx = position.x + topSide.bx * cos - topSide.by * sin;
+		const by = position.y + topSide.bx * sin + topSide.by * cos;
+		const nx = topSide.nx * cos - topSide.ny * sin;
+		const ny = topSide.nx * sin + topSide.ny * cos;
+		const rotation = Math.atan2(nx, -ny);
+		const depth = GRASS_TUFT_DEPTH * this.scale;
+
+		this.drawGrassTuft(
+			context,
+			image,
+			(ax + bx) / 2 - nx * depth,
+			(ay + by) / 2 - ny * depth,
+			rotation,
+			width,
+		);
+	}
+
+	/**
+	 * @param {CanvasRenderingContext2D} context Rendering context.
+	 * @param {HTMLImageElement} image The AnimatedGrass.png image.
+	 * @param {number} x Bottom centre of the tuft, in arena pixels.
+	 * @param {number} y Bottom centre of the tuft, in arena pixels.
+	 * @param {number} rotation Direction the tuft grows in, in radians.
+	 * @param {number} width Drawn width of the tuft, in pixels.
+	 * @returns {void}
+	 */
+	drawGrassTuft(context, image, x, y, rotation, width) {
+		const phase =
+			Math.abs(this.restPosition.x * 0.013 + this.restPosition.y * 0.017) % 1;
+		const frameIndex =
+			Math.floor((this.grassTime + phase) * GRASS_TUFT_FPS) %
+			GRASS_FRAMES.length;
+		const frame = GRASS_FRAMES[frameIndex];
+		const height = (width * frame.height) / frame.width;
+		const tintedFrame = getTintedGrassFrame(image, frameIndex);
+
+		context.save();
+		context.translate(x, y);
+		context.rotate(rotation);
+		if (tintedFrame) {
+			context.drawImage(tintedFrame, -width / 2, -height, width, height);
+		} else {
+			context.drawImage(
+				image,
+				frame.x,
+				frame.y,
+				frame.width,
+				frame.height,
+				-width / 2,
+				-height,
+				width,
+				height,
+			);
+		}
+		context.restore();
 	}
 
 	/**
@@ -663,6 +865,80 @@ export default class Platform extends GameObject {
 		}
 		context.restore();
 	}
+}
+
+/**
+ * Returns a grass tuft frame with its main green recoloured to match the
+ * platform, keeping the dark outline and shading. Built and cached on the
+ * first use.
+ *
+ * @param {HTMLImageElement} image The AnimatedGrass.png image.
+ * @param {number} index Which frame in GRASS_FRAMES to tint.
+ * @returns {HTMLCanvasElement | undefined} The tinted frame, or undefined if no 2D context is available.
+ */
+function getTintedGrassFrame(image, index) {
+	let frames = tintedGrassFrames.get(image);
+
+	if (!frames) {
+		frames = [];
+		tintedGrassFrames.set(image, frames);
+	}
+
+	const cached = frames[index];
+
+	if (cached) {
+		return cached;
+	}
+
+	const frame = GRASS_FRAMES[index];
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.ceil(frame.width);
+	canvas.height = Math.ceil(frame.height);
+	const context = canvas.getContext("2d");
+
+	if (!context) {
+		return undefined;
+	}
+
+	context.drawImage(
+		image,
+		frame.x,
+		frame.y,
+		frame.width,
+		frame.height,
+		0,
+		0,
+		canvas.width,
+		canvas.height,
+	);
+
+	try {
+		const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+		const { data } = pixels;
+
+		for (let offset = 0; offset < data.length; offset += 4) {
+			if (data[offset + 3] === 0) {
+				continue;
+			}
+
+			const brightness = Math.min(
+				1,
+				Math.max(data[offset], data[offset + 1], data[offset + 2]) /
+					GRASS_SOURCE_BRIGHTNESS,
+			);
+			data[offset] = Math.round(GRASS_TUFT_COLOUR.r * brightness);
+			data[offset + 1] = Math.round(GRASS_TUFT_COLOUR.g * brightness);
+			data[offset + 2] = Math.round(GRASS_TUFT_COLOUR.b * brightness);
+		}
+
+		context.putImageData(pixels, 0, 0);
+	} catch {
+		return undefined;
+	}
+
+	frames[index] = canvas;
+
+	return canvas;
 }
 
 /**

@@ -119,6 +119,8 @@ declare global {
 	};
 
 	type PlatformShapeName = PlatformShapes[keyof PlatformShapes];
+	type MapTypeName = "ice" | "grass";
+	type PlatformThemeName = MapTypeName | "snow" | "default";
 	type AbilityTypeName = AbilityTypes[keyof AbilityTypes];
 
 	/**
@@ -136,9 +138,10 @@ declare global {
 		readonly angle?: number;
 	};
 
-	/** One map: its background, platforms, and player spawn points. */
+	/** One map: its type, background, platforms, and player spawn points. */
 	type MapDefinition = {
 		readonly name: string;
+		readonly type: MapTypeName;
 		readonly background: string;
 		readonly platforms: readonly MapPlatform[];
 		readonly spawns: readonly Point[];

@@ -82,6 +82,13 @@ export default class RoundedRectanglePlatform extends Platform {
 	}
 
 	/**
+	 * @returns {number} Corner radius in arena pixels.
+	 */
+	getCornerRadius() {
+		return this.cornerRadius;
+	}
+
+	/**
 	 * The rectangle connecting the rounded corners' centres, in the
 	 * platform's own frame: centred on (0, 0) and unrotated. A tilted
 	 * platform's inner rectangle is tilted too, so measure against it with
