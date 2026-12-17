@@ -262,7 +262,7 @@ Victory screen shows the winning player(s), updates global score and displays th
 
 ### ✏️ Fonts
 
-- We are currently research for free alternatives that resemble the Bopl Battle font, so exact credits are to be determined.
+- The font we used actually come from a sprite sheet in the game files. It's the same font as the original game. All credit for the font goes to the original creator of Bopl Battle: Johan Grönvall
 
 ### 🔊 Sounds
 
