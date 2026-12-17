@@ -24,6 +24,7 @@ export const PlayerStateName = {
 	DeathLaser: "death-laser",
 	Rock: "rock",
 	RockThrow: "rock-throw",
+	Spawn: "spawn",
 };
 
 /** Throw powers, run inside PlayerThrowState. */
@@ -49,6 +50,13 @@ export const AbilityType = {
 export const PlatformShape = {
 	Circle: "circle",
 	RoundedRectangle: "rounded-rectangle",
+};
+
+/** The visual types a map can use. */
+/** @type {Readonly<{ Ice: "ice", Grass: "grass" }>} */
+export const MapType = {
+	Ice: "ice",
+	Grass: "grass",
 };
 
 /** How a player is controlled. */
@@ -103,6 +111,7 @@ export const ImageName = {
 	PlayerJumpFall: "player-jump-fall",
 	PlayerFallLoop: "player-fall-loop",
 	PlayerLand: "player-land",
+	PlayerSpawn: "player-spawn",
 	PlayerDeath: "player-death",
 	DeathBackground: "death-background",
 	GrenadeThrowAir: "grenade-throw-air",
@@ -135,6 +144,15 @@ export const ImageName = {
 	PlatformLong: "platform-long",
 	PlatformBlock: "platform-block",
 	PlatformCircle: "platform-circle",
+	PlatformSmall: "platform-small",
+	PlatformGrassLong: "platform-grass-long",
+	PlatformGrassSmall: "platform-grass-small",
+	PlatformGrassCircle: "platform-grass-circle",
+	IceBlock: "ice-block",
+	IceBlockBig: "ice-block-big",
+	Icebergs: "icebergs",
+	AuroraMask: "aurora-mask",
+	AnimatedGrass: "animated-grass",
 };
 
 export const SoundName = {
@@ -158,6 +176,7 @@ export const SoundName = {
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 	RockTransform: "rock-transform-1",
+	Spawn: "spawn-1",
 	RayShot: "ray-shot-1",
 	RayReload: "ray-reload-1",
 	RayHit: "ray-hit-1",

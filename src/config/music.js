@@ -15,6 +15,9 @@ export const Track = {
 	},
 	TheBopl: {
 		intro: MusicName.TheBoplIntro,
+		// The intro ends with about ten seconds of near-silence after its
+		// reverb tail. Start the loop where the audible tail fades out.
+		introEnd: 14.5,
 		sound: MusicName.TheBoplLoop,
 	},
 	PumpItUp: {

@@ -27,6 +27,8 @@ declare global {
 		readonly sound: string;
 		/** A file played once before `sound` starts looping. */
 		readonly intro?: string;
+		/** Seconds into the intro where the loop should start. Defaults to the intro's full length. */
+		readonly introEnd?: number;
 		readonly loopStart?: number;
 		readonly loopEnd?: number;
 	};

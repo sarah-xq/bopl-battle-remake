@@ -31,6 +31,20 @@ export default class Projectile extends GameObject {
 		return false;
 	}
 
+	/**
+	 * @returns {boolean} Whether the arena draws this behind the other projectiles, as for an arrow stuck in a grenade.
+	 */
+	isBehindProjectiles() {
+		return false;
+	}
+
+	/**
+	 * @returns {boolean} Whether an arrow sticks in this as it would in a platform, instead of glancing off.
+	 */
+	canHoldArrows() {
+		return false;
+	}
+
 	/** @returns {boolean} Whether an impact can redirect this projectile. */
 	canBeKnockedBack() {
 		return !this.body.isStatic && !this.shouldCleanUp && !this.isDead;

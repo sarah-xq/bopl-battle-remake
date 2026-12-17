@@ -151,6 +151,60 @@ export const imageDefinitions = [
 		height: 487,
 	},
 	{
+		name: ImageName.PlatformSmall,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SnowBlockSmall.png",
+		width: 579,
+		height: 324,
+	},
+	{
+		name: ImageName.PlatformGrassLong,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/LongRect.png",
+		width: 2048,
+		height: 462,
+	},
+	{
+		name: ImageName.PlatformGrassSmall,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/SmallCapsule.png",
+		width: 939,
+		height: 594,
+	},
+	{
+		name: ImageName.PlatformGrassCircle,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/boulder_0001.png",
+		width: 255,
+		height: 256,
+	},
+	{
+		name: ImageName.IceBlock,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/IceBlock.png",
+		width: 406,
+		height: 544,
+	},
+	{
+		name: ImageName.IceBlockBig,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/IceBlock_big.png",
+		width: 1470,
+		height: 624,
+	},
+	{
+		name: ImageName.Icebergs,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/IceBergs.png",
+		width: 4096,
+		height: 2048,
+	},
+	{
+		name: ImageName.AuroraMask,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/AuroraMask.png",
+		width: 2048,
+		height: 1024,
+	},
+	{
+		name: ImageName.AnimatedGrass,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/AnimatedGrass.png",
+		width: 1024,
+		height: 512,
+	},
+	{
 		name: ImageName.PlayerIdle,
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/idle_final.png",
 		width: 1024,
@@ -185,6 +239,12 @@ export const imageDefinitions = [
 		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/land_final.png",
 		width: 1024,
 		height: 1024,
+	},
+	{
+		name: ImageName.PlayerSpawn,
+		path: "./assets/BOPL_HOLY_GRAIL/Assets/Texture2D/spawn.png",
+		width: 2048,
+		height: 2048,
 	},
 	{
 		name: ImageName.PlayerDeath,

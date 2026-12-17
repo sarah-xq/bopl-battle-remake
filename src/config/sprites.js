@@ -158,6 +158,36 @@ export const playerSheets = {
 			frame(470, 266, 199, 124, -96, -64),
 		],
 	},
+	/**
+	 * PlayerSpawnState: drops of slime gathering into a blob. 20 frames from
+	 * spawn.png; the last five are a plain wobbling blob with no face.
+	 */
+	spawn: {
+		image: ImageName.PlayerSpawn,
+		pixelsPerUnit: 70,
+		frames: [
+			frame(0, 0, 374, 368, -187, -184),
+			frame(374, 0, 374, 368, -187, -184),
+			frame(748, 0, 374, 368, -187, -184),
+			frame(1122, 0, 374, 368, -187, -184),
+			frame(1496, 0, 374, 368, -187, -184),
+			frame(0, 368, 374, 368, -187, -184),
+			frame(374, 368, 374, 368, -187, -184),
+			frame(748, 368, 374, 368, -187, -184),
+			frame(1122, 368, 374, 368, -187, -184),
+			frame(1496, 368, 374, 368, -187, -184),
+			frame(0, 736, 374, 368, -187, -184),
+			frame(374, 736, 374, 368, -187, -184),
+			frame(748, 736, 374, 368, -187, -184),
+			frame(1122, 736, 374, 368, -187, -184),
+			frame(1496, 736, 374, 368, -187, -184),
+			frame(0, 1104, 374, 368, -187, -184),
+			frame(374, 1104, 374, 368, -187, -184),
+			frame(748, 1104, 374, 368, -187, -184),
+			frame(1122, 1104, 374, 368, -187, -184),
+			frame(1496, 1104, 374, 368, -187, -184),
+		],
+	},
 	/** PlayerDeathState: the splat. 19 frames from death2.png. */
 	death: {
 		image: ImageName.PlayerDeath,
@@ -595,6 +625,17 @@ export const boulderSheets = [
 		pixelsPerUnit: 34.86328,
 		frames: [frame(34, 32, 189, 189, -93, -96)],
 	},
+];
+
+/** The swaying grass tufts in AnimatedGrass.png, for grass platforms. */
+export const GRASS_FRAMES = [
+	{ x: 0, y: 0, width: 316, height: 119.92388 },
+	{ x: 316.0761, y: 0, width: 315.9239, height: 116.84776 },
+	{ x: 634.0761, y: 0, width: 313.91098, height: 115.84776 },
+	{ x: 4.0761204, y: 120, width: 306.84778, height: 119.948685 },
+	{ x: 321.0761, y: 120, width: 310.84778, height: 118.84776 },
+	{ x: 634.0761, y: 120, width: 313.86752, height: 119.92388 },
+	{ x: 0.076120496, y: 240, width: 315.9239, height: 119.92388 },
 ];
 
 /**
