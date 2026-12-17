@@ -5,6 +5,7 @@ import PlatformRock from "@src/entities/platforms/PlatformRock.js";
 import {
 	EventName,
 	InputDevice,
+	MapType,
 	PlayerStateName,
 	SoundName,
 } from "@src/enums.js";
@@ -89,7 +90,7 @@ export default class Arena {
 		this.game = game;
 		this.map = map;
 		this.background = game.images.get(map.background);
-		this.scenery = new Scenery(game);
+		this.scenery = new Scenery(game, map.type);
 
 		this.platforms = map.platforms.map(
 			/** Create a platform from each map entry. */ (definition) =>
@@ -422,7 +423,7 @@ export default class Arena {
 	 * @returns {void}
 	 */
 	render(context) {
-		context.fillStyle = SKY_COLOUR;
+		context.fillStyle = this.map.type === MapType.Ice ? "#04111f" : SKY_COLOUR;
 		context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
 		this.scenery.renderBackdrop(context, this.background);
