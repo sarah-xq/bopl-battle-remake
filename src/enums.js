@@ -24,6 +24,7 @@ export const PlayerStateName = {
 	DeathLaser: "death-laser",
 	Rock: "rock",
 	RockThrow: "rock-throw",
+	Spawn: "spawn",
 };
 
 /** Throw powers, run inside PlayerThrowState. */
@@ -103,6 +104,7 @@ export const ImageName = {
 	PlayerJumpFall: "player-jump-fall",
 	PlayerFallLoop: "player-fall-loop",
 	PlayerLand: "player-land",
+	PlayerSpawn: "player-spawn",
 	PlayerDeath: "player-death",
 	DeathBackground: "death-background",
 	GrenadeThrowAir: "grenade-throw-air",
@@ -158,6 +160,7 @@ export const SoundName = {
 	MenuTap: "menu-tap-1",
 	RetroConfirm: "retro-confirm-1",
 	RockTransform: "rock-transform-1",
+	Spawn: "spawn-1",
 	RayShot: "ray-shot-1",
 	RayReload: "ray-reload-1",
 	RayHit: "ray-hit-1",
